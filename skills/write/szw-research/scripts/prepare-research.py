@@ -3,7 +3,7 @@
 prepare-research.py — Phase 0：收集 szw-research 所需上下文
 
 用法:
-  ./prepare-research.py [--slug <slug>]
+  ./prepare-research.py [--slug <slug>] [--rerun]
 
 行为:
   - 无 --slug：取 STATE.md Active Articles 表里 last_touched 最大且 status==brief_done 的 slug
@@ -12,6 +12,11 @@ prepare-research.py — Phase 0：收集 szw-research 所需上下文
   - 列已有 .zero/evidence/<topic>.md 供 AI 检查复用
   - 列 EDITORIAL_CONTEXT.md 路径（§10 Evidence Standards 若存在则提示 AI 读）
   - 输出 JSON 给 AI 用作 Phase 1/2（Codex 路由）的工作清单
+
+模式:
+  - first_round —— 默认；若 02-research.md 已存在仅 warning 提示
+  - rerun       —— --rerun flag：删除旧 02-research.md，AI 从 brief 出发干净再生
+                  跨 article evidence bank（.zero/evidence/<topic>.md）保留
 
 退出码:
   0  成功
@@ -252,6 +257,13 @@ def list_evidence_bank(column_root: Path) -> list[dict[str, str]]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Prepare szw-research context")
     parser.add_argument("--slug", default=None)
+    parser.add_argument(
+        "--rerun",
+        action="store_true",
+        help="Rerun mode: delete existing 02-research.md before prep so AI regenerates "
+             "from latest brief without contamination from old evidence cards. "
+             "Cross-article .zero/evidence/<topic>.md is preserved.",
+    )
     args = parser.parse_args(argv[1:])
 
     try:
@@ -317,11 +329,39 @@ def main(argv: list[str]) -> int:
 
     warnings = []
     current_status = fm.get("status")
+
+    # rerun mode：删除旧 02-research.md，让 AI 从 brief 出发干净生成
+    research_md = article_dir / "02-research.md"
+    mode = "first_round"
+    if args.rerun:
+        mode = "rerun"
+        if research_md.exists():
+            try:
+                research_md.unlink()
+                warnings.append(
+                    f"rerun mode: deleted previous {research_md.relative_to(column_root)}; "
+                    "AI must regenerate evidence cards from brief without reusing old data. "
+                    "Cross-article .zero/evidence/<topic>.md is preserved."
+                )
+            except OSError as e:
+                print(f"ERROR: failed to delete {research_md}: {e}", file=sys.stderr)
+                return 4
+        else:
+            warnings.append(
+                "rerun mode: no existing 02-research.md to delete; proceeding as fresh research"
+            )
+
     if current_status != "brief_done":
-        if current_status == "research_done":
+        if current_status == "research_done" and mode != "rerun":
             warnings.append(
                 "status='research_done'; re-running /szw-research will overwrite "
-                "02-research.md and append duplicate evidence to evidence bank"
+                "02-research.md and append duplicate evidence to evidence bank. "
+                "Consider --rerun for clean regeneration after brief update."
+            )
+        elif current_status in {"outline_done", "draft_done", "review_failed", "review_passed", "published"}:
+            warnings.append(
+                f"status='{current_status}'; downstream artifacts exist. "
+                "If brief was just re-discussed, --rerun is recommended for clean regen."
             )
         elif current_status in {"created"}:
             warnings.append(
@@ -338,6 +378,7 @@ def main(argv: list[str]) -> int:
         "slug": slug,
         "article_md_path": str(article_md.relative_to(column_root)),
         "brief_md_path": str(brief_md.relative_to(column_root)),
+        "mode": mode,
         "current_status": current_status,
         "type": fm.get("type"),
         "title": fm.get("title"),

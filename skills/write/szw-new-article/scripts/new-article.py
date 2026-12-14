@@ -11,7 +11,8 @@ new-article.py — 创建新 article 项目（写 ARTICLE.md + 更新 STATE.md�
   --type         必需。industry-analysis / programmer-advice / product-analysis / tech-blog
   --platforms    可选。逗号分隔（默认从 .zero/szw-config.json 读 default_platforms）
   --title        可选。working title；默认从 slug 推（去掉日期前缀，连字符 → 空格）
-  --from-inbox   可选。从 inbox/pending/<slug>.md 读内容预填，移到 inbox/done/
+  --from-inbox   可选。从 inbox/<slug>.md 读内容预填，promote 后**删除**原文件
+                 （审计走 ARTICLE.md frontmatter `linked_inbox` + git log）
   --series       可选。系列名；要求 series/<name>/INDEX.md 已存在
 
 退出码:
@@ -236,16 +237,13 @@ def append_to_active_table(state_md_path: Path, slug: str, today: str) -> None:
 
 def consume_inbox(column_root: Path, inbox_slug: str) -> str:
     """
-    读 inbox/pending/<slug>.md → 返回内容；移动到 inbox/done/。
+    读 inbox/<slug>.md → 返回内容；**删除**原文件（与 source 流对称：上升即删，
+    审计走 ARTICLE.md frontmatter linked_inbox + git log）。
     """
-    pending = column_root / "inbox" / "pending" / f"{inbox_slug}.md"
-    done_dir = column_root / "inbox" / "done"
-    done_dir.mkdir(parents=True, exist_ok=True)
-    done_path = done_dir / f"{inbox_slug}.md"
-
-    content = pending.read_text(encoding="utf-8")
-    shutil.move(str(pending), str(done_path))
-    return f"<!-- imported from inbox/done/{inbox_slug}.md -->\n\n{content}"
+    inbox_file = column_root / "inbox" / f"{inbox_slug}.md"
+    content = inbox_file.read_text(encoding="utf-8")
+    inbox_file.unlink()
+    return f"<!-- imported from inbox/{inbox_slug}.md (deleted on promote) -->\n\n{content}"
 
 
 def append_to_series_index(column_root: Path, series_name: str, slug: str, title: str, today: str) -> None:
@@ -314,13 +312,13 @@ def main(argv: list[str]) -> int:
         print(f"ERROR: {e}", file=sys.stderr)
         return 5
 
-    # inbox 预检
-    inbox_pending = None
+    # inbox 预检（v2: 平铺 inbox/ 而非 inbox/pending/）
+    inbox_file = None
     if args.from_inbox:
-        inbox_pending = column_root / "inbox" / "pending" / f"{args.from_inbox}.md"
-        if not inbox_pending.exists():
+        inbox_file = column_root / "inbox" / f"{args.from_inbox}.md"
+        if not inbox_file.exists():
             print(
-                f"ERROR: inbox file not found: {inbox_pending.relative_to(column_root)}",
+                f"ERROR: inbox file not found: {inbox_file.relative_to(column_root)}",
                 file=sys.stderr,
             )
             return 6
@@ -346,7 +344,7 @@ def main(argv: list[str]) -> int:
     title = args.title if args.title else default_title_from_slug(args.slug)
 
     # source material
-    if inbox_pending:
+    if inbox_file:
         source_material = consume_inbox(column_root, args.from_inbox)
     else:
         source_material = "> 起稿前的散乱材料 / 链接 / 引用粘贴在这里。"
@@ -392,7 +390,7 @@ def main(argv: list[str]) -> int:
     print(f"   type: {args.article_type}")
     print(f"   platforms: {', '.join(platforms)}")
     if args.from_inbox:
-        print(f"   from inbox: {args.from_inbox} (moved to inbox/done/)")
+        print(f"   from inbox: {args.from_inbox} (deleted from inbox/ on promote)")
     if args.series:
         print(f"   series: {args.series} (appended to INDEX.md)")
     print(f"   STATE.md: row added to ## Active Articles")

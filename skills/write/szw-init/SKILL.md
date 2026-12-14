@@ -86,7 +86,7 @@ description: Initialize a new technical writing column from scratch. Auto-detect
 bash scripts/create-skeleton.sh [target_dir]
 ```
 
-只建 fan.md §9 基础 13 个目录（`published/` / `articles/` / `editorial-adr/` / `glossary/` / `inbox/{pending,done}/` / `series/` / `summaries/` / `.zero/{evidence,audits,writing-history}/`）。
+只建 fan.md §9 基础 12 个目录（`published/` / `articles/{,quick,archived}/` / `editorial-adr/` / `glossary/` / `inbox/`（v2 平铺） / `series/` / `summaries/` / `.zero/{evidence,audits,writing-history}/`）。
 
 不建 wiki 层目录——那是 `/szw-wiki-init` 的事。
 
@@ -132,7 +132,7 @@ base 资产就绪后，调用 sub-skill 生成 CLAUDE.md + AGENTS.md：
 
 预期产出：
   - <cwd>/wiki/{7 类}/
-  - <cwd>/resources/ + assets/ + inbox/sources/
+  - <cwd>/resources/ + assets/（inbox/ 已由本 skill A.5 创建为平铺）
   - <cwd>/.zero/wiki-cache/
   - <cwd>/wiki/{CONVENTIONS, WORKFLOWS, INDEX, log}.md
   - <cwd>/wiki/<type>/INDEX.md (×7)

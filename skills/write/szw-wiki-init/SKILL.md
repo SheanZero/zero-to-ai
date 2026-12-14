@@ -1,6 +1,6 @@
 ---
 name: szw-wiki-init
-description: Initialize the LLM wiki layer in a szw Column — build wiki/{7 category}/ + resources/ + assets/ + inbox/sources/ + .zero/wiki-cache/ directory subtree, render schema files (CONVENTIONS.md / WORKFLOWS.md / INDEX.md / log.md / 7 category INDEX.md / resources/INDEX.md), and set wiki.enabled=true in szw-config.json. Supports three bootstrap modes (seed-from-vault / empty-skeleton / skip-schema-only). Standalone-usable to add wiki layer to existing Column, or invoked by /szw-init when user enables wiki at setup. Aggregates existing schema files via marker blocks.
+description: Initialize the LLM wiki layer in a szw Column — build wiki/{7 category}/ + resources/ + assets/ + inbox/ (v2 flat) + .zero/wiki-cache/ directory subtree, render schema files (CONVENTIONS.md / WORKFLOWS.md / INDEX.md / log.md / 7 category INDEX.md / resources/INDEX.md), and set wiki.enabled=true in szw-config.json. Supports three bootstrap modes (seed-from-vault / empty-skeleton / skip-schema-only). Standalone-usable to add wiki layer to existing Column, or invoked by /szw-init when user enables wiki at setup. Aggregates existing schema files via marker blocks.
 ---
 
 # szw-wiki-init
@@ -80,7 +80,7 @@ bash scripts/init-wiki-layer.sh --target <target>
 
 幂等创建（已存在的目录保持不动，仅补 `.gitkeep` 到空目录）：
 
-- `inbox/sources/`
+- `inbox/`（v2 平铺；含 idea + source 两类，由 frontmatter `kind` 区分）
 - `resources/` + `assets/`
 - `wiki/{concepts,people,topics,frameworks,tools,connections,hubs}/`
 - `.zero/wiki-cache/`
@@ -174,7 +174,7 @@ Vault seed (only if seed-from-vault):
 
 👉 Next:
   [if seed]    /szw-wiki-import --full   (执行实际 import)
-  [if empty]   把素材放到 inbox/sources/ → review 后跑 /szw-wiki-ingest --from-inbox
+  [if empty]   把素材放到 inbox/<file>.md（frontmatter `kind: source`） → 标 read=true → /szw-wiki-ingest --from-inbox
   [always]     /szw-claude-init           (刷新 CLAUDE.md / AGENTS.md 加 wiki 章节)
 ```
 

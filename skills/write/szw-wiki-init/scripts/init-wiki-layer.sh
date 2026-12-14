@@ -66,7 +66,7 @@ fi
 
 # Wiki 层目录列表
 WIKI_DIRS=(
-  "inbox/sources"
+  "inbox"
   "resources"
   "assets"
   "wiki/concepts"

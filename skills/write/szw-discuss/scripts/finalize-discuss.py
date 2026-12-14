@@ -16,7 +16,14 @@ commit stdin JSON schema（参考 references/brief-schema.md）:
     "out_of_scope": ["..."],
     "target_platforms": ["blog", "wechat"],   // 可覆盖 ARTICLE.md 原值
     "grill_qa": [
-      {"q": "...", "user_answer": "...", "ai_recommendation": "...", "final": "..."}
+      {
+        "q": "...",
+        "user_answer": "...",
+        "ai_recommendation": "...",
+        "final": "...",
+        "phase": "standard" | "deep",   // 可选；缺省视为 "standard"
+        "wiki_refs": ["concepts/foo"]   // 可选；deep 阶段引用的 wiki page
+      }
     ],
     "alignment_check": {
       "adrs_consulted": ["0001"],
@@ -293,20 +300,38 @@ def render_brief_md(slug: str, article_type: str, today: str, data: dict[str, An
             return "_（无）_"
         return "\n".join(f"- {item}" for item in items)
 
-    grill_block_lines = []
-    for idx, qa in enumerate(data["grill_qa"], 1):
-        grill_block_lines.append(f"### Q{idx}. {qa.get('q', '').strip()}\n")
-        ua = (qa.get("user_answer") or "").strip()
-        ar = (qa.get("ai_recommendation") or "").strip()
-        fa = (qa.get("final") or "").strip()
-        if ua:
-            grill_block_lines.append(f"- **User**：{ua}")
-        if ar:
-            grill_block_lines.append(f"- **AI 建议**：{ar}")
-        if fa:
-            grill_block_lines.append(f"- **采纳**：{fa}")
-        grill_block_lines.append("")
-    grill_block = "\n".join(grill_block_lines).rstrip()
+    def render_qa_block(qas: list[dict[str, Any]], prefix: str) -> str:
+        if not qas:
+            return "_（无）_"
+        lines: list[str] = []
+        for idx, qa in enumerate(qas, 1):
+            lines.append(f"#### {prefix}{idx}. {qa.get('q', '').strip()}\n")
+            ua = (qa.get("user_answer") or "").strip()
+            ar = (qa.get("ai_recommendation") or "").strip()
+            fa = (qa.get("final") or "").strip()
+            wiki_refs = qa.get("wiki_refs") or []
+            if ua:
+                lines.append(f"- **User**：{ua}")
+            if ar:
+                lines.append(f"- **AI 建议**：{ar}")
+            if fa:
+                lines.append(f"- **采纳**：{fa}")
+            if wiki_refs:
+                lines.append(f"- **关联 wiki**：{', '.join(wiki_refs)}")
+            lines.append("")
+        return "\n".join(lines).rstrip()
+
+    standard_qa = [
+        qa for qa in data["grill_qa"]
+        if (qa.get("phase") or "standard") == "standard"
+    ]
+    deep_qa = [qa for qa in data["grill_qa"] if qa.get("phase") == "deep"]
+    standard_block = render_qa_block(standard_qa, "Q")
+    deep_section = (
+        f"\n\n### Deep Refinement\n\n{render_qa_block(deep_qa, 'D')}"
+        if deep_qa
+        else ""
+    )
 
     align = data["alignment_check"]
     adr_list = ", ".join(align.get("adrs_consulted") or []) or "_（无）_"
@@ -359,7 +384,9 @@ def render_brief_md(slug: str, article_type: str, today: str, data: dict[str, An
 
 ## 附录 A：Topic Grill Q&A
 
-{grill_block}
+### Standard
+
+{standard_block}{deep_section}
 
 ---
 
@@ -446,13 +473,26 @@ def cmd_commit(column_root: Path, slug: str) -> int:
         extra_log="brief_done via /szw-discuss",
     )
 
+    # multi-round next-action 推荐：若下游产物已存在则推 --rerun 链路
+    research_exists = (article_dir / "02-research.md").exists()
+    outline_exists = (article_dir / "03-outline.md").exists()
+    draft_exists = (article_dir / "04-draft.md").exists()
+    is_multi_round = research_exists or outline_exists or draft_exists
+
+    if research_exists:
+        next_action = "/szw-research --rerun"
+    elif outline_exists:
+        next_action = "/szw-outline --rerun"
+    else:
+        next_action = "/szw-write"
+
     try:
         update_active_row(
             state_path,
             slug=slug,
             new_status="brief_done",
             today=today,
-            new_next_action="/szw-write",
+            new_next_action=next_action,
         )
     except ValueError as e:
         print(f"ERROR: STATE.md update failed: {e}", file=sys.stderr)
@@ -462,7 +502,20 @@ def cmd_commit(column_root: Path, slug: str) -> int:
     print(f"   wrote: {brief_path.relative_to(column_root)}")
     print(f"   updated: {article_md.relative_to(column_root)} (status → brief_done)")
     print(f"   updated: STATE.md (Active row → brief_done)")
-    print(f"\n👉 Next: /szw-write {slug}")
+    if is_multi_round:
+        stale = [
+            name for name, exists in (
+                ("02-research.md", research_exists),
+                ("03-outline.md", outline_exists),
+                ("04-draft.md", draft_exists),
+            ) if exists
+        ]
+        print(
+            f"\n⚠️  Multi-round commit: brief overwritten while downstream artifacts exist "
+            f"({', '.join(stale)}). They are now stale relative to the new brief."
+        )
+        print(f"   04-draft.md is preserved (user content); research/outline can be regenerated via --rerun.")
+    print(f"\n👉 Next: {next_action} {slug}")
     return 0
 
 

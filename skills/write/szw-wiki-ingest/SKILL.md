@@ -1,11 +1,11 @@
 ---
 name: szw-wiki-ingest
-description: Ingest resources/<file>.md into wiki/ knowledge layer following the 9-step decision tree (existence check → update OR create OR defer). Supports --from-inbox to transactionally migrate inbox/sources/*.md (read=true) into resources/ with asset path rewriting (![[../../assets/]] → ![[../assets/]]) and rollback on failure. Updates wiki page sources, sets resource processed=true + wiki_pages list + summary, appends wiki/log.md, then rebuilds INDEX and reverse caches. Caps wiki pages touched per source at ingest_pages_per_source_max (default 15).
+description: Ingest resources/<file>.md into wiki/ knowledge layer following the 9-step decision tree (existence check → update OR create OR defer). Supports --from-inbox to transactionally migrate inbox/*.md (kind: source, read=true) into resources/ — v2 flat inbox/ has same depth as resources/, no asset path rewriting needed (legacy ![[../../assets/]] still rewritten for back-compat). Skips kind: idea entries (those are handled by /szw-new-article --from-inbox). Updates wiki page sources, sets resource processed=true + wiki_pages list + summary, appends wiki/log.md, then rebuilds INDEX and reverse caches. Caps wiki pages touched per source at ingest_pages_per_source_max (default 15).
 ---
 
 # szw-wiki-ingest
 
-把 `resources/` 中已 review 的素材 ingest 到 `wiki/` 知识层；可 `--from-inbox` 自动迁移 `inbox/sources/`。
+把 `resources/` 中已 review 的素材 ingest 到 `wiki/` 知识层；可 `--from-inbox` 自动迁移 `inbox/`。
 
 ## 何时使用
 
@@ -28,7 +28,7 @@ description: Ingest resources/<file>.md into wiki/ knowledge layer following the
 | 形式 | 行为 |
 |---|---|
 | `/szw-wiki-ingest <resources/file>` | 单文件 ingest |
-| `/szw-wiki-ingest --from-inbox` | 扫 inbox/sources/，迁移 read=true + ingest |
+| `/szw-wiki-ingest --from-inbox` | 扫 inbox/，迁移 read=true + ingest |
 | `/szw-wiki-ingest --batch` | 处理 resources/ 中所有 processed=false（限 5 篇） |
 | `/szw-wiki-ingest --dry-run <file>` | 列将触及的 wiki 页（不写盘） |
 | `/szw-wiki-ingest --force <file>` | 即使 processed=true 也重 ingest |
@@ -61,7 +61,7 @@ python3 scripts/migrate-inbox.py plan --target <target>
 
 #### 0.2 主对话 review
 
-- 缺字段 → 补到 inbox/sources/<file> frontmatter
+- 缺字段 → 补到 inbox/<file> frontmatter
 - slug 冲突 → 修改 plan 中 `proposed_resource_path`
 - 决定哪些项最终迁移（可剔除某项）
 
@@ -75,7 +75,7 @@ python3 scripts/migrate-inbox.py commit --target <target> < <plan.json>
 1. 读 inbox 文件
 2. rewrite 附件路径：`![[../../assets/X]]` → `![[../assets/X]]`
 3. 写 `resources/<new>.md`
-4. 删 `inbox/sources/<old>.md`
+4. 删 `inbox/<old>.md`
 5. 任意一步失败 → 删除已写的 `resources/<new>.md`（inbox 原文件未删时不动）
 
 输出 `migrated[]` / `rolled_back[]` / `errors[]`。退出码 4 表示有 errors，主对话报告。
@@ -262,7 +262,7 @@ v1 全脚本 + 主对话承担决策树。v2 计划：
 - **上游**：
   - `/szw-wiki-init`（建 wiki 层与 schema）
   - `/szw-wiki-import`（从 vault seed resources）
-  - 用户手工落 inbox/sources/
+  - 用户手工落 inbox/
 - **下游**：
   - `rebuild-indexes.py` 自动调（除 `--no-rebuild`）
   - `/szw-wiki-query` / `/szw-wiki-suggest` / `/szw-wiki-lint`（v2，消费 reverse-index）

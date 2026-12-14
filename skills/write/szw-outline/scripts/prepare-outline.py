@@ -3,25 +3,30 @@
 prepare-outline.py — Phase 0：收集 szw-outline 所需上下文
 
 用法:
-  ./prepare-outline.py [--slug <slug>]
+  ./prepare-outline.py [--slug <slug>] [--rerun]
 
 行为:
   - 无 --slug：取 STATE.md last_touched 最大且 status ∈ {brief_done, research_done} 的 slug
   - 解析 articles/<slug>/01-brief.md（必需）：提取 thesis / supporting_claims / counterargument
   - 给每条 supporting_claim 分配稳定 ID（C1..Cn）—— 与 prepare-research.py 使用相同规则
   - 检查 02-research.md 是否存在；若存在仅返回路径（让 AI 按需 Read），不强行解析（research schema 由 szw-research 定，本脚本不依赖）
+  - --rerun: 删除旧 03-outline.md，让 AI 从最新 brief（+ research）出发干净再生
   - 输出 JSON 给 AI 用作 Phase 1（thesis-mapper）/ Phase 2（section-planner）的工作清单
+
+字段:
+  - mode      —— 上游可用性: 'brief_only' | 'brief_plus_research'
+  - is_rerun  —— 是否处于 --rerun 模式（旧 03-outline.md 已被删除）
 
 退出码:
   0  成功
   1  不在专栏目录
   2  slug / ARTICLE.md / 01-brief.md 不存在
   3  STATE.md 缺失 / 默认路由失败
-  4  ARTICLE.md frontmatter 解析失败
+  4  ARTICLE.md frontmatter 解析失败 / rerun 删文件失败
   5  01-brief.md 关键节缺失（thesis / supporting_claims）
 
 设计原则:
-  - 只读，不修改任何文件
+  - 默认只读；--rerun 是显式的写操作（删旧 outline）
   - claim ID 顺序与 prepare-research.py 保持一致（按 brief supporting_claims 顺序），下游产物按此引用
   - 02-research.md 为可选输入：存在则路径返回 + warning 提示 AI Read；不存在则 mode='brief_only' + 大 warning
   - 与 prepare-discuss / prepare-research 共享 STATE.md / brief 解析规则（占位行 / H2 段落定位 / bullet list）
@@ -227,6 +232,12 @@ def assign_claim_ids(claims: list[str]) -> list[dict[str, str]]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Prepare szw-outline context")
     parser.add_argument("--slug", default=None)
+    parser.add_argument(
+        "--rerun",
+        action="store_true",
+        help="Rerun mode: delete existing 03-outline.md before prep so AI regenerates "
+             "from latest brief (+ research) without contamination from old slices.",
+    )
     args = parser.parse_args(argv[1:])
 
     try:
@@ -300,9 +311,37 @@ def main(argv: list[str]) -> int:
 
     warnings = []
     current_status = fm.get("status")
-    if current_status == "outline_done":
+
+    # rerun mode：删除旧 03-outline.md，AI 从干净状态再生
+    outline_md = article_dir / "03-outline.md"
+    is_rerun = bool(args.rerun)
+    if is_rerun:
+        if outline_md.exists():
+            try:
+                outline_md.unlink()
+                warnings.append(
+                    f"rerun mode: deleted previous {outline_md.relative_to(column_root)}; "
+                    "AI must regenerate thesis_map + section_slices from brief"
+                    + (" + research" if research_present else "")
+                    + " without reusing old structure."
+                )
+            except OSError as e:
+                print(f"ERROR: failed to delete {outline_md}: {e}", file=sys.stderr)
+                return 4
+        else:
+            warnings.append(
+                "rerun mode: no existing 03-outline.md to delete; proceeding as fresh outline"
+            )
+
+    if current_status == "outline_done" and not is_rerun:
         warnings.append(
-            "status='outline_done'; re-running /szw-outline will overwrite 03-outline.md"
+            "status='outline_done'; re-running /szw-outline will overwrite 03-outline.md. "
+            "Consider --rerun for clean regeneration after brief / research update."
+        )
+    elif current_status in {"draft_done", "review_failed", "review_passed", "published"}:
+        warnings.append(
+            f"status='{current_status}'; downstream artifacts exist. "
+            "If brief / research was just regenerated, --rerun is recommended."
         )
     elif current_status not in PREFERRED_STATUSES:
         warnings.append(
@@ -329,6 +368,7 @@ def main(argv: list[str]) -> int:
         "claims_with_ids": claims_with_ids,
         "research_md": research_meta,  # null if not present
         "mode": "brief_plus_research" if research_present else "brief_only",
+        "is_rerun": is_rerun,
         "warnings": warnings,
     }
 

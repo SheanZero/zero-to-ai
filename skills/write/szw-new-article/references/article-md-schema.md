@@ -40,7 +40,7 @@
 | `status` | enum | ✅ | 各流水线命令推进 | 见下表 |
 | `created_at` | date | ✅ | `/szw-new-article` | `YYYY-MM-DD` |
 | `linked_series` | str / null | ⛔ | `/szw-new-article --series` | 系列名；对应 `series/<name>/INDEX.md` |
-| `linked_inbox` | str / null | ⛔ | `/szw-new-article --from-inbox` | 原 inbox slug；对应 `inbox/done/<slug>.md` |
+| `linked_inbox` | str / null | ⛔ | `/szw-new-article --from-inbox` | 原 inbox slug（v2: promote 后 `inbox/<slug>.md` 已被删除；本字段 + git log 提供审计追溯） |
 
 ### status 枚举（11 种，与 STATE.md schema 对齐）
 
@@ -75,7 +75,7 @@
 ### `## Source Material`
 
 可选输入材料：
-- `--from-inbox` 时，自动嵌入 inbox/done/<slug>.md 内容（带 HTML 注释标注来源）
+- `--from-inbox` 时，自动嵌入原 `inbox/<slug>.md` 内容（带 HTML 注释标注来源；原文件已删除）
 - 否则仅占位提示，由用户手填
 
 ### `## Status Log`

@@ -27,13 +27,16 @@ description: Two-phase outlining for an article — (1) build thesis map from br
 |---|---|
 | `/szw-outline` | 默认：取 STATE.md last_touched 最大且 status ∈ {research_done, brief_done} 的 slug（research_done 优先） |
 | `/szw-outline <slug>` | 指定 article |
+| `/szw-outline <slug> --rerun` | **多轮链路**：删除旧 03-outline.md，AI 从最新 brief（+ research）干净再生 |
 
 底层脚本：
 
 ```bash
-scripts/prepare-outline.py [--slug <slug>]              # Phase 0：上下文
+scripts/prepare-outline.py [--slug <slug>] [--rerun]     # Phase 0：上下文（rerun 时删旧 outline）
 scripts/finalize-outline.py commit --slug <slug> < <json>  # Phase 3：落盘 + 推进
 ```
+
+**多轮场景**：当 `/szw-research <slug> --rerun` 改写了 02-research.md 后，下游 03-outline.md 已 stale。运行 `/szw-outline <slug> --rerun` 让 AI 基于新 research 从头跑 thesis_map + section_slices；旧 outline 文件被删除以避免污染。Commit 时若 04-draft.md 仍存在，会提示 draft 已 stale（用户内容保留）。
 
 ---
 
@@ -42,7 +45,7 @@ scripts/finalize-outline.py commit --slug <slug> < <json>  # Phase 3：落盘 + 
 ### Phase 0：上下文收集（脚本）
 
 ```
-prepare-outline.py [--slug <slug>]
+prepare-outline.py [--slug <slug>] [--rerun]
 ```
 
 输出 JSON 关键字段：
@@ -51,12 +54,14 @@ prepare-outline.py [--slug <slug>]
 - `claims_with_ids` —— `[{"id": "C1", "text": "..."}]`，按 brief 顺序分配；**outline 阶段必须按此 ID 引用**
 - `research_md` —— 02-research.md 元数据（path / size / mtime）；不存在为 null
 - `mode` —— `brief_plus_research`（02-research.md 存在）/ `brief_only`（缺失）
-- `warnings` —— 例如"02-research.md missing → brief_only"
+- `is_rerun` —— bool；--rerun 触发，旧 03-outline.md 已被删除
+- `warnings` —— 例如"02-research.md missing → brief_only" / "rerun mode: deleted previous 03-outline.md"
 
 收到 JSON 后：
 - 视 `mode` 决定是否 Read 02-research.md（brief_plus_research 必读）
 - 必读 01-brief.md（核对 prepare 解析与原文一致）
 - 视论证需要按需 Read 02-research.md 的 §2 Claim Diagnosis 章节
+- **`is_rerun=true` 下**：旧 03-outline.md 已被删除；AI 必须从 brief（+ research）干净生成 thesis_map + section_slices，不要凭印象复用旧 slice 结构
 
 ### Phase 1：thesis_map（论证地图）
 

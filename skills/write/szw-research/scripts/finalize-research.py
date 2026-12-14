@@ -590,13 +590,20 @@ def cmd_commit(column_root: Path, slug: str) -> int:
         extra_log="research_done via /szw-research",
     )
 
+    # 多轮链路：若下游产物已存在，推荐 --rerun 链
+    outline_exists = (article_dir / "03-outline.md").exists()
+    draft_exists = (article_dir / "04-draft.md").exists()
+    is_multi_round = outline_exists or draft_exists
+
+    next_action = "/szw-outline --rerun" if outline_exists else "/szw-outline"
+
     try:
         update_active_row(
             state_path,
             slug=slug,
             new_status="research_done",
             today=today,
-            new_next_action="/szw-outline",
+            new_next_action=next_action,
         )
     except ValueError as e:
         print(f"ERROR: STATE.md update failed: {e}", file=sys.stderr)
@@ -617,10 +624,17 @@ def cmd_commit(column_root: Path, slug: str) -> int:
     if bank_log:
         for rel, action, n in bank_log:
             print(f"   evidence bank: {rel} ({action}, {n} source{'s' if n != 1 else ''})")
+    if is_multi_round:
+        stale = [n for n, e in (("03-outline.md", outline_exists), ("04-draft.md", draft_exists)) if e]
+        print(
+            f"\n⚠️  Multi-round commit: research overwritten while downstream artifacts exist "
+            f"({', '.join(stale)}). They are now stale relative to the new research."
+        )
+        print(f"   04-draft.md is preserved (user content); outline can be regenerated via --rerun.")
     if data["verdict"] == "passed_with_high_risk":
         hr = ", ".join(data["high_risk_claims"])
         print(f"   ⚠️  HIGH-risk accepted: {hr} (consider safer_rewrite at /szw-write)")
-    print(f"\n👉 Next: /szw-outline {slug}")
+    print(f"\n👉 Next: {next_action} {slug}")
     return 0
 
 

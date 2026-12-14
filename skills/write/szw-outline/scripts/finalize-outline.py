@@ -403,13 +403,17 @@ def cmd_commit(column_root: Path, slug: str) -> int:
         extra_log="outline_done via /szw-outline",
     )
 
+    # 多轮链路：若 04-draft.md 已存在，提示但不强制 --rerun（write 当前不支持 --rerun）
+    draft_exists = (article_dir / "04-draft.md").exists()
+    next_action = "/szw-write"
+
     try:
         update_active_row(
             state_path,
             slug=slug,
             new_status="outline_done",
             today=today,
-            new_next_action="/szw-write",
+            new_next_action=next_action,
         )
     except ValueError as e:
         print(f"ERROR: STATE.md update failed: {e}", file=sys.stderr)
@@ -420,7 +424,13 @@ def cmd_commit(column_root: Path, slug: str) -> int:
     print(f"   updated: {article_md.relative_to(column_root)} (status → outline_done)")
     print(f"   updated: STATE.md (Active row → outline_done)")
     print(f"   mode: {mode} · slices: {n_slices} · loops: {data.get('loop_rounds', 0)}")
-    print(f"\n👉 Next: /szw-write {slug}")
+    if draft_exists:
+        print(
+            f"\n⚠️  Multi-round commit: outline overwritten while 04-draft.md exists. "
+            f"draft is now stale relative to the new outline."
+        )
+        print(f"   04-draft.md is preserved (user content); re-run /szw-write to regenerate draft.")
+    print(f"\n👉 Next: {next_action} {slug}")
     return 0
 
 

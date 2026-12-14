@@ -177,7 +177,7 @@ summary: "Karpathy 提出的 LLM-Wiki 模式：让 LLM 持续维护一个结构�
 #### 1. 待 ingest 素材
 
 - `resources/` 中所有 `processed: false` 的文件 → 列出
-- `inbox/sources/` 中 `read: true` 但未迁移的项 → 列出
+- `inbox/` 中 `read: true` 但未迁移的项 → 列出
 
 #### 2. 矛盾标记
 
@@ -222,7 +222,7 @@ summary: "Karpathy 提出的 LLM-Wiki 模式：让 LLM 持续维护一个结构�
 
 ## 待 ingest 素材 (3)
 - resources/2026-04-09-paper-x.md (processed: false)
-- inbox/sources/2026-04-10-blog-y.md (read: true, 待迁移)
+- inbox/2026-04-10-blog-y.md (read: true, 待迁移)
 - ...
 
 ## 矛盾待解决 (1)
@@ -370,9 +370,11 @@ tags: [hub, ...]
 
 #### 1. 扫描
 
-扫 `inbox/sources/*.md`，按 frontmatter `read` 字段分组：
-- `read: true` → 进入迁移 + ingest 流程
-- `read: false` → skip（列出来供用户参考）
+扫 `inbox/*.md`，按 frontmatter `kind` + `read` 字段分组：
+- `kind: source` + `read: true` → 进入迁移 + ingest 流程
+- `kind: source` + `read: false` → skip（列出来供用户参考）
+- `kind: idea` → skip（写作灵感由 `/szw-new-article --from-inbox` 处理）
+- 缺 `kind` 字段 → 视为 source（v1 兼容，给 warning）
 
 #### 2. 迁移每个 read=true 项
 
@@ -391,20 +393,13 @@ tags: [hub, ...]
 
 ##### 2.3 处理附件路径
 
-- 检测 markdown 内 `![[../../assets/<slug>/...]]` 引用
-- `assets/<slug>/` 目录**不动**（不重命名 / 不移动）
-- 重写引用：
+v2 起 inbox/ 与 resources/ 同深度（都距 assets/ 1 层），附件引用 `![[../assets/<slug>/...]]` **无需** rewrite。
 
-  ```
-  from: ![[../../assets/<slug>/img.jpg]]   (inbox/sources/ → assets/，深 2 层)
-  to:   ![[../assets/<slug>/img.jpg]]      (resources/ → assets/，深 1 层)
-  ```
-
-  实质：用 regex `!\[\[\.\./\.\./assets/` → `!\[\[\.\./assets/`
+兼容性：检测到 v1 历史路径 `![[../../assets/<slug>/...]]`（来自旧 inbox/sources/ 深 2 层）时仍执行 regex `!\[\[\.\./\.\./assets/` → `!\[\[\.\./assets/` 防止迁移后破图。
 
 ##### 2.4 移动文件
 
-`inbox/sources/<old-file>.md` → `resources/<YYYY-MM-DD-slug>.md`
+`inbox/<old-file>.md` → `resources/<YYYY-MM-DD-slug>.md`
 
 ##### 2.5 删除 inbox 原文件
 
@@ -417,7 +412,7 @@ tags: [hub, ...]
 #### 3. 失败回滚
 
 任何步骤失败：
-- 恢复 `inbox/sources/<old-file>.md`
+- 恢复 `inbox/<old-file>.md`
 - 撤销 `resources/<new-file>.md` 写入
 - 撤销 markdown 内附件路径 rewrite
 - assets/ 目录不动（迁移流程中本就不动）
@@ -426,17 +421,17 @@ tags: [hub, ...]
 
 ```
 ✅ Migrated + ingested 3 sources
-   - inbox/sources/2026-05-04-foo.md → resources/2026-05-04-foo.md
-   - inbox/sources/2026-05-05-bar.md → resources/2026-05-05-bar.md
-   - inbox/sources/2026-05-05-baz.md → resources/2026-05-06-baz.md (slug renamed)
+   - inbox/2026-05-04-foo.md → resources/2026-05-04-foo.md
+   - inbox/2026-05-05-bar.md → resources/2026-05-05-bar.md
+   - inbox/2026-05-05-baz.md → resources/2026-05-06-baz.md (slug renamed)
 
 Wiki pages touched: 9
    created: wiki/concepts/X / wiki/people/Y
    updated: wiki/topics/Z / ...
 
 Skipped (read=false): 2
-   - inbox/sources/2026-05-06-todo.md
-   - inbox/sources/2026-05-06-pending.md
+   - inbox/2026-05-06-todo.md
+   - inbox/2026-05-06-pending.md
 ```
 
 ### 不做的事

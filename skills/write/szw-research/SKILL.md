@@ -28,13 +28,16 @@ description: Combined evidence collection + claim diagnosis in a Codex-driven wo
 |---|---|
 | `/szw-research` | 默认：取 STATE.md last_touched 最大且 status=brief_done 的 slug |
 | `/szw-research <slug>` | 指定 article |
+| `/szw-research <slug> --rerun` | **多轮链路**：删除旧 02-research.md，AI 从最新 brief 干净再生（跨 article evidence bank 保留） |
 
 底层脚本：
 
 ```bash
-scripts/prepare-research.py [--slug <slug>]                 # Phase 0：上下文 + claim ID
+scripts/prepare-research.py [--slug <slug>] [--rerun]       # Phase 0：上下文 + claim ID（rerun 时删旧 research）
 scripts/finalize-research.py commit --slug <slug> < <json>  # Phase 3：落盘 + verdict gate + bank 同步
 ```
+
+**多轮场景**：当 `/szw-discuss <slug> --rerun` 改写 brief 后，下游 02-research.md 已 stale。运行 `/szw-research <slug> --rerun` 让 AI 基于新 brief 从头跑 evidence + diagnosis；旧 research 文件被删除以避免污染。Commit 时若 03-outline.md 或 04-draft.md 仍存在，会推 `/szw-outline --rerun` 作为下一步。
 
 ---
 
@@ -43,20 +46,22 @@ scripts/finalize-research.py commit --slug <slug> < <json>  # Phase 3：落盘 +
 ### Phase 0：上下文收集（脚本）
 
 ```
-prepare-research.py [--slug <slug>]
+prepare-research.py [--slug <slug>] [--rerun]
 ```
 
 输出 JSON 关键字段：
 - `slug` / `current_status` / `type` / `target_platforms`
+- `mode` —— `"first_round"` 或 `"rerun"`；rerun 表示已删除旧 02-research.md
 - `brief` —— 解析后的 01-brief.md（thesis / supporting_claims / counterargument / evidence_needed）
 - `claims_with_ids` —— `[{"id": "C1", "text": "..."}]`，按 brief 顺序分配；**Phase 1/2 必须按此 ID 引用**
 - `existing_evidence_topics` —— 已有 .zero/evidence/<topic>.md 列表（topic / path / modified / size），供 AI 视相关性 Read 复用
 - `editorial_context_path` —— 若 EDITORIAL_CONTEXT.md 有 §10 Evidence Standards 节，AI 可读
-- `warnings`
+- `warnings` —— 含 rerun 模式删文件的告知，以及 status 异常提示
 
 收到 JSON 后：
 - Read 01-brief.md 核对解析结果
 - Read 相关的 evidence bank 文件（按 topic 名相关性挑选）
+- **rerun 模式下**：旧 02-research.md 已被删除；AI 必须从 brief 出发干净生成 evidence cards，不要凭"印象中的旧 evidence"作弊。跨 article evidence bank 仍可复用
 
 ### Phase 1：证据采集（AI / Codex）
 

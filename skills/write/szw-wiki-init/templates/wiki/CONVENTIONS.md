@@ -1,6 +1,6 @@
 # Wiki Conventions
 
-> 本文件规定 wiki/ / resources/ / inbox/sources/ / assets/ 中文件的命名、frontmatter、链接、标签、附件路径约定。
+> 本文件规定 wiki/ / resources/ / inbox/ / assets/ 中文件的命名、frontmatter、链接、标签、附件路径约定。
 >
 > ingest / query / lint 流程详见 [`WORKFLOWS.md`](WORKFLOWS.md)。
 >
@@ -24,9 +24,12 @@
   - `2026-04-10-attention-is-all-you-need.md`
   - `2026-04-10-podcast-lex-fridman-altman.md`
 
-### inbox/sources/
+### inbox/（v2 平铺）
 
-同 `resources/` 命名格式（review 通过、迁移到 `resources/` 时不需重命名）。
+承载两类输入，由 frontmatter `kind` 字段区分：
+
+- `kind: idea`（写作灵感）：文件名 `<slug>.md`（与未来 article slug 同；通常 `YYYY-MM-<topic>` 形式）
+- `kind: source`（外部素材）：文件名 `YYYY-MM-DD-<slug>.md`，与 `resources/` 命名格式一致（review 后迁移到 `resources/` 不需重命名）
 
 ### wiki/
 
@@ -83,10 +86,23 @@ use_case: ""                     # 一句话：为什么关注
 ---
 ```
 
-### inbox/sources/<file>（resources 必备 + 加 read 字段）
+### inbox/<file>（kind 字段必备；source 类还要 read 字段）
 
+**kind: idea**（写作灵感）：
 ```yaml
 ---
+kind: idea
+title: "一句话灵感"
+captured: 2026-05-06
+tags: [...]                      # 可选；归类用
+---
+正文：散乱想法 / 触发点 / 关联 link
+```
+
+**kind: source**（外部素材；resources 必备字段 + 加 read）：
+```yaml
+---
+kind: source
 type: article
 title: "..."
 source: "..."
@@ -98,6 +114,10 @@ read: false                      # 用户 review 后改 true → 触发自动迁
 read_notes: ""                   # 可选简评
 ---
 ```
+
+**生命周期**（两类都"上升即删"）：
+- `kind: idea` 经 `/szw-new-article --from-inbox <slug>` 升级为 article 后，inbox 文件**删除**（审计走 ARTICLE.md.linked_inbox + git log）
+- `kind: source` 经 `/szw-wiki-ingest --from-inbox` 迁到 resources/ 后，inbox 文件**删除**（资源已有完整副本在 resources/）
 
 ### wiki/<type>/<slug>.md（必备）
 
@@ -147,11 +167,11 @@ derived: false                   # true = 反向沉淀页（essay → wiki conne
 
 | 文件位置 | 引用路径 | 相对深度 |
 |---|---|---|
-| `inbox/sources/<file>.md` | `![[../../assets/<slug>/img.jpg]]` | 2 层 |
+| `inbox/<file>.md` | `![[../assets/<slug>/img.jpg]]` | 1 层 |
 | `resources/<file>.md` | `![[../assets/<slug>/img.jpg]]` | 1 层 |
 | `wiki/<type>/<file>.md` | `![[../../assets/<slug>/img.jpg]]` | 2 层 |
 
-ingest 迁移时自动 rewrite 引用相对深度。
+v2 起 inbox/ 与 resources/ 同深度，ingest 迁移时附件引用**无需** rewrite（仅 v1 历史 inbox/sources/ 文件保留兼容性 rewrite）。
 
 ### 跨 Column → vault（如 vault.path 已配置）
 

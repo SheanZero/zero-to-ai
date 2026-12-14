@@ -29,7 +29,7 @@ description: Create a new article project under the column with metadata, type, 
 |---|---|
 | `/szw-new-article` | 默认：进入交互流程（询问 slug / type / platforms / 可选 inbox / 可选 series） |
 | `/szw-new-article <topic>` | 给一个主题词；AI 据此推 slug 建议（仍需用户确认） |
-| `/szw-new-article --from-inbox <slug>` | 从 inbox/pending/<slug>.md 升级 |
+| `/szw-new-article --from-inbox <slug>` | 从 inbox/<slug>.md 升级（升级后**删除**原文件；审计走 ARTICLE.md.linked_inbox + git log） |
 | `/szw-new-article --series <name>` | 关联到系列（要求 INDEX.md 已存在） |
 
 底层脚本签名（非交互）：
@@ -99,7 +99,7 @@ scripts/new-article.py \
 | `3` | slug 格式非法 | 给规则说明 + 让用户重新给 |
 | `4` | type 非法 | 列 4 个合法值 + 让用户重选 |
 | `5` | platform 非法 | 列 4 个合法值 + 让用户重选 |
-| `6` | --from-inbox 文件不存在 | 列 inbox/pending/ 实际有什么文件 + 让用户改 |
+| `6` | --from-inbox 文件不存在 | 列 inbox/ 实际有什么文件 + 让用户改 |
 | `7` | --series INDEX.md 不存在 | 提示 `/szw-new-series`（v2.0）或手建 INDEX.md |
 | `8` | STATE.md 缺失或解析失败 | 跑 `parse-state.py validate`（来自 szw-progress）；从 git 回滚或修复 |
 
@@ -126,7 +126,7 @@ scripts/new-article.py \
    title: <title>
    type: <type>
    platforms: <p1, p2>
-   [from inbox: <slug> (moved to inbox/done/)]
+   [from inbox: <slug> (deleted from inbox/ on promote)]
    [series: <name> (appended to INDEX.md)]
    STATE.md: row added to ## Active Articles
 
@@ -140,7 +140,7 @@ scripts/new-article.py \
 1. **AI 问 / 脚本写**：交互式问答由 AI 控制；落盘 / 校验 / 状态更新交脚本（非交互）
 2. **Slug 不可改**：创建后永久绑定到目录名 + STATE.md 行；改名 = 新文章
 3. **thesis 留空**：`/szw-new-article` 不主动填 thesis，避免锁定 brief 阶段的拷问空间
-4. **inbox 升级即移走**：从 pending → done，避免重复升级
+4. **inbox 升级即删除**：promote 后 `inbox/<slug>.md` 直接 unlink，避免重复升级；审计走 ARTICLE.md.linked_inbox + git log（与 source 流的 ingest-then-delete 对称）
 5. **series 支持有限**：仅追加 INDEX.md 一行 bullet（schema 由 v2.0 `/szw-new-series` 定）
 6. **原子性回滚**：STATE.md 更新失败时清理已创建的 article 目录（除 inbox 移动外，避免数据丢失）
 7. **STATE.md 改动最小化**：只在 `## Active Articles` 表内插入新行；不动其他 section / 不动 Recently Completed 占位行
@@ -153,7 +153,7 @@ scripts/new-article.py \
 - `/szw-progress` —— 创建后用它看 active 表；本命令不主动调
 - `/szw-discuss` —— 下一步推荐命令
 - `/szw-new-series`（v2.0） —— 创建系列；可批量调用本命令
-- `/szw-capture` —— 把灵感入 inbox/pending/；可被本命令的 `--from-inbox` 消费
+- `/szw-capture` —— 把灵感入 inbox/<slug>.md（frontmatter `kind: idea`）；可被本命令的 `--from-inbox` 消费
 - `/szw-complete` —— 终结流水线；与本命令对应（创建 vs 完成）
 
 ---
@@ -200,7 +200,7 @@ scripts/new-article.py \
 用户：`/szw-new-article --from-inbox agentic-survey`
 
 ```
-🎯 从 inbox/pending/agentic-survey.md 升级。
+🎯 从 inbox/agentic-survey.md（kind: idea）升级。
 
 预览 inbox 内容（前 5 行）：
   # Agentic Coding Survey 灵感
@@ -226,7 +226,7 @@ scripts/new-article.py \
    title: Benchmark Gap
    type: industry-analysis
    platforms: blog, wechat, x
-   from inbox: agentic-survey (moved to inbox/done/)
+   from inbox: agentic-survey (deleted from inbox/ on promote)
    STATE.md: row added to ## Active Articles
 
 👉 Next: /szw-discuss 2026-05-benchmark-gap

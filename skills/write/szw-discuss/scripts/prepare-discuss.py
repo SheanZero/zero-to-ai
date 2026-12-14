@@ -3,14 +3,22 @@
 prepare-discuss.py — Phase 0：收集 szw-discuss 所需上下文
 
 用法:
-  ./prepare-discuss.py [--slug <slug>]
+  ./prepare-discuss.py [--slug <slug>] [--rerun]
 
 行为:
   - 无 --slug：取 STATE.md Active Articles 表里 last_touched 最大的 slug
   - 验证 articles/<slug>/ARTICLE.md 存在；解析其 frontmatter
   - 列出 editorial-adr/*.md 的 ID + 标题
   - 返回 EDITORIAL_CONTEXT.md / COLUMN.md 的路径（让 AI 按需 Read）
-  - 输出 JSON 给 AI 用作 grill 阶段的对齐基础
+  - 检测 multi-round 模式（status 已过 brief_done 或 04-draft.md 存在），返回 artifact_state
+  - 输出 JSON 给 AI 用作 grill / Alignment Audit 的对齐基础
+
+模式:
+  - first_round  —— status == created；走标准 9 + Phase 1.5 流程
+  - multi_round  —— 04-draft.md 存在或 status ∈ {research_done, outline_done, draft_done,
+                    review_failed, review_passed, published}；触发 Phase 0.5 Alignment Audit
+                    （详见 SKILL.md / references/multi-round.md）
+  - --rerun flag —— 强制 multi_round（非交互 / CI 场景）
 
 退出码:
   0  成功
@@ -23,6 +31,8 @@ prepare-discuss.py — Phase 0：收集 szw-discuss 所需上下文
   - 只读，不修改任何文件
   - 给 AI 完整上下文一次性返回，避免 grill phase 反复 read 文件
   - ADR 内容不全文返回（只返回标题 + 路径），让 AI 真有需要才精确 Read
+  - wiki.enabled=true 时调相邻 skill szw-wiki-suggest 拉命中页（失败仅 warning）
+  - multi_round 只返回 artifact_state（路径 / mtime / 行数），不读全文 —— 让 AI 用 Read 做语义 diff
 """
 
 from __future__ import annotations
@@ -30,6 +40,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -183,6 +194,160 @@ def extract_section(body: str, heading: str) -> str:
 # ---------- ADR 列表 ----------
 
 
+def read_szw_config(column_root: Path) -> dict[str, Any]:
+    cfg_path = column_root / CONFIG_REL_PATH
+    try:
+        return json.loads(cfg_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError, json.JSONDecodeError):
+        return {}
+
+
+def fetch_wiki_suggestions(
+    column_root: Path,
+    slug: str,
+    article: dict[str, Any],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """
+    若 wiki.enabled=true 且 wiki.auto_suggest_in_discuss != false，调相邻 skill
+    `szw-wiki-suggest/scripts/suggest.py` 拉 top 命中页。失败时返回 warning，不中断
+    discuss 流程。
+
+    返回 (suggestions_json | None, warning | None)。
+    """
+    cfg = read_szw_config(column_root)
+    wiki_cfg = cfg.get("wiki") or {}
+    if not wiki_cfg.get("enabled"):
+        return None, None
+    # 默认开；显式 false 才关
+    if wiki_cfg.get("auto_suggest_in_discuss") is False:
+        return None, None
+
+    suggest_script = (
+        Path(__file__).resolve().parent.parent.parent
+        / "szw-wiki-suggest" / "scripts" / "suggest.py"
+    )
+    if not suggest_script.exists():
+        return None, (
+            f"wiki.enabled=true but suggest.py not found at {suggest_script}; "
+            "skip wiki context"
+        )
+
+    thesis = (article.get("thesis_section_current") or "").strip()
+    title = (article.get("title") or "").strip()
+    source = (article.get("source_material") or "").strip()
+
+    cmd = ["python3", str(suggest_script)]
+    if thesis:
+        # slug 模式：suggest 自己读 articles/<slug>/ARTICLE.md `## Thesis`
+        cmd += [slug, "--json", "--limit", "12"]
+    else:
+        # Thesis 段为空（discuss 第一次跑常态）→ 用 title + source_material 兜底
+        if title and source:
+            synth = f"{title}\n\n{source}"
+        elif title:
+            synth = title
+        elif source:
+            synth = source
+        else:
+            return None, (
+                "wiki.enabled=true but ARTICLE.md has no Thesis / title / "
+                "source_material; wiki suggest skipped"
+            )
+        cmd += ["--thesis", synth, "--json", "--limit", "12"]
+
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=str(column_root),
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as e:
+        return None, f"szw-wiki-suggest invocation failed: {e}"
+
+    if result.returncode != 0:
+        stderr_excerpt = (result.stderr or "").strip()[:200]
+        return None, (
+            f"szw-wiki-suggest exit {result.returncode}: {stderr_excerpt}"
+        )
+
+    try:
+        return json.loads(result.stdout or "{}"), None
+    except json.JSONDecodeError as e:
+        return None, f"szw-wiki-suggest JSON parse failed: {e}"
+
+
+MULTI_ROUND_STATUSES = {
+    "research_done",
+    "outline_done",
+    "draft_done",
+    "review_failed",
+    "review_passed",
+    "published",
+}
+
+ARTIFACT_FILES = [
+    ("brief", "01-brief.md"),
+    ("research", "02-research.md"),
+    ("outline", "03-outline.md"),
+    ("draft", "04-draft.md"),
+]
+
+
+def collect_artifact_state(article_dir: Path) -> dict[str, dict[str, Any]]:
+    """
+    返回 brief/research/outline/draft 各自的 {exists, path, mtime_iso, size_lines}。
+    任何不存在的产物 exists=false，其余字段 None。
+    """
+    from datetime import datetime as _dt
+    state: dict[str, dict[str, Any]] = {}
+    for key, fname in ARTIFACT_FILES:
+        p = article_dir / fname
+        if p.exists():
+            try:
+                lines = sum(1 for _ in p.open(encoding="utf-8"))
+            except OSError:
+                lines = None
+            state[key] = {
+                "exists": True,
+                "path": str(p.relative_to(article_dir.parent.parent)),
+                "mtime_iso": _dt.fromtimestamp(p.stat().st_mtime).isoformat(timespec="seconds"),
+                "size_lines": lines,
+            }
+        else:
+            state[key] = {
+                "exists": False,
+                "path": None,
+                "mtime_iso": None,
+                "size_lines": None,
+            }
+    return state
+
+
+def detect_mode(
+    fm_status: str | None,
+    artifact_state: dict[str, dict[str, Any]],
+    force_rerun: bool,
+) -> str:
+    """
+    返回 'first_round' | 'multi_round'。
+    判定优先级：
+      1. --rerun flag → multi_round
+      2. status ∈ MULTI_ROUND_STATUSES → multi_round
+      3. 04-draft.md 存在 → multi_round
+      4. 否则 first_round
+    """
+    if force_rerun:
+        return "multi_round"
+    if fm_status and fm_status in MULTI_ROUND_STATUSES:
+        return "multi_round"
+    if artifact_state.get("draft", {}).get("exists"):
+        return "multi_round"
+    return "first_round"
+
+
 def list_adrs(column_root: Path) -> list[dict[str, str]]:
     adr_dir = column_root / ADR_DIR
     if not adr_dir.exists():
@@ -216,6 +381,11 @@ def list_adrs(column_root: Path) -> list[dict[str, str]]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Prepare szw-discuss context")
     parser.add_argument("--slug", default=None)
+    parser.add_argument(
+        "--rerun",
+        action="store_true",
+        help="Force multi_round mode (bypass auto-detect; for non-interactive opt-in).",
+    )
     args = parser.parse_args(argv[1:])
 
     try:
@@ -269,10 +439,15 @@ def main(argv: list[str]) -> int:
     editorial_context = column_root / EDITORIAL_CONTEXT_NAME
     column_md = column_root / COLUMN_NAME
 
+    # multi-round 检测：先收集 artifact 状态
+    artifact_state = collect_artifact_state(article_dir)
+    mode = detect_mode(fm.get("status"), artifact_state, force_rerun=args.rerun)
+
     payload = {
         "column_root": str(column_root),
         "slug": slug,
         "article_md_path": str(article_md.relative_to(column_root)),
+        "mode": mode,
         "article": {
             "frontmatter": fm,
             "current_status": fm.get("status"),
@@ -292,15 +467,32 @@ def main(argv: list[str]) -> int:
             if column_md.exists()
             else None,
         },
+        "artifact_state": artifact_state,
         "adrs": adrs,
         "warnings": [],
     }
 
-    # 重复 discuss 警告
-    if fm.get("status") and fm["status"] != "created":
+    # 重复 discuss / multi-round 警告
+    if mode == "multi_round":
+        downstream = [k for k in ("research", "outline", "draft") if artifact_state[k]["exists"]]
+        payload["warnings"].append(
+            "multi_round mode detected"
+            + (f" (downstream artifacts present: {', '.join(downstream)})" if downstream else "")
+            + "; trigger Phase 0.5 Alignment Audit before standard 9 questions; "
+              "see references/multi-round.md"
+        )
+    elif fm.get("status") and fm["status"] != "created":
         payload["warnings"].append(
             f"status='{fm['status']}' (not 'created'); re-running /szw-discuss will overwrite 01-brief.md and reset thesis"
         )
+
+    # wiki 集成（auto_suggest_in_discuss）
+    wiki_payload, wiki_warning = fetch_wiki_suggestions(
+        column_root, slug, payload["article"]
+    )
+    payload["wiki_suggestions"] = wiki_payload
+    if wiki_warning:
+        payload["warnings"].append(wiki_warning)
 
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     return 0

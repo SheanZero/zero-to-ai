@@ -237,7 +237,7 @@ def main():
     if args.bootstrap == 'seed-from-vault':
         print(f"\n👉 Next: /szw-wiki-import --full")
     else:
-        print(f"\n👉 Next: 把素材放到 inbox/sources/，标 read=true 后跑 /szw-wiki-ingest --from-inbox")
+        print(f"\n👉 Next: 把素材放到 inbox/<file>.md（frontmatter `kind: source`），标 read=true 后跑 /szw-wiki-ingest --from-inbox")
 
 
 if __name__ == '__main__':

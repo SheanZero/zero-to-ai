@@ -83,7 +83,7 @@
 - ❌ ADR 文件走 `/szw-adr`
 <!-- IF wiki.enabled -->
 - ❌ 不绕过 resources/ 直接 ingest 到 wiki/
-- ❌ inbox/sources/ → resources/ 必经用户 review（read: true）
+- ❌ inbox/<file>.md（kind: source）→ resources/ 必经用户 review（read: true）
 - ❌ essay 全文不进 wiki/
 - ❌ `assets/<slug>/` 中已有附件不删
 <!-- ENDIF -->
@@ -158,23 +158,29 @@
 <!-- IF wiki.enabled -->
 <!-- szw-init:auto-start [section: source-flow, version: 1.2] -->
 
-## 6. 三段式素材流
+## 6. inbox 与三段式素材流
+
+`inbox/` 平铺，`kind: idea` 与 `kind: source` 共存。
+
+source 流：
 
 ```
-inbox/sources/<file> (read: false)
+inbox/<file>.md (kind: source, read: false)
    ↓ 用户 review
-inbox/sources/<file> (read: true)
+inbox/<file>.md (kind: source, read: true)
    ↓ /szw-wiki-ingest --from-inbox
 resources/<YYYY-MM-DD-slug>.md  (assets/<slug>/ 不动)
    ↓ ingest 决策树（wiki/WORKFLOWS.md §一）
 wiki/<type>/<slug>.md
 ```
 
-附件相对路径：
+idea 流：`inbox/<slug>.md (kind: idea)` → `/szw-new-article --from-inbox <slug>` → `articles/<slug>/`，**inbox 原文件删除**（与 source 流对称）。
+
+附件相对路径（v2 平铺）：
 
 | 文件位置 | 引用路径 |
 |---|---|
-| `inbox/sources/<file>.md` | `![[../../assets/<slug>/img.jpg]]` |
+| `inbox/<file>.md` | `![[../assets/<slug>/img.jpg]]` |
 | `resources/<file>.md` | `![[../assets/<slug>/img.jpg]]` |
 | `wiki/<type>/<file>.md` | `![[../../assets/<slug>/img.jpg]]` |
 

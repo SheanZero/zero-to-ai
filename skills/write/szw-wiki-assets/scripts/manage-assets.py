@@ -14,7 +14,7 @@
 orphans 专属:
   --delete       发现孤儿后进入删除流程（TTY 询问每条；非 TTY 需配 --yes）
   --yes          跳过删除确认（与 --delete 配合；危险）
-  --include-inbox  也扫 inbox/sources/（默认仅 wiki/ + resources/）
+  --include-inbox  也扫 inbox/（默认仅 wiki/ + resources/）
 
 localize 专属:
   --scope SCOPE      处理范围：resources(默认) | wiki | all
@@ -42,7 +42,8 @@ from pathlib import Path
 
 
 CONTENT_DIRS_DEFAULT = ('wiki', 'resources')
-INBOX_DIR = ('inbox', 'sources')
+# v2: inbox/ is flat (was inbox/sources/ in v1)
+INBOX_DIR = ('inbox',)
 
 # Common image/asset extensions (filename sniff fallback when URL has none)
 EXT_FROM_MIME = {
@@ -692,7 +693,7 @@ def main() -> int:
     p_orph.add_argument('--yes', action='store_true',
                         help='Skip per-file confirmation (with --delete)')
     p_orph.add_argument('--include-inbox', action='store_true',
-                        help='Also scan inbox/sources/ for refs')
+                        help='Also scan inbox/ for refs')
 
     p_loc = sub.add_parser('localize', parents=[common],
                            help='Download remote http(s) refs to assets/')

@@ -48,7 +48,6 @@
     "import_conflict_strategy": "prompt"
   },
   "inbox": {
-    "sources_subdir": "sources",
     "auto_migrate_on_ingest": true,
     "delete_after_migration": true
   },

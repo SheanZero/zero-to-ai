@@ -37,7 +37,7 @@ description: Manage assets/ directory health. Two operations - (1) orphans detec
 | `/szw-wiki-assets orphans --delete` | TTY 询问每个孤儿是否删（y/n/a/q） |
 | `/szw-wiki-assets orphans --delete --yes` | 跳过逐项确认（**危险**；CI 用） |
 | `/szw-wiki-assets orphans --delete --dry-run` | 列出**会**删的文件，不实际删 |
-| `/szw-wiki-assets orphans --include-inbox` | 也扫 `inbox/sources/` 找引用（默认仅 wiki/ + resources/） |
+| `/szw-wiki-assets orphans --include-inbox` | 也扫 `inbox/` 找引用（默认仅 wiki/ + resources/） |
 
 ### localize
 
@@ -62,7 +62,7 @@ description: Manage assets/ directory health. Two operations - (1) orphans detec
 脚本: scripts/manage-assets.py orphans
 ```
 
-1. 扫 `<target>/wiki/**/*.md` + `<target>/resources/*.md`（含 `--include-inbox` 时加 `inbox/sources/`）
+1. 扫 `<target>/wiki/**/*.md` + `<target>/resources/*.md`（含 `--include-inbox` 时加 `inbox/`）
 2. 对每个 `.md`，提取所有：
    - Obsidian 链接：`![[X]]` / `[[X]]`（去掉 alias `|...`）
    - Markdown 图片：`![alt](X)` （URL 跳过）

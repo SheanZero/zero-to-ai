@@ -89,7 +89,7 @@
 - ❌ ADR 文件走 `/szw-adr`，不手动编号 / 创建
 <!-- IF wiki.enabled -->
 - ❌ 不绕过 resources/ 直接 ingest 到 wiki/
-- ❌ inbox/sources/ → resources/ 必经用户 review（read: true 是显式确认）
+- ❌ inbox/<file>.md（kind: source）→ resources/ 必经用户 review（read: true 是显式确认）
 - ❌ essay 全文不进 wiki/（仅可提取连接 / 判断到 connections/ 标 derived: true）
 - ❌ `assets/<slug>/` 中已有附件不删（除非用户显式删整个 resource）
 <!-- ENDIF -->
@@ -155,16 +155,24 @@
 <!-- IF wiki.enabled -->
 <!-- szw-init:auto-start [section: source-flow, version: 1.2] -->
 
-## 6. 三段式素材流
+## 6. inbox 与三段式素材流
+
+`inbox/` 是平铺目录，承载两类输入，由 frontmatter `kind` 区分：
+
+| kind | 角色 | 上升动作 | 上升后文件 |
+|---|---|---|---|
+| `idea` | 写作灵感（"我想写"） | `/szw-new-article --from-inbox <slug>` | **删除**（审计走 ARTICLE.md.linked_inbox + git log） |
+| `source` | 外部素材（"我读到"） | review → 标 `read: true` → `/szw-wiki-ingest --from-inbox` | **删除**（资源已迁到 resources/，assets/<slug>/ 保留） |
+
+source 流（详细）：
 
 ```
-inbox/sources/<file> (read: false)
+inbox/<file>.md  (kind: source, read: false)
    ↓ 用户 review，标 read: true
-inbox/sources/<file> (read: true)
+inbox/<file>.md  (kind: source, read: true)
    ↓ /szw-wiki-ingest --from-inbox
-   - 校验 frontmatter
+   - 校验 frontmatter（type/title/captured/lang）
    - 规范化 filename: YYYY-MM-DD-<slug>.md
-   - 重写 markdown 内附件引用相对路径
    - 移到 resources/，删除 inbox 原文件（assets/<slug>/ 不动）
 resources/<YYYY-MM-DD-slug>.md
    ↓ 标准 ingest 决策树（详见 wiki/WORKFLOWS.md §一）
@@ -175,11 +183,11 @@ wiki/<type>/<slug>.md（含 sources 溯源）
 
 | 文件位置 | 引用路径 |
 |---|---|
-| `inbox/sources/<file>.md` | `![[../../assets/<slug>/img.jpg]]`（深 2 层） |
+| `inbox/<file>.md` | `![[../assets/<slug>/img.jpg]]`（深 1 层） |
 | `resources/<file>.md` | `![[../assets/<slug>/img.jpg]]`（深 1 层） |
 | `wiki/<type>/<file>.md` | `![[../../assets/<slug>/img.jpg]]`（深 2 层） |
 
-迁移时 assets/ 不动，仅 rewrite markdown 内的相对深度。
+v2 起 inbox/ 与 resources/ 同深度，迁移时 markdown 内附件引用**无需**重写（仅 v1 历史 inbox/sources/ 保留 legacy 兼容）。
 
 <!-- szw-init:auto-end [section: source-flow] -->
 <!-- ENDIF -->

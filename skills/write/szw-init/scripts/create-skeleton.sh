@@ -15,7 +15,7 @@
 #   3  目标目录不可写
 #
 # 设计:
-#   - 仅创建 fan.md §9 的基础目录骨架（13 个）
+#   - 仅创建 fan.md §9 的基础目录骨架（v2: 12 个；inbox/ 平铺）
 #   - 不创建 wiki 层目录（resources/ assets/ wiki/{7 类}/ 等）
 #     wiki 层由 /szw-wiki-init 调用其自身的 init-wiki-layer.sh 创建
 #   - 仅创建目录 + .gitkeep，不写任何业务文件
@@ -64,8 +64,7 @@ EXPLICIT_DIRS=(
   "articles/archived"
   "editorial-adr"
   "glossary"
-  "inbox/pending"
-  "inbox/done"
+  "inbox"
   "series"
   "summaries"
 )
