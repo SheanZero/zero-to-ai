@@ -1,117 +1,106 @@
 # zero-to-ai
 
-> From zero to leverage — a practical AI playbook by **Shean Zero**.
+**AI writing skills for independent authors.** Use the `szw-*` skills to choose an angle, check sources, outline an article, and revise it in your own voice. Your brief, evidence, draft, and review live together as Markdown files you can open in any editor.
 
-**zero-to-ai** is my personal repository of applied AI practices:  
-**best practices**, **reusable skills** (prompts / patterns), **end-to-end workflows**, **templates**, and a **curated resource index** across LLMs, agents, automation, RAG, and multimodal use cases.
+[Quick start](#quick-start) · [Article workflow](#article-workflow) · [Writing skills](skills/write/) · [Roadmap](specs/roadmap.md)
 
-The intent: turn “I know how to use AI” into “I can use AI reliably, quickly, and repeatedly.”
+## What it looks like
 
----
+Suppose your build took six minutes yesterday and three today. You want to write *How caching cut our build time in half*.
 
-## What you’ll find here
+- **Discuss the claim.** Are you reporting one observation or making a recommendation for other teams?
+- **Check the evidence.** Compare the build logs, commit, runner, and cache state. If the runner also changed, the timings alone cannot tell you how much the cache helped.
+- **Draft and review.** Describe what you observed, explain what remains uncertain, and give readers a way to repeat the comparison. Check that the headline makes the same claim as the article.
 
-- **Best Practices**: principles, pitfalls, quality checks (accuracy / safety / cost / speed)
-- **Skills**: reusable prompt patterns, decomposition strategies, agent design patterns
-- **Workflows**: end-to-end processes from input → output → verification → iteration
-- **Templates**: copy-paste formats for common deliverables (research, writing, product, engineering)
-- **Resources**: curated tools / papers / courses / articles with short notes
-
----
-
-## Repository structure (suggested)
-```
-zero-to-ai/
-├─ README.md
-├─ LICENSE
-├─ 00-start-here/              # how to use this repo
-├─ 01-best-practices/          # principles, checklists, pitfalls
-├─ 02-skills/                  # reusable skills (prompts / patterns)
-├─ 03-workflows/               # end-to-end workflows by scenario
-├─ 04-templates/               # copy-paste templates
-├─ 05-resources/               # curated resources & tool index
-├─ 06-experiments/             # benchmarks, comparisons, eval notes
-└─ 99-archive/                 # deprecated / backlog
-```
----
+Each step leaves a record. If a reviewer questions the headline, you can go back to the evidence, revise one section, and review the new draft.
 
 ## Quick start
 
-1. Start with: `00-start-here/`
-2. Pick what you need:
-   - For reliability & quality: `01-best-practices/`
-   - For reusable patterns: `02-skills/`
-   - For shipping end-to-end: `03-workflows/`
-   - For copy-paste deliverables: `04-templates/`
-   - For references & tooling: `05-resources/`
-3. Tag your notes for retrieval:
-   - `#writing #research #coding #product #data #agent #automation`
+The current workflow is best suited to technical blogs, product reviews, industry analysis, and advice for developers. This walkthrough uses Claude Code on macOS or Linux with Git, Bash, and Python 3.
 
----
+### 1. Install the writing skills
 
-## How I write a “reusable” note
+The commands below copy the writing skills and their helpers into your [personal Claude Code skills directory](https://code.claude.com/docs/en/skills). They skip the legacy Wiki packages and leave existing installations untouched. If you already have a checkout, skip the first two lines and run the remaining commands from the repository root.
 
-Each note tries to answer:
+```bash
+git clone https://github.com/SheanZero/zero-to-ai.git
+cd zero-to-ai
 
-- **When**: the scenario / trigger
-- **Goal**: what success looks like (preferably measurable)
-- **Inputs**: what you provide (context, data, constraints, examples)
-- **Steps / Prompt**: the core approach or prompt
-- **Outputs**: required structure / format
-- **Checks**: how to verify (correctness, completeness, citations, safety)
-- **Variations**: cheaper/faster/stronger variants
-- **Pitfalls**: common failure modes
-
----
-
-## Minimal note template (copy-paste)
-
-```text
-# Title: one line description
-
-- When:
-- Goal:
-- Inputs:
-- Outputs:
-- Steps / Prompt:
-- Checks:
-- Variations:
-- Pitfalls:
+mkdir -p "$HOME/.claude/skills"
+for src in skills/write/szw-*; do
+  case "$src" in
+    */szw-wiki-*) continue ;;
+  esac
+  dest="$HOME/.claude/skills/${src##*/}"
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    printf 'Already installed, skipping %s\n' "$dest"
+    continue
+  fi
+  cp -R "$src" "$dest"
+done
 ```
 
----
+### 2. Start a column
 
-## Roadmap
-	•	Prompt & agent patterns library
-	•	Evaluation: rubrics, comparisons, automated checks
-	•	Cost/latency optimization: model selection, caching, iteration loops
-	•	RAG: retrieval strategy, indexing, grounding, citation discipline
-	•	Multimodal workflows: image/audio/video + structured outputs
-	•	Automation: scripts and repeatable pipelines
+A **column** is a folder for articles that share an audience and editorial guidelines. Keep it separate from this source repository. Start a fresh Claude Code session in a new, empty directory.
 
----
+```bash
+mkdir "$HOME/my-column" && cd "$HOME/my-column" && claude
+```
+
+Run `/szw-init` in Claude Code. Describe your audience, topics, and preferred language. Choose **No** if asked to enable the optional Wiki layer. Review the generated `COLUMN.md` and `EDITORIAL_CONTEXT.md` before starting your first article.
+
+### 3. Create an article
+
+```text
+/szw-new-article Did caching cut our build time in half?
+```
+
+Choose `tech-blog` for this example. Confirm the proposed article identifier, also called a slug. Claude Code uses it to name the article folder. Add your build logs or links to the source material section of `ARTICLE.md`.
+
+## Article workflow
+
+If you just created the example article, continue with `/szw-discuss`. Run one command at a time in your column. With several articles in progress, run `/szw-progress` first and confirm which one you want to work on.
+
+| Command | What to check before continuing | Saved in the article folder |
+| --- | --- | --- |
+| [`/szw-new-article`](skills/write/szw-new-article/SKILL.md) | Title, article type, source material, and target platforms | `ARTICLE.md` |
+| [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) | Who the piece is for, what it argues, and what falls outside its scope | `01-brief.md` |
+| [`/szw-research`](skills/write/szw-research/SKILL.md) | Sources for each claim, counterevidence, and gaps that need more work | `02-research.md` |
+| [`/szw-outline`](skills/write/szw-outline/SKILL.md) | What each section contributes and which evidence supports it | `03-outline.md` |
+| [`/szw-write`](skills/write/szw-write/SKILL.md) | The draft, its wording, and whether it still sounds like you | `04-draft.md` |
+| [`/szw-review`](skills/write/szw-review/SKILL.md) | Factual errors, weak arguments, and sections to revise | `05-review.md` |
+
+To revise just the second section, run `/szw-write S2 --mode polish`, then `/szw-review` again. Check the original sources yourself before publishing. The current workflow ends with a reviewed draft.
+
+### Where your work lives
+
+| Path in your column | Contents |
+| --- | --- |
+| `articles/<slug>/` | The article files listed above |
+| `.zero/STATE.md` | Active articles, their status, and suggested next steps |
+| `.zero/writing-history/<slug>/` | Snapshots of full drafts and individual section edits |
+| `.zero/evidence/` | Sources saved for reuse across articles |
+| `.zero/style-profile.md` | Writing preferences collected during review when style capture is enabled |
+
+Use [`/szw-progress`](skills/write/szw-progress/SKILL.md) to check your place, [`/szw-config`](skills/write/szw-config/SKILL.md) to inspect settings, and [`/szw-help`](skills/write/szw-help/SKILL.md) for the command catalog. Some catalog entries are planned. Check [the source directory](skills/write/) for available packages.
+
+## Project status
+
+The writing suite is under active development. The current release plan covers a shared Python core, installation across Claude Code, Codex, and Gemini CLI, broader support for nontechnical writing, article illustrations, and local editions for blogs, WeChat, X, and Xiaohongshu. The legacy Wiki packages are scheduled for removal.
+
+The [roadmap](specs/roadmap.md) lists dependencies, reference skills, and acceptance criteria. The [task tracker](TODO.md) records progress. The [mission](specs/mission.md) and [technical design](specs/tech-stack.md) explain the design decisions. These planning documents are in Chinese.
 
 ## Contributing
 
-This is primarily a personal repo, but PRs are welcome for:
-	•	fixes / clarifications
-	•	stronger patterns or checklists
-	•	high-quality resources (with short notes: who it’s for, pros/cons, cost)
+Writing skills live in [`skills/write/`](skills/write/). Each package starts with `SKILL.md` and may include scripts, templates, or reference material. Validate each changed package from the repository root.
 
----
+```bash
+python3 skills/basic/update-skills/scripts/quick_validate_skill.py skills/write/szw-outline
+```
+
+Test workflow changes in a disposable column under `/tmp`. Include the input, expected files, status changes, and any failure cases in your pull request. Keep personal drafts, credentials, and generated caches out of the repository.
 
 ## License
-MIT 
 
----
-
-## Disclaimer
-
-This repository reflects personal practice and experience.
-Always verify facts, respect copyright, and follow security/compliance requirements.
-Nothing here is legal/medical/financial advice.
-
-⸻
-
-## Contact
-	•	Author: Shean Zero
+[MIT](LICENSE) · Shean Zero
