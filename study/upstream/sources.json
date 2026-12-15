@@ -1,0 +1,56 @@
+[
+  {
+    "name": "last30days",
+    "repo": "mvanhorn/last30days-skill",
+    "ref": "main",
+    "path": "skills/last30days",
+    "commit": "930df75c30e135cb812d0284cbf1a33d536b7f07",
+    "count": 212,
+    "sha256": "bae7f43a43990fbf126e9d5c0c4c52fcf88aa1d88046d12ec4dd020290f1e203"
+  },
+  {
+    "name": "content-research-writer",
+    "repo": "ComposioHQ/awesome-claude-skills",
+    "ref": "master",
+    "path": "content-research-writer",
+    "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
+    "count": 1,
+    "sha256": "27eb5c1a0a88a9c1c64f6fcd9c28782e6a6e70d5da43233c4e99ade946f74825"
+  },
+  {
+    "name": "humanizer",
+    "repo": "blader/humanizer",
+    "ref": "main",
+    "path": ".",
+    "commit": "a7d8ee075f06e624024beac0d4485b179a5e16ab",
+    "count": 23,
+    "sha256": "27056f29f711f28d4f397cb2d8df448f96fac1fa52d1cf90da4feee17690ff62"
+  },
+  {
+    "name": "humanizer-zh",
+    "repo": "op7418/Humanizer-zh",
+    "ref": "main",
+    "path": ".",
+    "commit": "f4518a8eab97b8bfebc66a89d34320a89bef6930",
+    "count": 9,
+    "sha256": "95627fd4437d886f98032ccc62d79136e6310f1fc04e354bb86431795ff206df"
+  },
+  {
+    "name": "copywriting",
+    "repo": "coreyhaines31/marketingskills",
+    "ref": "main",
+    "path": "skills/copywriting",
+    "commit": "913b9028f33948979784d5fe012f604d42eb9b7c",
+    "count": 6,
+    "sha256": "209ca5af0bd4ee9564167ceb2d7e30f7a04da9da5a95c6f533a664469475a3c1"
+  },
+  {
+    "name": "baoyu-article-illustrator",
+    "repo": "JimLiu/baoyu-skills",
+    "ref": "main",
+    "path": "skills/baoyu-article-illustrator",
+    "commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+    "count": 38,
+    "sha256": "1c9ee6c39acca81c393aee35bbeead14c4423dd7746b8c51a5944191d19be265"
+  }
+]
