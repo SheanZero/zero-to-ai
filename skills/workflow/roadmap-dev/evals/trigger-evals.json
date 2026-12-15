@@ -1,0 +1,14 @@
+[
+  {"query": "请按 specs/roadmap.md 启动 R01 的开发，先做访谈和方案。", "should_trigger": true},
+  {"query": "把 R13 R14 R15 放在同一个工作树，按依赖顺序做。", "should_trigger": true},
+  {"query": "继续 roadmap 里的 R10 开发，上次已经对三份文档做了审阅。", "should_trigger": true},
+  {"query": "请验收 specs/roadmap.md 的 M2 里程碑，核对 ADR 和两份指引。", "should_trigger": true},
+  {"query": "The R17 specs are ready in my feature branch. Run the adversarial review.", "should_trigger": true},
+  {"query": "Resume the failed validation round for R19 and arrange a new independent retest.", "should_trigger": true},
+  {"query": "只解释 R14 和 R15 为什么可以并行，不要开工。", "should_trigger": false},
+  {"query": "给我看 TODO.md 中 W13 和 W15 的进度。", "should_trigger": false},
+  {"query": "把 specs/roadmap.md 的 R 和 M 表格列宽调一下。", "should_trigger": false},
+  {"query": "帮我在专栏 ROADMAP.md 里安排 3 篇关于读书的选题。", "should_trigger": false},
+  {"query": "Run szw-review on my draft and check its factual claims.", "should_trigger": false},
+  {"query": "Download the six reference packages for offline reading without starting development.", "should_trigger": false}
+]

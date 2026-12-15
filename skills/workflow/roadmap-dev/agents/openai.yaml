@@ -1,0 +1,4 @@
+interface:
+  display_name: "Roadmap Development"
+  short_description: "Plan, review, and deliver roadmap tasks in one worktree"
+  default_prompt: "Use $roadmap-dev to start or resume the requested roadmap tasks and check their dependencies before proceeding."

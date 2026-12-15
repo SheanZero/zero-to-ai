@@ -53,7 +53,10 @@ pnpm-debug.log*
 # Jupyter
 .ipynb_checkpoints/
 
-# Downloaded research copies (keep the pinned source manifest)
+# Local reference copies and temporary downloads
+/reference/skills/
+/reference/.fetch-*/
+# Older checkouts may still contain local research copies here
 /study/upstream/*/
 
 # AI / ML artifacts

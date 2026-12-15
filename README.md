@@ -93,6 +93,18 @@ The [roadmap](specs/roadmap.md) lists dependencies, reference skills, and accept
 
 ## Contributing
 
+For project development, ask your agent to follow [`roadmap-dev`](skills/workflow/roadmap-dev/SKILL.md) with one or more roadmap IDs, such as `R13 R14 R15`. Use a host with `grill-me`, structured questions, and subagents. The workflow checks dependencies, prepares one worktree, and interviews you before drafting the requirements, plan, and validation criteria. You review the three documents after independent reviewers check them. Implementation requires your approval. The workflow stops after a verified local commit.
+
+The [adversarial review prompts](skills/workflow/roadmap-dev/prompts/) separate shared evidence rules, project consistency, implementation and testing, and rechecking fixes. Use the [review cases](skills/workflow/roadmap-dev/evals/review-cases.md) to compare revisions on the same inputs.
+
+To prepare the [six pinned research sources](reference/README.md) on a fresh checkout, run these commands from the repository root with Python 3 and Git. The [manifest](reference/sources.json) and fetch script are versioned. Source copies stay in the ignored `reference/skills/` directory and are excluded from the writing suite.
+
+```bash
+python3 -B reference/fetch.py
+python3 -B reference/fetch.py --check
+python3 -B skills/workflow/roadmap-dev/scripts/roadmap.py audit
+```
+
 Writing skills live in [`skills/write/`](skills/write/). Each package starts with `SKILL.md` and may include scripts, templates, or reference material. Validate each changed package from the repository root.
 
 ```bash

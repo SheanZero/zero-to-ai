@@ -20,6 +20,7 @@
 ```text
 skills/
   basic/                         维护工具，不随写作套件分发
+  workflow/roadmap-dev/          路线图开发管理，仅供项目贡献者使用
   write/
     szw_core/                    共享 Python 包（拟建，无 SKILL.md）
     szw-<verb>/
@@ -28,8 +29,14 @@ skills/
       templates/                 可独立修改的产物模板
       references/                字段规范、题材示例和格式要求
       evals/trigger-evals.json   需要测试触发边界时使用
+reference/
+  fetch.py、sources.json         受版本管理的获取脚本与固定来源清单
+  skills/                        本地参考资料，每棵开发工作树独立持有，Git 忽略
+specs/adr/                       项目决策索引、有效决定及归档
 tests/                           跨阶段回归与专栏样例（拟建）
 ```
+
+[路线图开发流程](../skills/workflow/roadmap-dev/SKILL.md)使用 Git 工作树、结构化访谈与独立子代理，在 `specs/YYYY-MM-DD-feature-name/` 中保留计划、需求和验收记录。项目级的选择进入[决策索引](adr/README.md)。这些开发工具、记录及参考源码都不进入写作套件，作者无需安装它们。
 
 将专栏定位、表格解析、文章标识校验、状态转换和写入恢复各自集中维护。现有脚本逐个迁入，每迁一个入口就用同一份输入对照旧行为。访谈明确改变的行为单列新预期，例如旧版允许仅凭选题稿直接起草，新版要求先完成查证并确认大纲。
 
