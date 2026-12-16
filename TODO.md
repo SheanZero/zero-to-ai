@@ -6,25 +6,25 @@
 
 | 编号 | 完成时间 | 关键阶段 | 功能单元 | 已验收 | 对应待办 |
 |---|---|---|---|---|---|
-| [M1](specs/roadmap.md#m1) | — | <a id="m1"></a>套件基础 | R01–R05 | 1/5 | W01–W07 |
+| [M1](specs/roadmap.md#m1) | — | <a id="m1"></a>套件基础 | R01–R05 | 3/5 | W01–W07 |
 | [M2](specs/roadmap.md#m2) | — | <a id="m2"></a>从建栏到大纲 | R06–R12 | 0/7 | W08–W14 |
 | [M3](specs/roadmap.md#m3) | — | <a id="m3"></a>长文完整交付 | R13–R20 | 0/8 | W15–W21 |
 | [M4](specs/roadmap.md#m4) | — | <a id="m4"></a>套件发布验收 | R21–R27 | 0/7 | W22–W29 |
 
 每条待办依次列出 **W 编号、完成时间、对应的路线图编号、交付范围**。时间采用日本时间 `YYYY-MM-DD HH:mm`，`—` 表示待验收。点击 R 或 M 编号可查看验收要求。上表按通过的 R 计数，一个 R 同时对应两项 W 仍只计一次。里程碑时间以联合验收通过为准。
 
-## 起点
+## 当前入口与历史基线
 
-仓库原先没有 `TODO.md`。本清单依据三轮访谈、[写作蓝图](study/fan.md)第 2–5、9、12 节、[一致性审计](work/REVIEW-2026-05-06.md)、[交接记录](work/HANDOFF.md)及 [Skills 实际目录](skills/write/)重建。各份历史文档的总数有出入，下面按命令逐项核对。
+[写作蓝图](study/fan.md)保留 26 项能力的完整去向。[R01 清单](tests/baseline/inventory.md)按原始提交记录 17 个包和 15 个非 Wiki 脚本，用于复验历史行为。当前使用[新版入口](skills/write/)和[统一核心](skills/write/szw_core/cli.py)，参见[项目决定](specs/adr/README.md)及[交接说明](work/HANDOFF.md)。
 
 | 范围 | 现状 | 后续处理 |
 |---|---|---|
 | 蓝图中的 26 项写作能力 | 10 项已有入口，16 项尚未实现 | 全部覆盖，按作者任务合并相近入口 |
-| 额外 2 个写作辅助包 | `szw-claude-init`、`szw-topic-grill` | 保留已有调用方式，复用初始化和选题讨论逻辑 |
-| 5 个知识库包 | `szw-wiki-init`、`szw-wiki-import`、`szw-wiki-ingest`、`szw-wiki-suggest`、`szw-wiki-assets` | 仅从本仓库移除，清理接入点和专用文档 |
+| 2 项辅助功能 | 双指引刷新并入 `szw-init`，单独选题追问并入 `szw-discuss` | 各功能均可单独请求，无旧别名 |
+| 历史上的 5 个知识库包 | R02 已移除本仓库内的包与专用接入 | 不读取或迁移旧项目，原件留在原处 |
 | 仓库维护工具 | `skills/basic/` 下的编写和校验工具，以及 `skills/workflow/` 下的项目开发流程 | 留作开发用途，排除在写作套件分发清单之外 |
 
-当前 `skills/write/` 的 17 个包由 10 个蓝图入口、2 个辅助包和 5 个知识库包组成。以下清单沿用原命令名，便于追溯需求。标为「补齐」的能力尚待实现。
+当前 10 个主入口和 `szw_core/` 必须一起安装。新版专栏由 `.zero/FORMAT` 识别。后续任务按作者需要的能力验收，标为「补齐」的入口仍在规划中。
 
 ## 六个参考技能的拆解与融入
 
@@ -53,23 +53,23 @@ R01 统一核对六份来源，以下六项跟踪实际融入功能的进度。[
 ## A · 收敛范围
 
 - [x] **W01** · 2026-12-16 10:29 · [R01](specs/roadmap.md#r01)　<a id="w01"></a>建立命令清单、既有脚本退出码和示例输出的回归基线，标明已实现、拟合并和待补齐的能力。逐个检查六份样本的适用场景、依赖和许可。
-- [ ] **W02** · — · [R02](specs/roadmap.md#r02)　<a id="w02"></a>解除 `szw-init`、`szw-claude-init`、`szw-discuss` 对 Wiki 和 Vault 的依赖，保留写作资料。
-- [ ] **W03** · — · [R02](specs/roadmap.md#r02)　<a id="w03"></a>移除 5 个知识库包及其专用设计、计划和模板。将 README、项目指引、蓝图与交接记录改为写作套件口径。
+- [x] **W02** · 2026-12-16 12:24 · [R02](specs/roadmap.md#r02)　<a id="w02"></a>解除建栏、双指引刷新和选题讨论对 Wiki 和 Vault 的依赖，保留写作资料。
+- [x] **W03** · 2026-12-16 12:24 · [R02](specs/roadmap.md#r02)　<a id="w03"></a>移除 5 个知识库包及其专用设计、计划和模板。将 README、项目指引、蓝图与交接记录改为写作套件口径。
 
 ## B · 一套安装与一份共享核心
 
-- [ ] **W04** · — · [R03](specs/roadmap.md#r03)　<a id="w04"></a>统一专栏根目录查找、文章元数据、进度表和阶段产物的解析，保留脚本参数与退出码。
-- [ ] **W05** · — · [R03](specs/roadmap.md#r03)　<a id="w05"></a>统一状态转换、带文章标识的下一步命令、写入失败恢复和跨工具冲突检测。
+- [x] **W04** · 2026-12-16 13:50 · [R03](specs/roadmap.md#r03)　<a id="w04"></a>统一十个入口的专栏定位、文章元数据、进度表和阶段产物解析。采用新版 CLI 和同义退出码，旧项目停止访问。
+- [x] **W05** · 2026-12-16 13:50 · [R03](specs/roadmap.md#r03)　<a id="w05"></a>统一 11 种状态与带文章标识的下一步。校验提交版本、过期材料和跨工具冲突，验证多文件写入恢复及素材成功登记后移动。
 - [ ] **W06** · — · [R04](specs/roadmap.md#r04)　<a id="w06"></a>整套分发 Skills 与 Python 核心，验证 Claude Code、Codex、Gemini CLI 的发现、升级和调用。排除调研副本和外部入口。
 - [ ] **W07** · — · [R05](specs/roadmap.md#r05)　<a id="w07"></a>升级 `szw-config`，支持按阶段选择工具与模型，默认手动交接，显式启用后才允许自动调用。
 
 ## C · 建立专栏并开始一篇长文
 
-- [ ] **W08** · — · [R06](specs/roadmap.md#r06)　<a id="w08"></a>升级 `szw-init` 和 `szw-claude-init`，支持空目录及作者指定的样稿，初始化后才允许写作。
+- [ ] **W08** · — · [R06](specs/roadmap.md#r06)　<a id="w08"></a>扩展 `szw-init` 的建栏和独立指引刷新，支持空目录及作者指定的样稿，初始化后才允许写作。
 - [ ] **W09** · — · [R06](specs/roadmap.md#r06)　<a id="w09"></a>将题材和编辑规则扩展到多个领域，统一编辑规则模板、章节引用与各阶段的读法。
 - [ ] **W10** · — · [R07](specs/roadmap.md#r07)　<a id="w10"></a>升级 `szw-new-article`，从想法或已有初稿建文，保护原件，记录来源。
 - [ ] **W11** · — · [R08](specs/roadmap.md#r08)　<a id="w11"></a>升级 `szw-help`、`szw-progress`，按自然语言或明确命令选步骤，区分推荐与实际执行。
-- [ ] **W12** · — · [R10](specs/roadmap.md#r10)　<a id="w12"></a>升级 `szw-discuss` 与 `szw-topic-grill`，从读者处境和可兑现的承诺确定切口，只追问缺失信息，由作者确认表达意图。
+- [ ] **W12** · — · [R10](specs/roadmap.md#r10)　<a id="w12"></a>扩展 `szw-discuss` 的讨论和独立选题追问，从读者处境和可兑现的承诺确定切口，只追问缺失信息，由作者确认表达意图。
 - [ ] **W13** · — · [R09](specs/roadmap.md#r09)、[R11](specs/roadmap.md#r11)　<a id="w13"></a>升级 `szw-research`，支持近 30 天或指定时段的只读预研、同源识别、反证和按主张查证，处理离线、冲突与跨篇复用。
 - [ ] **W14** · — · [R12](specs/roadmap.md#r12)　<a id="w14"></a>升级 `szw-outline`，把读者问题、主张、出处、反例与配图建议落实到每一节，作者确认后再起稿或润色。
 
@@ -85,14 +85,14 @@ R01 统一核对六份来源，以下六项跟踪实际融入功能的进度。[
 
 ## E · 短评、系列和专栏维护
 
-- [ ] **W22** · — · [R21](specs/roadmap.md#r21)　<a id="w22"></a>补齐 `szw-capture`，修复灵感转文章时提前删除原文的问题，统一 `pending/` 与 `done/`。
+- [ ] **W22** · — · [R21](specs/roadmap.md#r21)　<a id="w22"></a>补齐 `szw-capture` 的灵感收集，再从收集入口复验 R03 的 `pending/` 到 `done/` 转文、冲突保护和重试去重。
 - [ ] **W23** · — · [R22](specs/roadmap.md#r22)　<a id="w23"></a>补齐 `szw-quick`，在已建专栏内写短评，超出范围时保留材料转长文。
-- [ ] **W24** · — · [R23](specs/roadmap.md#r23)　<a id="w24"></a>补齐 `szw-new-series` 与 `szw-series` 的能力，共用系列入口，支持计划、关联、排序和完结。
+- [ ] **W24** · — · [R23](specs/roadmap.md#r23)　<a id="w24"></a>用 `szw-series` 同时承接系列创建和管理，支持计划、关联、排序和完结。
 - [ ] **W25** · — · [R24](specs/roadmap.md#r24)　<a id="w25"></a>补齐 `szw-context`、`szw-adr`，让编辑规则及其取舍依据可以互相追溯。
 - [ ] **W26** · — · [R25](specs/roadmap.md#r25)　<a id="w26"></a>补齐 `szw-glossary`、`szw-evidence-bank`，维护术语、来源时效与证据退役记录。
 - [ ] **W27** · — · [R26](specs/roadmap.md#r26)　<a id="w27"></a>补齐 `szw-retro`、`szw-audit`，从读者反馈和跨篇差异提出修改建议，交由作者决定。
 - [ ] **W28** · — · [R27](specs/roadmap.md#r27)　<a id="w28"></a>补齐 `szw-stats`、`szw-summary`，按文章统计进度和平台覆盖，输出指定周期的主题回顾。
-- [ ] **W29** · — · [M4](specs/roadmap.md#m4)　<a id="w29"></a>完成命令覆盖核验、三种工具安装与六项能力独立运行的回归验收，更新使用指南、示例及维护交接记录。
+- [ ] **W29** · — · [M4](specs/roadmap.md#m4)　<a id="w29"></a>完成 26 项能力和实际入口映射、三种工具安装与六项参考能力独立运行的回归验收，更新使用指南、示例及维护交接记录。
 
 ## 验收后立即同步
 

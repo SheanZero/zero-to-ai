@@ -1,173 +1,60 @@
 ---
 name: szw-config
-description: View or modify the szw column workflow configuration in .zero/szw-config.json. Supports model profile, default platforms, hooks, subagent routing, limits, style capture, and gate switches. Use to switch profiles (quality/balanced/budget), enable/disable hooks, or adjust review iteration limits.
+description: Inspect, validate, set, or reset writing settings for the current column. Use when checking defaults or adjusting language, target platforms, style capture, or workflow preferences.
 ---
 
 # szw-config
 
-读取 / 修改 / 验证专栏工作流配置（`.zero/szw-config.json`）。
+## 何时使用（When to use）
 
-## 何时使用
+查看专栏配置、读取单项、检查取值或缺失项、设置或重置一个字段。写前向作者说明实际影响和变更范围，已有明确请求时直接采用。
 
-- 首次配置（init 后想调整默认行为）
-- 切换 model profile（如商业关键文章切到 `quality`）
-- 关闭风格捕获（不想累积 style-profile）
-- 调整 review 循环上限
-- 临时关闭某个 gate
+## 何时不用（When not to use）
 
-## 何时不用
+建栏或刷新写作指引用 `/szw-init`。查命令用 `/szw-help`，查询文章用 `/szw-progress`。仅调整一篇新文章的平台时给建文命令传 `--platforms`，保留专栏默认值。
 
-- `.zero/` 不存在 → 先 `/szw-init`
-- 想看命令清单 → `/szw-help`
-- 想看进度 → `/szw-progress`
+## 读取专栏前
 
----
+保持调用者工作目录。`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读取配置、暂停记录、索引或稿件，不回退外层。旧版须另建专栏。
 
-## 调用语法
+成功后只用核心对返回的 `root` 生成的过滤结果。不要自行打开配置文件或本机设置。停用字段不能查看、取值、启用或重置，不在对话或错误中回显旧键或私有路径。改动其他字段时保留原数据。
 
-| 形式 | 行为 |
-|---|---|
-| `/szw-config` | 显示当前完整配置 |
-| `/szw-config show` | 同上（显式 show） |
-| `/szw-config get <path>` | 读取单字段（dotted path 如 `model_profile` / `hooks.pre_tool_use`） |
-| `/szw-config set <path> <value>` | 修改字段（带 schema 校验） |
-| `/szw-config validate` | 校验当前配置是否符合 schema |
-| `/szw-config reset <path>` | 重置某字段为默认值 |
+## 只读查看
 
-底层调用 [`scripts/edit-config.py`](./scripts/edit-config.py)，自动从 cwd 向上找 `.zero/szw-config.json`。
-
----
-
-## 配置项总览
-
-详见 [`references/config-schema.md`](./references/config-schema.md)。9 类字段：
-
-| 字段 | 类型 | 默认 | 影响 |
-|---|---|---|---|
-| `model_profile` | enum | `balanced` | 各 phase 模型分配（quality / balanced / budget / inherit） |
-| `writing_lang` | enum | `zh` | humanizer 语言（zh / en / mixed） |
-| `default_platforms` | list | `[blog, wechat]` | `/szw-publish` 默认目标 |
-| `hooks.*` | bool | `true` | hook 开关（pre / post / stop） |
-| `subagents.*` | enum | `codex` | 各反审 / 查证子 agent 路由 |
-| `limits.*` | int | `2` / `800` | 循环上限 / 字数上限 |
-| `style_capture.*` | mixed | `true` / `5` | 风格学习开关 + 阈值 |
-| `gates.*` | bool | `true` | 流水线阻断开关 |
-
----
-
-## 常见操作
-
-### 切换 model profile
-
-```bash
-/szw-config set model_profile quality
+```sh
+python3 -B "$installed/szw_core/cli.py" config show
+python3 -B "$installed/szw_core/cli.py" config get default_platforms
+python3 -B "$installed/szw_core/cli.py" config validate
 ```
 
-合法值：`quality` / `balanced` / `budget` / `inherit`。
+- `config` 和 `config show` 返回过滤后的配置对象。`get` 接受点分路径，返回 `path` 和 `value`，可取整组，如 `style_capture`。
+- `validate` 检查已有的已知字段。有效时返回 `valid: true` 及 `missing` 数组。缺项不补写。无效时根据 stderr 提醒作者核对原件。
+- 查具体取值、默认值和生效范围时参照[字段说明](references/config-schema.md)。工具偏好不授权外发文章，查证和审稿留在当前宿主。风格候选须由作者明确确认才可用于写稿。
 
-### 改默认发布平台
+## 设置或恢复单项默认值
 
-```bash
-/szw-config set default_platforms blog,wechat,x
+以下为独立示例，仅执行作者要求的操作。使用完整字段名，字符串和含空格的值要安全传参。写自定义字段前明确告知该字段没有内置行为，核对拼写和意图。不要存储密钥或机器路径。
+
+```sh
+python3 -B "$installed/szw_core/cli.py" config set default_platforms blog,wechat,x
+python3 -B "$installed/szw_core/cli.py" config set style_capture.enabled false
+python3 -B "$installed/szw_core/cli.py" config reset style_capture.enabled
 ```
 
-逗号分隔，合法 item：`blog` / `wechat` / `x` / `xhs`。
-
-### 关闭风格捕获
-
-```bash
-/szw-config set style_capture.enabled false
-```
-
-后续 `/szw-review` Phase 2 会跳过；失去 AI 越写越像作者的复利红利。
-
-### 调整 review 循环上限
-
-```bash
-/szw-config set limits.review_revision_max 3
-```
-
-合法范围：`1-5`。调高让 AI 多重试，调低更快 escalate。
-
-### 查看当前 hooks 状态
-
-```bash
-/szw-config get hooks
-```
-
-输出 JSON 对象（`pre_tool_use` / `post_tool_use` / `stop`）。
-
-### 验证配置完整性
-
-```bash
-/szw-config validate
-```
-
-报告：
-- 缺失字段（会用默认值兜底）
-- 类型 / 取值不合法字段（必须修复）
-
----
+`set` 或 `reset` 成功返回 `path`、`value`、`changed` 和 `custom`。如 `changed` 为 `false`，原值相同，没有写入。若需列出旧值，先取该项，不能从提交结果推测。`reset` 只接受同版模板定义的叶字段，恢复模板默认值。
 
 ## 错误处理
 
-| 退出码 | 含义 | 处理 |
-|---|---|---|
-| `0` | 成功 | — |
-| `1` | config 文件不存在 | 提示先 `/szw-init` |
-| `2` | 字段路径不存在 | 检查拼写或参考 `references/config-schema.md` |
-| `3` | 取值非法（不在 enum / 类型不匹配） | 看错误信息选合法值 |
-| `4` | JSON 解析失败 | 配置文件被手改坏；从 git 回滚或手动修复 |
+退出 0 时 stdout 为 JSON。失败仅看 stderr，报告目标、原因和下一步。先检查根和未恢复现场，再核对参数、解析配置。写入前校验修改后的完整可见配置。已知字段值损坏时可按作者要求重置该项，其他错误也须排除才能保存。
 
----
+| 退出码 | 处理 |
+|---|---|
+| 1 | 未建栏或旧版。进入新版专栏或另选独立目录。 |
+| 2 | 参数、字段路径或操作不适用，含停用项、取值不存在或无默认值可重置。核对字段说明。 |
+| 3 | 已知字段类型、范围或取值无效。核对提示中的字段。 |
+| 4 | 配置无法解析。核对 UTF-8、JSON 对象和重复键，保护原件。 |
+| 9 | 格式、文件类型、路径或安装异常。停止并核对目标。 |
+| 10 | 替换文件前发现原件变化。保留外部编辑，核对后再试。 |
+| 11 | 锁、写入、原件复核或恢复异常。停止写入，先用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。 |
 
-## Gates
-
-- **Pre-flight**：`<cwd>/.zero/szw-config.json` 必须存在
-- **Schema 校验**：set 命令前自动校验取值；非法值阻断写入
-- **未知字段**：允许写入但发出 warn（向前兼容自定义字段）
-
----
-
-## 完成 marker
-
-`set` / `reset` 操作后输出：
-
-```
-✅ <path>: <old_value> → <new_value>
-   saved to <config_path>
-```
-
-`validate` 操作后输出：
-
-```
-✅ Config valid (all known fields conform to schema)
-```
-
-或：
-
-```
-Validation issues:
-  - <path>: <error_msg>
-```
-
----
-
-## 设计原则
-
-1. **schema 集中维护**：所有字段语义在 [`references/config-schema.md`](./references/config-schema.md)，所有合法值在 `scripts/edit-config.py` 的 `SCHEMA` dict
-2. **写入前校验**：避免坏配置进盘
-3. **向前兼容**：未知字段允许（带 warn），不破坏未来扩展
-4. **自动找 config**：脚本从 cwd 向上找 `.zero/szw-config.json`，用户不用 cd 到容器根
-5. **不破坏未配置字段**：set 单字段不影响其他字段
-6. **稳定 diff**：JSON 写入用 `indent=2 + ensure_ascii=False`，git diff 友好
-
----
-
-## 与其他命令的关系
-
-- `/szw-init` —— 创建初始 config
-- `/szw-config` —— 调整 config（本命令）
-- 所有其他 skills —— 启动时读 config，按其调整行为（如 `/szw-write` 看 `model_profile` 决定用哪个模型；`/szw-review` 看 `style_capture.enabled` 决定是否跑 Phase 2）
-
-修改 config 不影响已发布文章 / 已生成 artifact，只影响后续命令调用。
+普通失败会尝试回滚。中断时保留现场，若 `pending` 为真，核实操作与路径、`conflicts` 为空并取得作者同意后才用 `recover --apply`。有冲突时保留原件、记录和外部改动。恢复后重新检查配置。

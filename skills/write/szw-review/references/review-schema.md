@@ -1,207 +1,58 @@
-# 05-review.md / Review commit Schema
+# 05-review.md 与审稿请求
 
-> `/szw-review commit` 通过 stdin 接收的 JSON 字段契约 + 渲染到 `articles/<slug>/05-review.md` 的结构 + style-profile 累积逻辑。
-> 修改本文档须同步更新 `scripts/finalize-review.py` 的 `REQUIRED_*_FIELDS / VALID_*` 集合 + render / append 逻辑。
+## 写一份能指导返修的报告
 
----
+按严重程度列问题。技术事实用 `fact`，推论用 `claim`，反方回应、越界和明确的编辑要求可用 `counterargument`、`boundary`、`style`。类别表达本稿的问题，不替作者推断长期偏好。
 
-## stdin JSON top fields
+```md
+## §1 Phase 1 — Skeptical Review
+### HIGH issues
+#### I1 · HIGH · `claim` · `S2 第三段`
+原句“缓存命中省了四秒”把伴随现象写成了因果。
+02 的 C1 和 C2 只证明耗时不同、缓存状态不同。并行任务是另一种解释。
+建议改为“第二次命中缓存，用时五秒。原因仍需复测。”
 
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `phase1` | dict | ✅ | Phase 1（skeptical review）产物 |
-| `phase2` | dict | ✅ | Phase 2（style capture）产物或 skip 标记 |
-| `verdict` | enum | ✅ | `review_passed` / `review_failed` |
-| `notes` | str | ⛔ | 整体说明 |
+## §2 Phase 2 — Style Capture
+最近快照只覆盖 S2，本次无明显手改。
 
-### `phase1` 字段
+## §3 Notes
+- **Verdict**: review_failed
+```
 
-| 子字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `loop_rounds` | int | ✅ | Phase 1 内部循环次数（0/1/2）；非负 |
-| `issues` | list[Issue] | ✅ | 可空数组（无问题就 review_passed） |
-| `summary` | str | ⛔ | 整体说明 |
+- 返修只读取有效 05 中二级标题以 `§1 Phase 1` 开头的正文作为 `context.feedback`，并使用解析出的 `artifacts.issues`。建议只写一个这样的区域。候选偏好不要写入这里。
+- 问题标题必须是四级，四项用中点 `·` 分隔。编号唯一，级别用 `HIGH`、`MEDIUM` 或 `LOW`，类别和位置各用反引号包住。
+- 位置用当前 `artifacts.draft` 中一个真实的 S 编号，可加空格和段落说明。全篇问题用 `overall`。跨两节的局部问题拆开写，不能把两个节号塞进同一位置。
+- HIGH 表示关键事实不实、核心推论无法成立或突破明确边界。MEDIUM 表示影响理解或说服力。LOW 用于局部清晰度。标注能复核的证据和修正后的可验收结果。没有问题时说明核对结论，不编造占位问题。
+- 第二部分可标出快照范围、差异比例或跳过原因。待确认偏好只交[候选数组](style-profile-schema.md)。正文若写 `Verdict` 必须与 JSON 一致。
 
-### `Issue` 项
+## 标准输入
 
-| 字段 | 类型 | 必需 | 取值 |
-|---|---|---|---|
-| `id` | str | ✅ | 自由 ID（如 I1 / H1 / M2） |
-| `severity` | enum | ✅ | `HIGH` / `MEDIUM` / `LOW` |
-| `category` | enum | ✅ | `fact` / `counterargument` / `boundary` / `style` / `claim` |
-| `location` | str | ✅ | `S2 §3 paragraph 2` 或 `overall` 等；含 S\<n\> 时 next_action 自动定位 |
-| `description` | str | ✅ | 问题描述 |
-| `evidence` | str | ⛔ | 反驳依据；可空 |
-| `suggestion` | str | ✅ | 修复建议 |
-
-### `phase2` 字段
+`commit review` 接收一个 JSON 对象。用本次 `prepare review` 的 `version` 替换占位。退回示例假设 04 中已有 S2，且写了未经证实的因果断言。
 
 ```json
 {
-  "skipped": true | false,
-  "skip_reason": "diff < threshold" | "style_capture.enabled=false" | "no snapshot" | ...,
-  "diff_pct": 12.5,                         // 仅 not skipped 时有
-  "snapshot_compared": "01-both-full-2026-05-06T10-15.md",   // 仅 not skipped
-  "features": {                             // 仅 not skipped 时必有
-    "vocabulary_substitutions": [
-      {"ai_pref": "或许", "author_pref": "(deleted)", "frequency": 3, "examples": ["..."]}
-    ],
-    "sentence_patterns": [
-      {"pattern": "不是 X 而是 Y", "frequency": 5, "examples": ["..."]}
-    ],
-    "rhythm_paragraph": ["short sentences preferred"],
-    "punctuation_mixing": ["—— preferred over --"],
-    "anti_patterns": ["在某种程度上", "三段并列"]
-  }
+  "version": "<version>",
+  "content": "## §1 Phase 1 — Skeptical Review\n### HIGH issues\n#### I1 · HIGH · `claim` · `S2`\n两次观测不足以证明缓存节省了四秒。请只陈述时间差和缓存状态。\n",
+  "verdict": "review_failed"
 }
 ```
 
-`features` 5 类（任意子类可空数组；但全空且 not skipped 时无需写 style-profile，脚本自动跳过 append）：
+复审通过时使用当前正文对应的新版本。
 
-- `vocabulary_substitutions`: list of `{ai_pref, author_pref, frequency, examples?}`
-- `sentence_patterns`: list of `{pattern, frequency, examples?}`
-- `rhythm_paragraph`: list of str（自由短语）
-- `punctuation_mixing`: list of str
-- `anti_patterns`: list of str（作者反复删除的词/句）
-
----
-
-## verdict gate
-
-| verdict | HIGH issues | 行为 |
-|---|---|---|
-| `review_passed` | 0 | ✅ commit |
-| `review_passed` | ≥ 1 | ❌ exit 5（自相矛盾） |
-| `review_failed` | (任意) | ✅ commit；ARTICLE.md status → review_failed |
-
-`review_failed` 即使无 HIGH 也允许（用户可基于 MEDIUM 决定 fail；脚本不强制）。
-
----
-
-## 状态推进 + next_action
-
-| verdict | new_status | next_action 规则 |
-|---|---|---|
-| `review_passed` | `review_passed` | `/szw-publish <slug>` |
-| `review_failed` | `review_failed` | 找第一个 HIGH issue 的 `location`：含 `S<n>` → `/szw-write <slug> S<n> --mode polish`；否则 → `/szw-write <slug> --mode polish` |
-
-`location` 字段写得越准（如 `"S2 §3 paragraph 2"`），next_action 就能精确指向某节修复。
-
----
-
-## 渲染输出（05-review.md）
-
-```
-# 05-review — <slug>
-
-> 由 /szw-review 在 <date> 产出。
-> 内部循环：<n> 轮 · 结论：✅ review_passed | ❌ review_failed
-
-## §1 Phase 1 — Skeptical Review
-
-**统计**：HIGH=N, MEDIUM=N, LOW=N
-**整体说明**：<summary>
-
-### HIGH issues
-#### I1 · 🔴 HIGH · `fact` · `S2 §3`
-**Description** / **Evidence** / **Suggestion**
-
-### MEDIUM issues
-### LOW issues
-
----
-
-## §2 Phase 2 — Style Capture
-✅ 已执行 / ⏭ 跳过
-
-(若执行)
-- Snapshot 对比 / Diff %
-- Vocabulary Substitutions (table)
-- Sentence Patterns (table)
-- Rhythm / Paragraph (bullet)
-- Punctuation / Mixing (bullet)
-- Anti-Patterns (bullet)
-
----
-
-## §3 Notes
+```json
+{
+  "version": "<version>",
+  "content": "## §1 Phase 1 — Skeptical Review\nS2 已保留时间差并说明尚不能确定原因。无待解决的问题。\n",
+  "verdict": "review_passed"
+}
 ```
 
----
+两端指定 `--action revalidate` 时，核对并确认当前磁盘报告，不传正文或风格候选。示例只适用于原文结论为退回的情况。
 
-## style-profile.md 累积逻辑
-
-文件路径：`<column_root>/.zero/style-profile.md`
-
-### 首次创建（不存在时）
-
-```markdown
-# Author Style Profile
-
-> Auto-generated by `/szw-review` Phase 2; consumed by `/szw-write` Phase 1+2.
-> Last updated: <date>; sample size: 1 article, N edit instance(s).
-
-## Stable Patterns（频次 ≥ 3，已合并）
-
-### Vocabulary Substitutions
-| AI 倾向 | 作者偏好 | 频次 | 来源 |
-|---|---|---|---|
-
-### Sentence / Rhythm
-_(待累积)_
-
-### Anti-Patterns（用户反复删除）
-_(待累积)_
-
-## Recent Edits（待合并的增量，每次 review 追加）
-
-| 日期 | Article | Category | Detail |
-|---|---|---|---|
-| <date> | <slug> | vocab | AI 用 `X` → 作者 `Y` (freq=N) |
-...
+```json
+{"version":"<version>","confirmed":true,"verdict":"review_failed"}
 ```
 
-### 追加（已存在时）
+`review_failed` 可不含 HIGH，例如一组 MEDIUM 问题合起来影响主旨。保留理由。`review_passed` 与任何 HIGH 互斥，冲突退出 5。结论值非法退出 4。重复编号、未知节号、歧义定位及直接重验未更新的过期报告退出 9。
 
-- 更新 meta blockquote：`Last updated` 替换为今天；`sample size: X articles, Y edit instances` 累加（X+1, Y+n_added）
-- `## Recent Edits` 表末尾追加新行（每条 feature 一行）
-
-### Recent Edits 行格式
-
-| Category | Detail 模板 |
-|---|---|
-| `vocab` | `AI 用 \`<ai>\` → 作者 \`<author>\` (freq=N)` |
-| `sentence` | `偏好 \`<pattern>\` (freq=N)` |
-| `rhythm` | 自由短语 |
-| `punctuation` | 自由短语 |
-| `anti-pattern` | `删除 \`<pattern>\`` |
-
-### 自动合并（v3.0 deferred）
-
-`style_capture.merge_after_n_reviews`（默认 10）：累计 ≥ N 次 review 后，自动合并 `## Recent Edits` 到 `## Stable Patterns`，按 `style_capture.min_pattern_frequency`（默认 3）过滤。
-
-**当前实现仅做 append**；自动合并由未来 `/szw-cleanup` 或 `/szw-review --merge-style` 触发。
-
----
-
-## 退出码
-
-| Code | 含义 |
-|---|---|
-| 0 | 成功 |
-| 1 | 不在专栏目录 |
-| 2 | slug / ARTICLE.md / 04-draft.md 不存在 |
-| 3 | STATE.md 缺失 / 解析失败 / row 找不到 |
-| 4 | stdin JSON 缺字段 / 字段值非法 |
-| 5 | verdict gate：HIGH issues 存在但 verdict=review_passed |
-
----
-
-## 同步更新清单
-
-- [ ] `scripts/finalize-review.py` —— `REQUIRED_*_FIELDS / VALID_SEVERITY/CATEGORY/VERDICT` + `render_review_md()` + `check_verdict_gate()` + `append_to_style_profile()` + `derive_next_action()`
-- [ ] `scripts/prepare-review.py` —— diff 计算 + skip 推荐 + style_capture config 读取
-- [ ] `references/review-schema.md` —— 本文档
-- [ ] `references/style-profile-schema.md` —— style-profile.md 详细字段说明
-- [ ] `study/fan.md` §4.4 + §9.0 style-profile 结构
-- [ ] 下游 `/szw-write` 必读 style-profile：见 `szw-write/SKILL.md` "long_term_assets"
+返修推荐取报告中第一个带具体节号的 HIGH。若所有 HIGH 都指向 `overall`，按全文处理。返修完成后以当前 04 重新审读，旧 05 只可参考。

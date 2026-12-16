@@ -11,11 +11,11 @@ linked_inbox: <LINKED_INBOX>
 
 # <TITLE>
 
-> Working title — 最终标题在 `/szw-publish` 阶段确定。
+> 暂定标题，交付前由作者确认。
 
 ## Thesis
 
-> 待 `/szw-discuss` 拷问后由它写入；本节请勿手填，避免 brief 阶段被既有想法锁定。
+> 用 `/szw-discuss <SLUG>` 确认写作意图后，按简报回填核心论点。
 
 ## Source Material
 

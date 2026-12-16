@@ -1,259 +1,64 @@
 ---
 name: szw-new-article
-description: Create a new article project under the column with metadata, type, target platforms, and a dedicated working directory. Each article is its own project with ARTICLE.md and lifecycle status. Use when starting a new article, upgrading an inbox idea, or pulling the next article in a series. Asks for slug / type / platforms interactively, then writes ARTICLE.md and registers the article in STATE.md.
+description: Create and register one article in a writing column. Use when starting a new article, turning a pending note into an article, or linking a new article to an existing series.
 ---
 
 # szw-new-article
 
-创建新 article 项目。包装 `scripts/new-article.py`，把交互式选 slug / type / platforms 留给 AI，把落盘和 STATE 更新留给脚本。
+## 何时使用（When to use）
 
-## 何时使用
+作者要开一篇新稿，或明确希望把一条待处理素材转文、把新稿关联到已有系列。可同时指定素材和系列。
 
-- 想开新文章
-- 从 inbox 灵感升级到正式文章
-- 从 series 计划里拉下一篇
-- 用户明确说"开一篇新的"
+## 何时不用（When not to use）
 
-## 何时不用
+尚未建栏用 `/szw-init`，查看已有稿件用 `/szw-progress`。只想推敲选题时请 `/szw-discuss` 独立追问，不创建文章。批量导入、灵感收集和系列创建、管理仍在规划中。
 
-- `.zero/` 不存在 → 先 `/szw-init`
-- 想恢复某篇旧文章 → `/szw-resume <slug>`
-- 想看现有 active 文章 → `/szw-progress`
-- 想批量起草系列 → 用 `/szw-new-series`（v2.0），它内部会调用本命令
+## 读取专栏前
 
----
+保持调用者工作目录。`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和配置须为独立普通文件。失败就地停止，不读配置、暂停记录、索引、素材或稿件，不回退外层。旧版请另建专栏。
 
-## 调用语法
+通过后只在返回的 `root` 内操作。配置仅用核心过滤后的结果，不直接打开配置或本机设置。已有明确选择时直接采用，作者只要建议或取消时不写文件。
 
-| 形式 | 行为 |
+## 确认建文信息
+
+1. **文章标识**。从主题建议 `YYYY-MM-topic`，如 `2026-12-build-cache`。确认 `slug` 后使用。年月可省略，只允许小写英文字母、数字和连字符，首字符不能是连字符，保留名为 `quick` 和 `archived`。`--title` 是非空单行标题，省略时从 `slug` 去掉年月前缀并按词推断。
+2. **文章类型**。行业或趋势分析用 `industry-analysis`，程序员实践建议用 `programmer-advice`，产品评测用 `product-analysis`，技术文章用 `tech-blog`。
+3. **目标平台**。可选 `blog`、`wechat`、`x`、`xhs`，至少一项，不重复。需要核对默认值时运行 `python3 -B "$installed/szw_core/cli.py" config get default_platforms`。省略 `--platforms` 由核心读取配置，缺项时采用模板的 `blog,wechat`。取值报错时先核对 `config validate`，不要将配置损坏当作缺项。
+4. **可选关联**。只按作者指定的来源操作。`--from-inbox idea` 指 `inbox/pending/idea.md`，说明原件成功后将移到 `inbox/done/idea.md`。`--series engineering` 需要已有的 `series/engineering/INDEX.md`。两者都传单个名称，不含目录、盘符或路径跳转，素材名省略 `.md`。不扫描其他笔记或跟随素材中的路径。
+
+## 建文和登记
+
+将作者确认的值交给 `new`。以下示例分别展示普通建文和带关联的建文。每篇只运行一次对应命令。
+
+```sh
+python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-build-cache --type tech-blog --title "两次构建"
+```
+
+```sh
+python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type tech-blog \
+  --title "缓存复测" --platforms blog,wechat --from-inbox idea --series engineering
+```
+
+核心按[文章契约](references/article-md-schema.md)和[正文模板](templates/ARTICLE.md)建立 `articles/<slug>/ARTICLE.md`，在 `.zero/STATE.md` 增加活动行，按需登记系列。三项完成后才在同一次可恢复写入中移动素材，`done` 保留原字节。不得手动先移件、删除素材、覆盖同名文件或重复追加系列。
+
+退出 0 时 stdout 为 JSON。核对 `slug`、`title`、`type`、`target_platforms`、`created_at`、`linked_series`、`linked_inbox`、`status`、`article` 和 `next_action`。报告创建位置、实际关联和原件去向。初态为 `created`，建议 `/szw-discuss` 并带实际 `slug`，不自动继续。
+
+## 失败和恢复
+
+失败时 stdout 为空，按 stderr 说明原因和目标。先核对专栏根与中断记录，再看参数、重名、平台、素材、系列和索引。最后复核原件并提交。
+
+| 退出码 | 处理 |
 |---|---|
-| `/szw-new-article` | 默认：进入交互流程（询问 slug / type / platforms / 可选 inbox / 可选 series） |
-| `/szw-new-article <topic>` | 给一个主题词；AI 据此推 slug 建议（仍需用户确认） |
-| `/szw-new-article --from-inbox <slug>` | 从 inbox/<slug>.md 升级（升级后**删除**原文件；审计走 ARTICLE.md.linked_inbox + git log） |
-| `/szw-new-article --series <name>` | 关联到系列（要求 INDEX.md 已存在） |
-
-底层脚本签名（非交互）：
-
-```bash
-scripts/new-article.py \
-  --slug <slug> --type <type> \
-  [--platforms <p1,p2>] [--title <title>] \
-  [--from-inbox <slug>] [--series <name>]
-```
-
----
-
-## 执行流程
-
-### Step 1：上下文检测
-- 跑 `pwd` 确认在专栏目录（脚本会校验，但提前确认避免无效问询）
-- 读 `.zero/szw-config.json` 拿 `default_platforms`（用于第 4 步默认值）
-
-### Step 2：询问 slug
-- 如果用户给了主题词（`/szw-new-article <topic>`）→ 推一个 slug：
-  - 格式 `YYYY-MM-<topic-slug>`，年月用今天
-  - topic 转 lowercase + 连字符（如 "Skills vs GSD" → `skills-vs-gsd`）
-- 展示推荐："建议 slug：`2026-05-skills-vs-gsd`，这个可以吗？"
-- 用户接受 → 记下；用户改 → 验证格式（regex `^[a-z0-9][a-z0-9-]*$`）
-
-### Step 3：询问 article type
-- 4 个选项（与 EDITORIAL_CONTEXT 对齐）：
-
-| Type | 适用场景 |
-|---|---|
-| `industry-analysis` | 行业 / 趋势 / 工具生态分析（侧重判断） |
-| `programmer-advice` | 程序员可执行的方法论 / 实践建议 |
-| `product-analysis` | 单产品 / 工具的深度评测 |
-| `tech-blog` | 通用技术博文（兜底） |
-
-- 询问："这篇是哪种类型？industry-analysis / programmer-advice / product-analysis / tech-blog"
-- 用户给完整名 / 给数字（1-4）/ 给关键词都接受
-
-### Step 4：询问 target platforms
-- 默认从 config 取（如 `[blog, wechat]`）
-- 询问："发布到哪些平台？默认 `blog, wechat`，可改（合法值：blog / wechat / x / xhs）"
-- 用户回车接受默认 / 输入逗号分隔列表
-
-### Step 5：可选关联
-- 如果调用带 `--from-inbox <slug>`：跳到第 6 步（已有 inbox 关联）
-- 否则不主动问；用户主动提才接（如"这是 inbox 里那条 agentic-survey 的"）
-- 如果调用带 `--series <name>`：同上
-
-### Step 6：调用脚本
-- 拼参数跑 `scripts/new-article.py`
-- 退出码非 0 → 解释错误并询问下一步（重命名 / 取消等）
-
-### Step 7：报告 + 推荐下一步
-- 打印脚本输出
-- 推荐：`/szw-discuss <slug>` 拷问选题
-
----
-
-## 失败处理
-
-| 退出码 | 含义 | 应对 |
-|---|---|---|
-| `0` | 成功 | — |
-| `1` | 不在专栏目录 | 提示 `/szw-init` 或 cd 到专栏根 |
-| `2` | slug 冲突（articles/<slug>/ 已存在） | 询问改 slug 或 `/szw-resume <slug>` 继续旧的 |
-| `3` | slug 格式非法 | 给规则说明 + 让用户重新给 |
-| `4` | type 非法 | 列 4 个合法值 + 让用户重选 |
-| `5` | platform 非法 | 列 4 个合法值 + 让用户重选 |
-| `6` | --from-inbox 文件不存在 | 列 inbox/ 实际有什么文件 + 让用户改 |
-| `7` | --series INDEX.md 不存在 | 提示 `/szw-new-series`（v2.0）或手建 INDEX.md |
-| `8` | STATE.md 缺失或解析失败 | 跑 `parse-state.py validate`（来自 szw-progress）；从 git 回滚或修复 |
-
----
-
-## Gates
-
-- **Pre-flight**：`<cwd>/.zero/szw-config.json` 必须存在
-- **Slug 唯一**：与 `articles/<slug>/` 撞名 → 阻断
-- **Slug 格式**：regex 校验
-- **Type 枚举**：4 选 1
-- **Platform 枚举**：4 选 1
-- **STATE.md 完整性**：必须含 `## Active Articles` 标题与表头
-- **回滚**：STATE.md 写入失败时自动 `rmtree` 已创建的 `articles/<slug>/`
-
----
-
-## 完成 marker
-
-成功输出（脚本 stdout）：
-
-```
-✅ Created articles/<slug>/ARTICLE.md
-   title: <title>
-   type: <type>
-   platforms: <p1, p2>
-   [from inbox: <slug> (deleted from inbox/ on promote)]
-   [series: <name> (appended to INDEX.md)]
-   STATE.md: row added to ## Active Articles
-
-👉 Next: /szw-discuss <slug>
-```
-
----
-
-## 设计原则
-
-1. **AI 问 / 脚本写**：交互式问答由 AI 控制；落盘 / 校验 / 状态更新交脚本（非交互）
-2. **Slug 不可改**：创建后永久绑定到目录名 + STATE.md 行；改名 = 新文章
-3. **thesis 留空**：`/szw-new-article` 不主动填 thesis，避免锁定 brief 阶段的拷问空间
-4. **inbox 升级即删除**：promote 后 `inbox/<slug>.md` 直接 unlink，避免重复升级；审计走 ARTICLE.md.linked_inbox + git log（与 source 流的 ingest-then-delete 对称）
-5. **series 支持有限**：仅追加 INDEX.md 一行 bullet（schema 由 v2.0 `/szw-new-series` 定）
-6. **原子性回滚**：STATE.md 更新失败时清理已创建的 article 目录（除 inbox 移动外，避免数据丢失）
-7. **STATE.md 改动最小化**：只在 `## Active Articles` 表内插入新行；不动其他 section / 不动 Recently Completed 占位行
-
----
-
-## 与其他命令的关系
-
-- `/szw-init` —— 必须先初始化专栏（创建 .zero/szw-config.json + STATE.md）
-- `/szw-progress` —— 创建后用它看 active 表；本命令不主动调
-- `/szw-discuss` —— 下一步推荐命令
-- `/szw-new-series`（v2.0） —— 创建系列；可批量调用本命令
-- `/szw-capture` —— 把灵感入 inbox/<slug>.md（frontmatter `kind: idea`）；可被本命令的 `--from-inbox` 消费
-- `/szw-complete` —— 终结流水线；与本命令对应（创建 vs 完成）
-
----
-
-## 输出示例
-
-### 示例 1：交互式默认流程
-
-用户：`/szw-new-article skills vs GSD`
-
-```
-🎯 准备创建新 article。
-
-建议 slug：2026-05-skills-vs-gsd
-要改吗？(回车接受 / 输入新值)
-
-> （用户回车）
-
-类型？
-  1. industry-analysis  —— 行业/趋势/工具生态分析
-  2. programmer-advice  —— 程序员可执行方法论
-  3. product-analysis   —— 单产品深度评测
-  4. tech-blog          —— 通用技术博文
-
-> 1
-
-发布平台？默认 blog, wechat（合法值：blog / wechat / x / xhs）
-
-> （用户回车）
-
-正在创建...
-
-✅ Created articles/2026-05-skills-vs-gsd/ARTICLE.md
-   title: Skills vs GSD
-   type: industry-analysis
-   platforms: blog, wechat
-   STATE.md: row added to ## Active Articles
-
-👉 Next: /szw-discuss 2026-05-skills-vs-gsd
-```
-
-### 示例 2：从 inbox 升级
-
-用户：`/szw-new-article --from-inbox agentic-survey`
-
-```
-🎯 从 inbox/agentic-survey.md（kind: idea）升级。
-
-预览 inbox 内容（前 5 行）：
-  # Agentic Coding Survey 灵感
-  读了 OpenAI 最新 paper，发现 agent benchmark 评分跟实际工作流体验有巨大 gap。
-  ...
-
-建议 slug：2026-05-agentic-survey
-要改吗？(回车接受 / 输入新值)
-
-> 2026-05-benchmark-gap
-
-类型？(1-4)
-
-> 1
-
-平台？默认 blog, wechat
-
-> blog,wechat,x
-
-正在创建...
-
-✅ Created articles/2026-05-benchmark-gap/ARTICLE.md
-   title: Benchmark Gap
-   type: industry-analysis
-   platforms: blog, wechat, x
-   from inbox: agentic-survey (deleted from inbox/ on promote)
-   STATE.md: row added to ## Active Articles
-
-👉 Next: /szw-discuss 2026-05-benchmark-gap
-```
-
-### 示例 3：slug 冲突
-
-```
-> /szw-new-article 2026-05-skills-vs-gsd（重复）
-
-❌ articles/2026-05-skills-vs-gsd/ 已存在。
-
-可能你想：
-  1. 用不同 slug 创建新文章 → 改建议
-  2. 继续旧文章 → /szw-resume 2026-05-skills-vs-gsd
-  3. 看现有进度 → /szw-progress 2026-05-skills-vs-gsd
-
-请选择，或给新 slug。
-```
-
----
-
-## 不实现的事
-
-- **不修改 EDITORIAL_CONTEXT / ADR / 其他长期资产**：只创建 article 项目
-- **不调用子 agent**：纯模板渲染 + 状态更新
-- **不写 thesis**：那是 `/szw-discuss` Phase 2 的事
-- **不打 grill 拷问**：同上
-- **不更新 ROADMAP.md**：ROADMAP 是用户主动管理的（除 `/szw-new-series` 会动）
-- **不 git commit**：用户决定何时提交；本命令只改文件
+| 1 | 未建栏或旧版。进入新版目录，或另建专栏。 |
+| 2 | 活动、归档目录或索引已占用该 `slug`。先核对既有登记。 |
+| 3 | `slug` 非法，或默认平台读取时发现其他配置值无效。 |
+| 4 | 文章类型无效，或所用配置无法解析。 |
+| 5 | 平台为空、未知或重复。 |
+| 6 | 待处理素材缺失、非文件或不可读。核对指定的 `pending` 原件。 |
+| 7 | 既有系列索引缺失、非文件或不可读。核对系列名。 |
+| 8 | 专栏索引缺失、不可读或表结构损坏。用 `progress validate` 定位问题。 |
+| 9 | 参数、安装、格式、路径、编码、目标或跨文件冲突。检查同名 `done`、已用来源及重复系列行。 |
+| 10 | 发布写入或移动前发现内容改变。保留外部改动，重新核对后再试。 |
+| 11 | 锁、写入、移动或恢复失败。保留原件和记录，先只读检查。 |
+
+普通失败会尝试整体回滚。中断时用 `python3 -B "$installed/szw_core/cli.py" recover` 检查。核实 `pending`、`action`、`paths`，有冲突就停止，确认 `conflicts` 为空且作者同意后才用 `recover --apply`。未提交则撤销，已提交仅清理。重新检查文章、系列和两端素材，已成功的请求不重做。

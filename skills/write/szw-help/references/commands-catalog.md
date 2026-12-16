@@ -1,111 +1,38 @@
-# szw Commands Catalog
+# 写作能力目录
 
-> 26 个命令，按 8 类组织。`v1.0` / `v2.0` / `v3.0` 标注交付阶段。
-> Last updated: 2026-05-06
+[静态帮助](../SKILL.md)以 `szw_core/cli.py help` 的 `commands` 和 `planned` 为准。下表的斜线名称用于对话。CLI 每次调用使用 `python3 -B "$installed/szw_core/cli.py"` 前缀，读取专栏前先运行 `check`。路径均相对于同版安装包。
 
-## 1. 专栏生命周期 (3)
+## 当前可用的 10 个入口
 
-| 命令 | 版本 | 用途 |
+| 对话入口 | 可以做什么 | 核心操作 |
 |---|---|---|
-| `/szw-init` | v1.0 | 初始化专栏（自动生成 COLUMN.md / EDITORIAL_CONTEXT.md / ADR / 目录骨架；Mode A 空目录 / Mode B review 已有文件） |
-| `/szw-stats` | v3.0 | 专栏数据统计（已发文章 / 在写 / 计划中） |
-| `/szw-summary` | v3.0 | 周期汇总（季度 / 年度回顾） |
+| [`/szw-init`](../../szw-init/SKILL.md) | 在明确指定的独立目录建栏。已有专栏可单独预览和刷新双指引，覆盖手改块或删除废弃块须逐项确认。 | `init`、`guides` |
+| [`/szw-config`](../../szw-config/SKILL.md) | 查看、取值、校验、设置或重置配置。 | `config` |
+| [`/szw-new-article`](../../szw-new-article/SKILL.md) | 建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。 | `new` |
+| [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情或验证索引。 | `progress` |
+| [`/szw-help`](../SKILL.md) | 离线查用法。明确请求后再给出专栏建议。 | `help`、`help --next` |
+| [`/szw-discuss`](../../szw-discuss/SKILL.md) | 讨论并确认写作意图，保存 01，或确认弃稿。也可仅凭对话独立追问选题，不读写专栏。 | `prepare discuss`、`commit discuss`、`abort discuss` |
+| [`/szw-research`](../../szw-research/SKILL.md) | 在当前宿主核对论点和证据，保存 02。 | `prepare research`、`commit research` |
+| [`/szw-outline`](../../szw-outline/SKILL.md) | 安排论证和章节，确认后保存 03。 | `prepare outline`、`commit outline` |
+| [`/szw-write`](../../szw-write/SKILL.md) | 按有效的 01–03 写稿或润色 04，可指定已有节号。 | `prepare write`、`commit write` |
+| [`/szw-review`](../../szw-review/SKILL.md) | 在当前宿主审稿，保存 05，整理待确认的风格候选。 | `prepare review`、`commit review` |
 
-## 2. 创建入口（项目化） (2)
+五阶段准备均只读。提交、保留手改的重验和讨论弃稿须分别准备并回传对应的 `version`。检查中断写入用 `recover`，它处理文件恢复。暂停文章的恢复写作入口仍在规划中。
 
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-new-article` | v1.0 | 创建单篇文章项目（含 ARTICLE.md 元数据，可关联 inbox / series） |
-| `/szw-new-series` | v2.0 | 创建多篇连载系列（series-planner 起草大纲，可立即拉第一篇） |
+## 规划中的 16 项
 
-## 3. 文章主流水线 (7)
+| 类别 | 规划能力 |
+|---|---|
+| 专栏 | 专栏统计、专栏总结 |
+| 系列 | 系列创建、系列管理 |
+| 交付 | 平台交付、完结 |
+| 轻量写作 | 灵感收集、短文 |
+| 长期资料 | 编辑规则维护、编辑决定管理、术语管理、证据库管理 |
+| 进度 | 暂停、恢复写作 |
+| 复盘 | 复盘、一致性审计 |
 
-| 命令 | 版本 | 用途 | 参与度 |
-|---|---|---|---|
-| `/szw-discuss` | v1.0 | 选题讨论拷问 + 文章 brief（合并；Phase 1 拷问 + Phase 2 结构化） | ★★★★★ HIGH |
-| `/szw-research` | v2.0 | 证据采集 + 判断诊断（合并 Codex 双阶段；HIGH-risk 内部循环） | ★★★★ HIGH-MED |
-| `/szw-outline` | v2.0 | 论证地图 + 章节拆片（合并；弱 section 内部循环） | ★★★★★ HIGH |
-| `/szw-write` | v1.0 | 起稿 + 润色（合并；支持全文 / 章节模式；写作历史日志；加载 style-profile） | ★★★★★ HIGH |
-| `/szw-review` | v2.0 | 反方审稿 + 风格捕获（Codex；Phase 2 学习作者风格） | ★★ LOW-MED |
-| `/szw-publish` | v1.0 | 多平台打包（blog / wechat / x / xhs） | ★★ LOW |
-| `/szw-complete` | v1.0 | 终结文章流水线（active → completed / archived；可选触发 retro） | ★ LOW |
+已有系列关联、素材转文、证据追加和讨论弃稿均可在上表指定的入口完成。不要把这些局部操作表述成规划中的完整能力。
 
-## 4. 轻量出口 (2)
+## 推荐示例
 
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-capture` | v2.0 | 灵感入 inbox（不打断当前工作） |
-| `/szw-quick` | v2.0 | 短评直出（≤ 800 字，跳过完整流水线） |
-
-## 5. 长期资产维护 (4)
-
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-context` | v1.0 | 维护 EDITORIAL_CONTEXT.md（术语 / 边界 / 风格演进） |
-| `/szw-adr` | v1.0 | 创建 / 更新编辑决策记录 |
-| `/szw-glossary` | v3.0 | 单术语长定义维护（glossary/<term>.md） |
-| `/szw-evidence-bank` | v3.0 | 证据银行管理（标记 STALE / 退役） |
-
-## 6. 进度路由 (3)
-
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-progress` | v1.0 | 列**所有 active articles** 进度 + 各自下一步推荐（`<slug>` 详情、`--next` 推荐最该做的、`--do "<text>"` 路由、`--completed` 看已完成） |
-| `/szw-resume` | v1.0 | **指定 article** 跨 session 恢复（默认 last_touched / `<slug>` 指定 / `--list` 多 article 切换） |
-| `/szw-pause` | v3.0 | 留 handoff（`.zero/.continue-here`） |
-
-## 7. 复盘 (2)
-
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-retro` | v3.0 | 发布后复盘（数据 + 反馈 → ADR / 术语候选） |
-| `/szw-audit` | v3.0 | 专栏一致性审计（术语漂移 / ADR 违反 / 风格漂移） |
-
-## 8. 系列管理 (1)
-
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-series` | v3.0 | 系列管理（`--list` / `--status` / `--reorder` / `--complete`；创建用 `/szw-new-series`） |
-
-## 9. 配置 (2)
-
-| 命令 | 版本 | 用途 |
-|---|---|---|
-| `/szw-help` | v1.0 | 命令参考（本命令） |
-| `/szw-config` | v1.0 | 配置 model profile / 默认平台 / hooks / 风格捕获 |
-
----
-
-## 完整流水线示意（v2.0）
-
-```
-/szw-init  (一次性初始化)
-   ↓
-/szw-new-article  ──→  /szw-discuss  ──→  /szw-research  ──→  /szw-outline
-                                                                   ↓
-   ┌────────────────────────────────────────────────────────────────┘
-   ↓
-/szw-write  ←──→  /szw-review  (循环：HIGH issue 回 write polish)
-   ↓
-/szw-publish  ──→  /szw-complete   (终结：active → Recently Completed)
-```
-
-## 多 article 并行模型
-
-每个 article 在 ARTICLE.md 里有 `status` 字段；STATE.md 的 Active Articles 表同时记录多篇文章。
-所有流水线命令都接受 `<slug>` 参数定位具体 article；不指定时按 STATE.md `last_touched` 取默认。
-使用 `/szw-progress` 看全局进度，`/szw-resume <slug>` 在文章间切换。
-
-## 各阶段产物文件
-
-| 文件 | 产出命令 | 位置 |
-|---|---|---|
-| `01-brief.md` | `/szw-discuss` | `articles/<slug>/` |
-| `02-research.md` | `/szw-research` | `articles/<slug>/` |
-| `03-outline.md` | `/szw-outline` | `articles/<slug>/` |
-| `04-draft.md` | `/szw-write` | `articles/<slug>/` |
-| `05-review.md` | `/szw-review` | `articles/<slug>/` |
-| `06-platform-package.md` | `/szw-publish` | `articles/<slug>/` |
-| `published/<slug>/{blog,wechat,x,xhs}.md` | `/szw-publish` | `<cwd>/published/` |
-| `.zero/style-profile.md` | `/szw-review` Phase 2 | `<cwd>/.zero/` |
-| `.zero/writing-history/<slug>/` | `/szw-write` 每次调用 | `<cwd>/.zero/` |
+有效的 `brief_done` 稿件下一步是 `/szw-research 2026-12-sample`。若 05 定位到第二节且建议返修，保留 `/szw-write 2026-12-sample S2 --mode polish` 这条对话建议。对应 CLI 以 `--section S2` 限定范围，写稿提交的 JSON 用 `mode` 指定润色。未经请求不执行。

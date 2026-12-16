@@ -1,248 +1,49 @@
 ---
 name: szw-progress
-description: Show progress of all active articles with per-article next-step recommendations. Default route command for multi-article workflows. Recommends the highest-priority next action when invoked without args; supports natural-language routing via --do "<text>". Use when unsure what to do next, when juggling multiple articles in parallel, or when starting a fresh session and want a quick situational overview.
+description: Check article status, recent completions, changed drafts, and next steps without modifying the column. Use when inspecting progress, validating the index, or choosing which article to revisit.
 ---
 
 # szw-progress
 
-多 article 进度路由。读 `.zero/STATE.md` 的 Active Articles 表，按优先级排序、推荐下一步。
+## 何时使用（When to use）
 
-## 何时使用
+查看活动稿与优先顺序、单篇状态、手改或过期材料、最近完结与弃稿记录，或检查索引。所有视图只读，不能修改文章、补写摘要或自动修复。
 
-- 用户问"接下来该做啥"/"现在到哪了"
-- 多 article 并行时想看全局视图
-- 新会话不确定 resume 哪篇时（先 progress，再 resume）
-- 用户用自然语言描述意图（"我想继续昨天那篇"），用 `--do` 路由
+## 何时不用（When not to use）
 
-## 何时不用
+只查可用能力或只想得到一条建议用 `/szw-help`。建文用 `/szw-new-article`。作者已明确要求写作时使用对应阶段入口。暂停与恢复写作仍在规划中。
 
-- `.zero/` 不存在 → 先 `/szw-init`
-- 想看命令清单 → `/szw-help`
-- 想恢复某篇上下文（已经知道 slug）→ 直接 `/szw-resume <slug>`
-- 想改配置 → `/szw-config`
+## 读取专栏前
 
----
+保持调用者工作目录。`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读取配置、暂停记录、索引或稿件，不回退外层。旧版须另建专栏。
 
-## 调用语法
+## 选择视图
 
-| 形式 | 行为 |
-|---|---|
-| `/szw-progress` | 默认：所有 active articles 进度表 + 全局推荐 |
-| `/szw-progress <slug>` | 单 article 详情：status、阶段产物清单、下一步推荐 |
-| `/szw-progress --next` | 仅输出全局推荐命令（一行） |
-| `/szw-progress --do "<text>"` | 自然语言路由：根据用户描述匹配 slug + 命令 |
-| `/szw-progress --completed` | 列 Recently Completed 表（最近 N 篇已完成） |
+检查通过后仅用核心对返回的 `root` 查询。按需求选择一条命令，不手工读取索引或本机配置。
 
-底层调用 [`scripts/parse-state.py`](./scripts/parse-state.py)，自动从 cwd 向上找 `.zero/STATE.md`。
-
----
-
-## 执行流程
-
-### 默认（`/szw-progress` 无参数）
-
-1. 跑 `parse-state.py active` 拿到结构化 JSON
-2. 检查 `active_count`：
-   - 0 → "无 active article。建议 `/szw-new-article` 起新文章。"
-   - 1 → 直接展开该 article 的下一步推荐（无需多选）
-   - ≥ 2 → 渲染表格 + 全局推荐
-3. 渲染输出（见 [输出示例](#输出示例)）
-
-### `<slug>` 模式
-
-1. 跑 `parse-state.py article <slug>`
-2. 输出该 article 的：
-   - 元数据：slug / status / last_touched / days_since_touched
-   - 阶段产物清单：按 PHASE_FILES 顺序，标注 ✅ exists / ⛔ missing / ⭐ status_required
-   - 下一步推荐：command + reason
-3. 退出码 2（slug 不在 active）→ 提示是否在 Recently Completed 或建议 `/szw-help` 查命令
-
-### `--next` 模式
-
-1. 跑 `parse-state.py active`
-2. 只输出 `global_recommendation.command` 一行（让用户能 pipe / copy）
-3. 若 active_count=0，输出 `/szw-new-article`
-
-### `--do "<text>"` 模式（NL 路由）
-
-1. 跑 `parse-state.py active` 拿全部 active articles
-2. **AI 侧**做匹配（脚本不做 NLP）：
-   - 用户文字提到的关键词 vs. 各 slug
-   - 用户文字描述的动作 vs. 各 status 对应的 next_command
-   - 找不到匹配 → 输出 active 表 + 让用户选
-3. 输出：匹配到的 article + 推荐命令 + 简短理由（"匹配 slug 'XXX'，因为 your text mentions YYY"）
-
-### `--completed` 模式
-
-1. 跑 `parse-state.py completed`
-2. 渲染 Recently Completed 表（4 列：Slug / Completed at / Disposition / Platforms）
-3. 提示："要看专栏全量统计 → `/szw-stats`（v3.0）"
-
----
-
-## 优先级排序（多 article）
-
-`parse-state.py` 已经按 `priority_rank` 元组升序排好。规则：
-
-| 优先级 | 触发 | 理由 |
-|---|---|---|
-| **1** | `status = review_failed` | HIGH issue 待修，流水线被 gate 卡住 |
-| **2** | `status = paused` | 已留 handoff，恢复成本低 |
-| **3** | 同优先级内按 `last_touched` 升序（最久未触碰排前） | 避免被忘记 |
-
-JSON 输出的 `global_recommendation.priority_bucket` 取值：
-- `review_failed` —— 第一优先级命中
-- `paused` —— 第二优先级命中
-- `stale` —— 最久未触碰已 ≥ 7 天
-- `most_recent` —— 兜底
-
----
-
-## 错误处理
-
-| 退出码 | 含义 | 应对 |
-|---|---|---|
-| `0` | 成功 | — |
-| `1` | STATE.md 不存在 | 提示 `/szw-init` 初始化 |
-| `2` | 指定 slug 不存在 | 提示是否在 Recently Completed；建议 `/szw-progress` 看 active 表 |
-| `3` | STATE.md 解析失败 / 表结构损坏 | 跑 `parse-state.py validate` 看具体 issue；从 git 回滚或手动修 |
-
----
-
-## Gates
-
-- **Pre-flight**：`<cwd>/.zero/STATE.md` 必须存在，否则 exit 1
-- **降级**：Active Articles 表为空时仍正常输出（提示起新文章），不视为错误
-- **不破坏**：纯只读，不修改任何文件
-
----
-
-## 完成 marker
-
-无写操作。输出全部为 stdout 报告。
-
----
-
-## 设计原则
-
-1. **JSON 中间表示**：脚本输出 JSON，AI 渲染 Markdown 表 / 报告。脚本可独立测试，渲染逻辑可演化
-2. **优先级单点维护**：排序逻辑在 `parse-state.py priority_rank()`；改规则只改一处
-3. **status → next 映射对齐 szw-help**：保持与 [`../szw-help/SKILL.md`](../szw-help/SKILL.md) "下一步推荐规则"一致；改动同步两处
-4. **NL 路由 AI 侧**：脚本不做 NLP；AI 拿 active 列表 + 用户文字做语义匹配
-5. **降级友好**：缺 STATE.md / 表损坏 / 空表 都给可操作的下一步
-6. **不写文件**：纯只读；写 STATE.md 由 `/szw-complete` `/szw-pause` `/szw-new-article` 各自负责
-
----
-
-## 与其他命令的关系
-
-- `/szw-init` —— 创建 STATE.md 骨架
-- `/szw-new-article` —— 给 STATE.md Active 表追加一行
-- `/szw-progress` —— 读 STATE.md 渲染（本命令）
-- `/szw-resume <slug>` —— 选定一篇深入恢复上下文
-- `/szw-complete <slug>` —— 把 article 从 Active 移到 Recently Completed
-- 各流水线命令（`/szw-discuss` / `/szw-write` / ...）—— 跑完后更新各自 article 的 ARTICLE.md status 和 STATE.md 行的 last_touched
-
----
-
-## 输出示例
-
-### 示例 1：3 个 active articles（review_failed 占位）
-
-```
-📍 当前位置：3 个 active articles（按优先级排序）
-
-| Slug | Status | Last touched | Next |
-|---|---|---|---|
-| 2026-05-skills-vs-gsd | ⚠️ review_failed | 0 天前 | /szw-write 2026-05-skills-vs-gsd [section] --mode polish |
-| 2026-05-claude-vs-codex | created | 16 天前 ⏰ | /szw-discuss 2026-05-claude-vs-codex |
-| 2026-05-agentic-coding | brief_done | 2 天前 | /szw-research 2026-05-agentic-coding |
-
-🎯 全局推荐：先修 review_failed
-   → /szw-write 2026-05-skills-vs-gsd [section] --mode polish
-   理由：修复 review HIGH issue（最优先级）
-
-提示：/szw-progress <slug> 看单篇详情；/szw-resume <slug> 切上下文
+```sh
+python3 -B "$installed/szw_core/cli.py" progress active
+python3 -B "$installed/szw_core/cli.py" progress article --slug 2026-12-sample
+python3 -B "$installed/szw_core/cli.py" progress completed
+python3 -B "$installed/szw_core/cli.py" progress validate
 ```
 
-### 示例 2：单 article 详情（`/szw-progress 2026-05-skills-vs-gsd`）
+- `progress` 默认列出 `active`，`progress --slug 2026-12-sample` 等同指定稿件的 `article`。`active`、`completed` 和 `validate` 不接受 `--slug`。
+- 查看单篇可用 `progress article` 让核心定位。顺序为显式 `slug`、当前 `articles/<slug>/` 目录或其子目录、唯一有效的 `.zero/.continue-here` 暂停指向、唯一活动稿。明确目标无效时停止。不确定时列出候选标题、状态、标识和带标识的下一步，等作者选择。
+- 按关键词找文章时只用结果帮助作者筛选，不能靠时间、标题相似或排序猜写。暂停稿只提示须先恢复，已结束文章请查最近完成表。
 
-```
-📍 2026-05-skills-vs-gsd | status=review_failed | last_touched=2026-05-06 (0 天前)
+## 呈现进度
 
-阶段产物：
-  ✅ ARTICLE.md           (元数据)
-  ✅ 01-brief.md          (历史产物)
-  ✅ 04-draft.md          (历史产物)
-  ⭐ 05-review.md         (status_required；review 报告)
+依据[索引与结果说明](references/state-schema.md)提炼作者需要的内容。无需回显整篇草稿或无关材料。
 
-注：02-research.md / 03-outline.md 缺失 → v1.0 流水线（跳过研究/大纲，直接起稿）
+1. 活动稿按返回顺序列出 `slug`、标题、状态、最近触碰日期和 `next_action`。`global_recommendation` 优先返修，其次暂停，同级按最早触碰日期和 `slug` 排序。空表可建议 `/szw-new-article`。排序只用于建议，不构成写入授权。
+2. 单篇详情说明 `changed` 中的文件与旧新摘要，区分手改和 `stale` 中的过期材料。已有手改需按对应阶段重验，旧稿可对照，不沿用失效的审稿结论。缺有效 01–03 不能起稿或润色。返修使用实际节号，例如 `/szw-write 2026-12-sample S2 --mode polish`。
+3. 最近完成表区分正常完结和弃稿。验证成功报告活动与完成数量，不能据此断言所有阶段均可继续或稿件可交付。
 
-🎯 推荐下一步：/szw-write 2026-05-skills-vs-gsd [section] --mode polish
-   理由：修复 review HIGH issue（最优先级）
-```
+## 失败处理
 
-### 示例 3：`--next` 一行输出
+退出 0 时 stdout 为 JSON，失败时只看 stderr。先核对根与中断记录，再检查视图、目标、索引及文章记录，按视图核对阶段稿。不要将错误当作空专栏或改选另一篇。
 
-```
-/szw-write 2026-05-skills-vs-gsd [section] --mode polish
-```
-
-### 示例 4：自然语言路由（`--do "继续昨天那篇 agentic"`）
-
-```
-🔀 路由匹配：
-
-  你说："继续昨天那篇 agentic"
-  匹配 article：2026-05-agentic-coding（slug 含 'agentic'，2 天前触碰）
-  当前 status：brief_done
-
-🎯 推荐：/szw-research 2026-05-agentic-coding
-   理由：证据采集 + 判断诊断（v2.0）
-
-不对？看完整 active 表：/szw-progress
-```
-
-### 示例 5：空 active 表
-
-```
-📍 当前位置：无 active article
-
-🎯 推荐：/szw-new-article
-   起新文章；或 /szw-progress --completed 看最近发布的。
-```
-
-### 示例 6：`--completed` 输出
-
-```
-📜 Recently Completed（最近 2 篇）：
-
-| Slug | Completed at | Disposition | Platforms |
-|---|---|---|---|
-| 2026-04-codex-deep-dive | 2026-04-30 | published | blog, wechat |
-| 2026-03-old-draft | 2026-03-15 | archived | - |
-
-提示：/szw-stats 看专栏全量统计（v3.0）
-```
-
----
-
-## 关于自然语言路由（`--do`）的实现要点
-
-AI 侧匹配时按这个优先顺序：
-
-1. **slug 字串包含**：用户文字含 slug 的关键 token（如 "agentic" 命中 `2026-05-agentic-coding`）
-2. **status 关键词**：用户提到 "review" / "审稿" → 匹配 `review_failed` 或 `draft_done` 的 article
-3. **时间词**：用户说 "上次/昨天" → 取 `last_touched` 最大的
-4. **动作词**：用户说 "起稿" → 匹配 `outline_done` 或 `brief_done`（可走 write）
-
-匹配失败的兜底：直接渲染默认表格 + 让用户选。**不要**强行猜，避免把用户路到错的 article。
-
----
-
-## 不实现的事
-
-- **不修改 STATE.md**：本命令纯只读；写操作由 `/szw-complete` `/szw-pause` 各自负责
-- **不读 ARTICLE.md 的 thesis 等内容**：那是 `/szw-resume <slug>` 的职责（context restore）
-- **不调用子 agent**：本命令是确定性脚本 + 简单渲染，无需 LLM 加工
-- **不缓存**：每次调用都重新解析 STATE.md，避免陈旧
+- 1 表示未建栏或缺格式标志的旧版。3 表示索引缺失、不可读或表结构损坏。
+- 9 表示安装、格式、参数、定位、路径、暂停记录、元数据或阶段材料冲突。`validate` 发现尚未核验的文件变化也会退出 9。按提示核对原件，必要时用对应阶段准备重验。
+- 11 表示未完成写入等异常。停止业务操作，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查，保留原件和现场。有冲突不恢复，无冲突也须另获同意后再显式恢复。

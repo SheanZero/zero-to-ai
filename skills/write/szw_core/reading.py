@@ -1,0 +1,263 @@
+"""面向对话的只读目录、进度与阶段材料。调用者须先通过 find_root。"""
+
+from __future__ import annotations
+
+import difflib
+from pathlib import Path
+import re
+
+from artifacts import FILES, headings, read_artifacts
+from column import PAUSABLE, article_body, next_action, read_column, read_config, resolve_article
+from common import Problem, checked_directory, safe_path
+from rules import inspect_stages, require_stage
+from versions import issue, validate_scope, verify
+
+STAGES = tuple(FILES)
+CONFIRMED_STYLE = "Stable Patterns（作者已确认）"
+
+
+def catalog() -> dict:
+    """静态帮助不查找专栏，也不猜测作者下一步的目标。"""
+    return {
+        "commands": {
+            "/szw-init": "建栏，或单独预览和刷新专栏指引",
+            "/szw-config": "查看、校验、修改或重置配置",
+            "/szw-new-article": "新建文章，可关联已有系列",
+            "/szw-progress": "查看进度与下一步建议",
+            "/szw-help": "查看入口和规划",
+            "/szw-discuss": "讨论选题、确认意图或弃稿，也可单独追问选题",
+            "/szw-research": "核对论点和证据",
+            "/szw-outline": "编排论证顺序并确认大纲",
+            "/szw-write": "全文或分节起稿、润色",
+            "/szw-review": "审稿并整理待确认的风格候选",
+        },
+        "planned": [
+            "专栏统计", "专栏总结", "系列创建", "系列管理", "平台交付", "完结",
+            "灵感收集", "短文", "编辑规则维护", "编辑决定管理", "术语管理",
+            "证据库管理", "暂停", "恢复写作", "复盘", "一致性审计",
+        ],
+    }
+
+
+def _inspect(root: Path, row: dict, article: dict, *, revalidate: str | None = None) -> tuple[dict, dict]:
+    """过期稿可能仍引用旧编号。保留其原文和诊断，只对有效链路严格检查引用。"""
+    slug = row["slug"]
+    materials = read_artifacts(root, slug, tolerant=True)
+    state = inspect_stages(article, materials["files"], parsed=materials)
+    for stage, error in materials["errors"].items():
+        if stage not in state["stale"] and stage != revalidate:
+            raise Problem(9, f"{slug} 的 {error}")
+    summary = {
+        "slug": slug, "title": article["title"], "status": row["status"],
+        "last_touched": row["last_touched"], **state,
+    }
+    return summary, materials
+
+
+def _detail(root: Path, cwd: Path, slug: str | None, *, stage: str | None = None,
+            action: str = "commit", section: str | None = None) -> dict:
+    """只有明确线索或唯一候选能选出一篇稿件，不使用进度排序消除歧义。"""
+    slug, row, article = resolve_article(root, cwd, slug)
+    summary, materials = _inspect(root, row, article,
+                                  revalidate=stage if action == "revalidate" else None)
+    if stage is not None:
+        require_stage(article, materials["files"], stage, action=action, section=section,
+                      preparing=True)
+    if stage != "review":
+        # 过期或手改的 05 不得提供返修指令。完整报告含未确认的风格候选。
+        invalid = "review" in summary["stale"] or "review" in summary["changed"]
+        if invalid:
+            materials["issues"] = []
+            materials["repair_section"] = None
+        if invalid or stage != "write":
+            materials["files"].pop("review", None)
+    # 不把未知扩展或旧的可选字段透传给对话。
+    keys = ("slug", "title", "status", "type", "target_platforms", "created_at",
+            "linked_series", "linked_inbox", "paused_from")
+    metadata = {key: article[key] for key in keys if key in article}
+    return {**summary, "article": metadata, "artifacts": materials}
+
+
+def progress(root: Path, cwd: Path, view: str | None, slug: str | None) -> dict:
+    """核对两张表和元数据，活动稿按返修、暂停、上次触碰时间排序。"""
+    view = view or ("article" if slug is not None else "active")
+    if view == "article":
+        return _detail(root, cwd, slug)
+    if slug is not None:
+        raise Problem(9, f"progress {view} 面向整张表，请用 progress article --slug 查看单篇。")
+    active, completed, articles, _ = read_column(root)
+    if view == "completed":
+        return {"completed_count": len(completed), "articles": completed}
+    rows = [_inspect(root, row, articles[key])[0] for key, row in active.items()]
+    if view == "validate":
+        for row in rows:
+            if row["changed"]:
+                names = "、".join(FILES[stage] for stage in row["changed"])
+                raise Problem(9, f"{row['slug']} 的 {names} 有未核验的手改。{row['next_action']}")
+        return {"valid": True, "active_count": len(rows), "completed_count": len(completed)}
+    priority = {"review_failed": 0, "paused": 1}
+    rows.sort(key=lambda r: (priority.get(r["status"], 2), r["last_touched"], r["slug"]))
+    return {"active_count": len(rows), "articles": rows,
+            "global_recommendation": rows[0] if rows else None}
+
+
+def recommend(root: Path, cwd: Path, slug: str | None) -> dict:
+    """按需查询的帮助与进度共用同一条建议，避免返回稿件正文。"""
+    if slug is not None:
+        row = progress(root, cwd, "article", slug)
+        return {key: row[key] for key in ("slug", "title", "status", "last_touched", "next_action",
+                                          "changed", "stale")}
+    return progress(root, cwd, "active", None)["global_recommendation"] or {
+        "slug": None, "next_action": "/szw-new-article",
+    }
+
+
+def _text(root: Path, relative: str) -> str | None:
+    """只读专栏内独立文件，缺失的可选材料与空文件分开表示。"""
+    path = safe_path(root, relative)
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise Problem(9, f"{relative} 应为普通文件，请检查专栏目录。")
+    try:
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise Problem(9, f"{relative} 无法读取，请检查访问权限及 UTF-8 编码。") from exc
+
+
+def _documents(root: Path, folder: str) -> dict[str, str]:
+    """只列单层 Markdown 资料，不按正文里的链接或路径继续读取。"""
+    directory = checked_directory(root, folder)
+    documents = {}
+    if directory.exists():
+        for path in sorted(directory.glob("*.md")):
+            relative = path.relative_to(root).as_posix()
+            content = _text(root, relative)
+            if content is None:
+                raise Problem(9, f"{relative} 已变化，请重新准备。")
+            documents[relative] = content
+    return documents
+
+
+def _confirmed_style(root: Path) -> str:
+    """只取蓝图约定的作者确认区。旧版频次合并区和待确认记录均不参与写稿。"""
+    profile = _text(root, ".zero/style-profile.md") or ""
+    confirmed = [profile[h.body:h.end].strip() for h in headings(profile)
+                 if h.title == CONFIRMED_STYLE]
+    if len(confirmed) > 1:
+        raise Problem(9, ".zero/style-profile.md 确认区重复，请合并为一个作者已确认区。")
+    return confirmed[0] if confirmed else ""
+
+
+def _source(root: Path, slug: str) -> str:
+    """保留作者在素材内使用的其他 H2 和路径，跳过文末的状态日志。"""
+    path = safe_path(root, f"articles/{slug}/ARTICLE.md")
+    text = article_body(path.read_bytes()).decode("utf-8")
+    start = re.search(r"^## Source Material[ \t]*\r?$", text, re.M)
+    if not start:
+        return ""
+    content = text[start.end():]
+    logs = list(re.finditer(r"^## Status Log[ \t]*\r?$", content, re.M))
+    return content[:logs[-1].start() if logs else None].strip()
+
+
+def _history(root: Path, slug: str) -> dict:
+    """按序号找最新快照，文件系统改动时间不决定版本。"""
+    relative = f".zero/writing-history/{slug}"
+    directory = checked_directory(root, relative)
+    snapshots = {}
+    if directory.exists():
+        for path in sorted(directory.glob("*.md")):
+            match = re.match(r"^([0-9]+)-", path.name)
+            if match:
+                number = int(match[1])
+                if number in snapshots:
+                    raise Problem(9, f"{relative} 快照序号 {number} 重复，请核对历史。")
+                snapshots[number] = path.name
+    return {
+        "index": _text(root, f"{relative}/INDEX.md"),
+        "latest": snapshots[max(snapshots)] if snapshots else None,
+        "count": len(snapshots),
+    }
+
+
+def _comparison(root: Path, slug: str, history: dict, materials: dict, config: dict) -> dict:
+    """将当前 04 和最近一次写稿在同一范围内对比，供作者核对手动修改。"""
+    options = config.get("style_capture", {})
+    enabled, threshold = options.get("enabled", True), options.get("diff_threshold_pct", 5)
+    latest = history["latest"]
+    if not enabled or not latest:
+        return {"skip_reason": "已关闭风格采集" if not enabled else "尚无写稿快照"}
+    relative = f".zero/writing-history/{slug}/{latest}"
+    snapshot = _text(root, relative)
+    if snapshot is None:
+        raise Problem(9, f"{relative} 已变化，请重新准备审稿。")
+    previous = re.sub(r"\A<!--[ \t]*\r?\n.*?-->\r?\n(?:\r?\n)?", "", snapshot, count=1, flags=re.S)
+    current = materials["files"]["write"]
+    section = re.match(r"^[0-9]+-[a-z]+-(S[1-9][0-9]*)-", latest)
+    if section:
+        if section[1] not in materials["draft"]:
+            return {"skip_reason": f"无法定位快照对应的 {section[1]}，请核对章节"}
+        current = materials["draft"][section[1]]["content"]
+    percent = round((1 - difflib.SequenceMatcher(None, previous, current).ratio()) * 100, 2)
+    return {
+        "target": section[1] if section else "full",
+        "diff_pct": percent,
+        "diff": "".join(difflib.unified_diff(previous.splitlines(True), current.splitlines(True),
+                                               fromfile=latest, tofile=FILES["write"])),
+        "skip_reason": "没有明显手改" if percent == 0 or percent < threshold else None,
+    }
+
+
+def _context(root: Path, stage: str, slug: str, materials: dict) -> dict:
+    """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。"""
+    config = read_config(root)
+    context = {
+        "writing_lang": config.get("writing_lang", "zh"),
+        "column": _text(root, "COLUMN.md"),
+        "editorial_context": _text(root, "EDITORIAL_CONTEXT.md"),
+        "decisions": _documents(root, "editorial-adr"),
+    }
+    if stage in ("research", "review"):
+        context["execution"] = "current_host"
+        context["evidence"] = _documents(root, ".zero/evidence")
+    if stage in ("write", "review"):
+        context["glossary"] = _documents(root, "glossary")
+        history = _history(root, slug)
+        context["history"] = history
+        if stage == "write":
+            context["confirmed_style"] = _confirmed_style(root)
+            context["mode_recommendation"] = "polish" if "write" in materials["files"] else "both"
+        else:
+            context["comparison"] = _comparison(root, slug, history, materials, config)
+    return context
+
+
+def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str = "commit",
+            section: str | None = None, rerun: bool = False) -> dict:
+    """只读展示现有材料和请求范围。禁止用推荐稿件代替选稿或在重做前清除旧稿。"""
+    validate_scope(stage, action, section, rerun)
+    # 暂停或已发布时只引导下一步，不打开阶段稿。签发后重读索引和元数据。
+    slug, row, _ = resolve_article(root, cwd, slug)
+    if row["status"] not in PAUSABLE:
+        raise Problem(9, f"{slug} 当前为 {row['status']}。{next_action(row['status'], slug)}")
+    scope = {"action": action, "section": section, "rerun": rerun}
+    version = issue(root, slug, stage, **scope)
+    detail = _detail(root, cwd, slug, stage=stage, action=action, section=section)
+    materials = detail["artifacts"]
+    files = materials["files"]
+    detail.update(stage=stage, version=version, **scope)
+    detail["article"]["source_material"] = _source(root, slug)
+    if stage == "discuss":
+        repeat = rerun or detail["status"] != "created" or "write" in files
+        detail["mode"] = "multi_round" if repeat else "first_round"
+    detail["context"] = _context(root, stage, slug, materials) if action != "abort" else {}
+    if stage == "write" and "review" in files:
+        # 返修仅带回第一部分审稿意见及解析出的结构化定位。
+        report = files.pop("review")
+        detail["context"]["feedback"] = [
+            report[h.body:h.end].strip() for h in headings(report)
+            if h.title.startswith("§1 Phase 1")
+        ]
+    verify(root, slug, stage, version, **scope)
+    return detail

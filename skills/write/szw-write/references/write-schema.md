@@ -1,175 +1,60 @@
-# 04-draft.md / Write commit Schema
+# 04-draft.md、写稿请求与历史快照
 
-> `/szw-write commit` 通过 stdin 接收的 JSON 字段契约 + 04-draft.md 的节标记约定 + writing-history 文件结构。
-> 修改本文档须同步更新 `scripts/finalize-write.py` 的 `REQUIRED_TOP_FIELDS / VALID_*` 集合 + render / replace 逻辑。
+## 标准输入
 
----
+`commit write` 接收一个 JSON 对象。用对应 `prepare write` 返回的 `version` 替换占位。根目录、稿件、阶段、动作、范围或实际依赖变动时，重新准备并核对原文。用全文版本提交单节或跨节使用版本都会失败。
 
-## stdin JSON top fields
+**全文**的两次命令都省去 `--section`。以下示例假设 03 恰好包含 S1 和 S2。
 
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `mode` | enum | ✅ | `draft` / `polish` / `both` |
-| `target` | enum/str | ✅ | `full` 或 `S<n>`（如 `S2`） |
-| `content` | str | ✅ | 要写入的 markdown；非空 |
-| `diff_summary` | str | ✅ | 一行简述变更（INDEX.md 渲染用）；非空 |
-| `sections_changed` | list[str] | ✅ | 变更涉及的 section ID 列表（如 `["S2"]`）；可空数组 |
-| `advance_status_to` | enum/null | ⛔ | 显式 override；只接受 `"draft_done"` 或 `null` |
-
-### `mode` 含义
-
-| mode | 用途 |
-|---|---|
-| `draft` | 起初稿（无 polish 步骤）；通常配 target=full |
-| `polish` | 仅润色（无 draft 步骤）；常用于 review_failed 后修复 |
-| `both` | draft + polish 一次跑完（首次完整起稿默认） |
-
-### `target` 含义
-
-| target | 行为 |
-|---|---|
-| `full` | 整文件覆盖；首次起稿用 |
-| `S<n>` | 仅替换 ## §`<n>`. xxx 节内容；04-draft.md 必须存在；content 必须以 `## §<n>` 开头 |
-
-### `content` 形式约定
-
-- **target=full**：整篇文章 markdown，从 `# Title` 开始
-- **target=S<n>**：只包含该节，**第一行必须是 `## §<n>. <title>` heading**（脚本严格校验）
-
-### `advance_status_to` 与自动规则
-
-- `null` 或缺失：脚本按规则自动决定
-  - `target=full + mode in {draft, both} + current_status in {brief_done, research_done, outline_done}` → 升 `draft_done`
-  - 其他场景：保持当前 status
-- `"draft_done"`：显式要求升 status 到 `draft_done`
-  - 仅当 `current_status in {brief_done, research_done, outline_done}` 才接受；否则 exit 6
-
----
-
-## 04-draft.md 节标记约定
-
-每个有编号的章节用：
-
-```
-## §<n>. <title>
-
-<body...>
+```json
+{
+  "version": "<version>",
+  "mode": "both",
+  "content": "# 两次构建\n\n## §1. 计时\n首次构建用了九秒。\n\n## §2. 对照\n第二次用了五秒。\n",
+  "diff_summary": "比较两次构建记录",
+  "sections_changed": ["S1", "S2"]
+}
 ```
 
-例：
+**单节**的两次命令都加 `--section S2`。只传[完整的这一节](section-naming.md)。
 
-```
-## §1. 流水线越完整反而拖累单人作者
-
-这是个反直觉的观察...
-
-## §2. Skills 复利模型
-
-Skills 的复利在 AI 越用越懂作者...
-```
-
-**节边界由脚本识别**：`^## §\d+[\.\s]`。下一个 `## §M`、其他 `## ` 标题、或 EOF 是节末尾。
-
-非编号 H2（如 `## 引子` / `## 结语`）不被节系统管辖；section 模式的 replace 只处理编号节。
-
----
-
-## writing-history 文件结构
-
-`<column_root>/.zero/writing-history/<slug>/`
-
-```
-INDEX.md                              # 时间线索引
-01-both-full-2026-05-06T18-50.md     # 第 1 次：全文 both
-02-polish-S2-2026-05-06T19-30.md     # 第 2 次：S2 节 polish
-03-polish-full-2026-05-07T10-15.md   # 第 3 次：全文 polish
-...
+```json
+{
+  "version": "<version>",
+  "mode": "polish",
+  "content": "## §2. 对照\n第二次构建命中了缓存，用时五秒。仅凭两次记录还无法确定原因。\n",
+  "diff_summary": "补充缓存状态并限制因果推断",
+  "sections_changed": ["S2"]
+}
 ```
 
-### snapshot 文件命名
+- 普通提交必填 `version`、`mode`、非空 Markdown `content` 和非空单行 `diff_summary`。`mode` 只取 `draft`、`both`、`polish`。未解决的 `SOURCE_NEEDED` 会阻止保存。
+- `sections_changed` 可省略。提供时填不重复的有效节号数组。单节建议只写目标节号。范围由实际命令决定。全文输出 `section=null`，单节返回对应 S 编号。
+- 通常省略 `advance_status_to`，核心自行处理状态。若显式指定，只允许在 `outline_done` 时指定 `draft_done`。非法值退出 4，其他状态显式推进退出 6。普通返修不传这个字段。
 
-`NN-<mode>-<target>-<YYYY-MM-DDTHH-MM>.md`
+**重验**只处理整篇磁盘原文。两端均用 `--action revalidate`，作者确认保留后只交下列字段。不能回传替代正文。
 
-- `NN`: 2 位整数自增（最多 99 篇快照后变 3 位）；脚本自动管理
-- `mode`: draft / polish / both
-- `target`: full / S<n>
-- 时间戳：本地时间，分钟精度
+```json
+{"version":"<version>","confirmed":true}
+```
 
-### snapshot 文件内容
+## 写入与历史
 
-```markdown
+有实质变化时，普通提交同时保存 `articles/<slug>/04-draft.md`、更新 `ARTICLE.md` 和 `.zero/STATE.md` 的目标行，并在 `.zero/writing-history/<slug>/` 下生成快照和更新 `INDEX.md`。同文重放、重验不产生新快照。
+
+快照名示例为 `02-polish-S2-2026-12-16T14-20.md`。从现有最大序号继续，范围是 `full` 或 S 编号。元信息注释后保存提交完成时的全文或目标节，正文中不写运行日志。
+
+```md
 <!--
-mode: <mode>
-target: <target>
-timestamp: <iso>
-sections_changed: <list>
-diff_summary: <text>
+mode: polish
+target: S2
+timestamp: 2026-12-16T14-20
+sections_changed: S2
+diff_summary: 补充缓存状态并限制因果推断
 -->
 
-<原 stdin content 原样保留>
+## §2. 对照
+第二次构建命中了缓存，用时五秒。仅凭两次记录还无法确定原因。
 ```
 
-snapshot 是**改动当时的内容**，不是改动后的整篇 04-draft.md。
-- target=full：snapshot = 整篇
-- target=S<n>：snapshot = 仅该节
-
-### INDEX.md 结构
-
-```markdown
-# Writing History — <slug>
-
-> Auto-maintained by `/szw-write`. Latest first.
-
-| # | When | Mode | Target | Sections | Diff summary |
-|---|---|---|---|---|---|
-| 02 | 2026-05-06 19:30 | polish | S2 | S2 | 锐化措辞，去掉"或许" x3 |
-| 01 | 2026-05-06 18:50 | both | full | S1, S2, S3 | initial draft (~3500 字) |
-```
-
-新行**插在表头部**（最新优先）。
-
----
-
-## 状态推进决策表
-
-| current_status | target | mode | explicit advance | new_status | 行为 |
-|---|---|---|---|---|---|
-| brief_done / research_done / outline_done | full | draft / both | null | draft_done | 自动升级 |
-| brief_done / research_done / outline_done | full | polish | null | (unchanged) | polish-only 不升级 |
-| brief_done / research_done / outline_done | S\<n\> | (任意) | null | (unchanged) | section 改动不升级 |
-| draft_done | (任意) | (任意) | null | draft_done | 已升级，保持 |
-| review_failed | (任意) | (任意) | null | review_failed | 等 review 重新跑 |
-| review_passed | (任意) | (任意) | null | review_passed | 微调不影响通过状态 |
-| brief_done / research_done / outline_done | (任意) | (任意) | "draft_done" | draft_done | 显式接受 |
-| draft_done / review_* / 其他 | (任意) | (任意) | "draft_done" | exit 6 | 拒绝非法转移 |
-
-STATE.md 同步更新：
-- `last_touched` 永远刷新成今天
-- `status` 跟随 ARTICLE.md
-- `next_action`：升到 `draft_done` 时 → `/szw-review`；其他场景保持原值
-
----
-
-## 退出码
-
-| Code | 含义 |
-|---|---|
-| 0 | 成功 |
-| 1 | 不在专栏目录 |
-| 2 | slug / ARTICLE.md 不存在 |
-| 3 | STATE.md 缺失 / 解析失败 / row 找不到 |
-| 4 | stdin JSON 缺字段 / 字段值非法 |
-| 5 | section 替换失败：04-draft.md 不存在 / 找不到目标 §`<n>` 节 / content 缺 heading / target 形式非法 |
-| 6 | advance_status_to 显式指定但当前 status 不允许此转移 |
-
----
-
-## 同步更新清单
-
-- [ ] `scripts/finalize-write.py` —— `REQUIRED_TOP_FIELDS / VALID_MODES / VALID_ADVANCE / ADVANCEABLE_FROM` + `decide_status_advance()` + `replace_section()` + `write_snapshot()` + `update_history_index()`
-- [ ] `scripts/prepare-write.py` —— sections 解析 / mode 推荐
-- [ ] `references/write-schema.md` —— 本文档
-- [ ] `references/section-naming.md` —— 节标记约定的细节 + AI 起稿约定
-- [ ] `study/fan.md` §3.4 —— 命令规约
-- [ ] 下游 `/szw-review`：04-draft.md 读取按本节标记约定
-- [ ] 下游 `/szw-publish`：04-draft.md 是输入
+`context.history` 返回 `count`、序号最大的 `latest` 文件名和 `index` 原文。历史索引记录时间、模式、范围、修改节号和摘要，较新的记录排在前面。审稿按最近快照的实际范围比较手改。序号重复、索引冲突时保留现场，核对后再操作。

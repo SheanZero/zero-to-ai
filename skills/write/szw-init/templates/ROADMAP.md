@@ -1,16 +1,16 @@
 # ROADMAP
 
-> 待写选题列表 —— 用 /szw-capture 加灵感，/szw-new-article 升级为正式 article。
-> Last updated: <YYYY-MM-DD>
+> 选定题目后用 /szw-new-article 创建文章。
+> Last updated: <date>
 
 ## Active
 
-<准备近期写的选题，按优先级排序>
+<active>
 
 ## Backlog
 
-<未来可能写的选题>
+<backlog>
 
 ## Done
 
-<已升级为正式 article 的选题（仅保留链接）>
+已转文的选题在此保留文章链接。

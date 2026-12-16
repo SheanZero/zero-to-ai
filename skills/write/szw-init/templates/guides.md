@@ -1,0 +1,39 @@
+# 专栏指引模板
+
+[CLAUDE.md](./CLAUDE.md) 和 [AGENTS.md](./AGENTS.md) 分别提供 Claude Code 和 Codex 的写作指引。首次生成时把 `<column_name>` 替换为专栏名。描述文章路径和命令用法的 `<slug>` 保留原样。
+
+## 受管区
+
+两份指引共用七个区块标识。每个开始标记只能对应一个同名的结束标记。
+
+```markdown
+<!-- szw-init:auto-start [section: red-lines, version: 2.0] -->
+## 4. 原件保护
+
+保留作者的原稿和编辑决定。
+<!-- szw-init:auto-end [section: red-lines] -->
+```
+
+| 区块 | 内容 |
+|---|---|
+| `project-role` | 专栏的用途 |
+| `directory-layout` | 写作资料和目录 |
+| `core-abstractions` | 文章、索引和长期资料的关系 |
+| `red-lines` | 作者原件和操作边界 |
+| `skill-routing` | 可用命令 |
+| `style-prefs` | 语言、术语和风格依据 |
+| `startup-check` | 开始工作前的检查 |
+
+## 维护约定
+
+- 保持区块标识稳定，改名会造成旧块待删除和新块待添加。版本号用于标识模板，判断手改要比较原生成内容的摘要。
+- 未标记内容属于作者。刷新时保留原有位置、空白和换行，不重建整个文件。
+- 遇到重复、嵌套、错配、缺失或无法识别的标记即停止。移除废弃块、替换手改块前按[确认流程](../SKILL.md)逐块征得同意。
+
+## 预览和生成摘要
+
+`guides` 的版本绑定实际专栏根目录的摘要、两份原始指引、`.zero/guides.json`、完整模板、选区、候选字节和需要逐块同意的标识。即使只操作一份指引，也先检查另一份的标记。
+
+- `changes` 中的 `key` 采用 `CLAUDE.md:red-lines` 形式。`selected` 表明该块是否在本次选区内。`action` 为 `keep`、`add`、`update`、`edited` 或 `remove`。选中的 `edited` 和 `remove` 都列入 `required`。
+- `.zero/guides.json` 用相同标识记录上次生成区块的 SHA-256 小写十六进制值。计算从开始标记首字节至结束标记末字节，包含内部换行，排除末尾行分隔符。值为 `null` 表示已确认删除，重复选择该项无需再次删除。
+- 已有原文没有标记时只在末尾新增所选区块。已有标记时按原位置替换，结束标记后的换行保留。只更新已写入区块的摘要。缺少摘要时，任何覆盖现有差异的操作都需要逐块确认。

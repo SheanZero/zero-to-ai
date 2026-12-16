@@ -1,0 +1,296 @@
+"""配置、建文和讨论弃稿。写操作由 storage 持锁生成候选，在建立日志前核对原件。"""
+
+from __future__ import annotations
+
+from datetime import date
+import json
+from pathlib import Path
+import re
+
+from artifacts import markdown_lines
+import column
+from column import CONFIG, STATE
+from common import LEGACY_KEYS, Problem, clean_config, identifier, safe_path
+import initialize
+import rules
+import storage
+import versions
+
+INSTALL = Path(__file__).resolve().parents[1]
+MISSING = object()
+
+
+def _unchanged(root: Path, originals: dict[str, bytes | None], code: int = 11) -> None:
+    """存储层已有自己的快照，还需确认候选确实由该快照生成，避免覆盖锁外编辑。"""
+    for name, original in originals.items():
+        path = safe_path(root, name)
+        if original is None:
+            same = not path.exists()
+        else:
+            same = path.is_file() and path.read_bytes() == original
+        if not same:
+            raise Problem(code, f"{name} 已变化，请核对原件并重新准备。")
+
+
+def _lookup(data: dict, path: str) -> object:
+    current = data
+    for key in path.split("."):
+        if not isinstance(current, dict) or key not in current:
+            return MISSING
+        current = current[key]
+    return current
+
+
+def _defaults() -> dict:
+    """字段及默认值取同版建栏模板，范围和类型统一由 column 校验。"""
+    defaults = clean_config(column.parse_config(initialize.read_template("szw-config.json").encode()))
+    column.validate_config(defaults)
+    return defaults
+
+
+def _fields(data: dict, prefix: str = "") -> list[str]:
+    paths = []
+    for key, value in data.items():
+        if isinstance(value, dict):
+            paths.extend(_fields(value, f"{prefix}{key}."))
+        else:
+            paths.append(prefix + key)
+    return paths
+
+
+def _coerce(path: str, raw: str, default: object) -> object:
+    """已知类型按字段转换。自定义项可用 JSON，普通文字直接保存。"""
+    try:
+        if default is MISSING:
+            try:
+                return column.parse_json(raw)
+            except json.JSONDecodeError:
+                return raw
+        if isinstance(default, list):
+            return [platform.strip() for platform in raw.split(",")]
+        if isinstance(default, bool):
+            if raw.lower() in ("1", "true", "yes", "on"):
+                return True
+            if raw.lower() in ("0", "false", "no", "off"):
+                return False
+            raise ValueError
+        if isinstance(default, int):
+            return int(raw)
+        return raw
+    except (ValueError, RecursionError) as exc:
+        raise Problem(3, f"{CONFIG} 的 {path} 无效，请核对字段类型和取值。") from exc
+
+
+def config(root: Path, operation: str, path: str | None, raw: str | None) -> dict:
+    """查看、取值与校验全程只读。设置和重置只修改单个字段，保留停用及未知数据。"""
+    error = Problem(2, "配置字段不可用，请用 config show 核对字段名，子字段用点分隔。")
+    if operation in ("show", "validate"):
+        if path is not None or raw is not None:
+            raise error
+        data = column.read_config(root)
+        if operation == "show":
+            return data
+        missing = [name for name in _fields(_defaults()) if _lookup(data, name) is MISSING]
+        return {"valid": True, "missing": missing}
+    if (path is None or not path.isprintable() or path.partition(".")[0] in LEGACY_KEYS
+            or any(mark in path for mark in ("/", "\\", ":"))
+            or not all(key.strip() == key and key for key in path.split("."))):
+        raise error
+    if (operation == "set") != (raw is not None):
+        raise Problem(2, "配置参数不匹配，请用 config set 字段 值，get 和 reset 只需字段名。")
+    if operation == "get":
+        value = _lookup(column.read_config(root), path)
+        if value is MISSING:
+            raise error
+        return {"path": path, "value": value}
+
+    def build() -> tuple:
+        original = safe_path(root, CONFIG).read_bytes()
+        data = column.parse_config(original)
+        defaults = _defaults()
+        default = _lookup(defaults, path)
+        if isinstance(default, dict) or (operation == "reset" and default is MISSING):
+            raise error
+        value = default if raw is None else _coerce(path, raw, default)
+        keys = path.split(".")
+        parent = data
+        for i, key in enumerate(keys[:-1], 1):
+            field = _lookup(defaults, ".".join(keys[:i]))
+            if field is not MISSING and not isinstance(field, dict):
+                raise error
+            parent = parent.setdefault(key, {})
+            if not isinstance(parent, dict):
+                raise error
+        previous = parent.get(keys[-1], MISSING)
+        parent[keys[-1]] = value
+        column.validate_config(clean_config(data))
+        changed = previous is MISSING or json.dumps(previous) != json.dumps(value)
+        updates = {}
+        if changed:
+            updates[CONFIG] = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+
+        def check() -> None:
+            _unchanged(root, {CONFIG: original})
+
+        result = {"path": path, "value": value, "changed": changed, "custom": default is MISSING}
+        return updates, (), None, check, result
+
+    return storage.transaction(root, build)
+
+
+def _article(meta: dict, material: bytes | None) -> bytes:
+    """以共享元数据渲染器处理引号，正文从建文模板取，作者文字不参与再次替换。"""
+    template = safe_path(INSTALL, "szw-new-article/templates/ARTICLE.md")
+    try:
+        _, separator, body = template.read_bytes().decode().partition("\n---\n")
+    except (UnicodeError, OSError) as exc:
+        raise Problem(9, "无法读取建文模板 ARTICLE.md，请检查同版安装。") from exc
+    if not separator or "<SOURCE_MATERIAL>" not in body:
+        raise Problem(9, "建文模板 ARTICLE.md 缺少正文或素材位置，请检查同版安装。")
+    values = {
+        "TITLE": meta["title"], "SLUG": meta["slug"], "CREATED_AT": meta["created_at"],
+        "SOURCE_MATERIAL": material.decode() if material is not None else "> 起稿前的散乱材料 / 链接 / 引用粘贴在这里。",
+    }
+    text = re.sub(r"<(TITLE|SLUG|CREATED_AT|SOURCE_MATERIAL)>", lambda m: values[m[1]], body)
+    return column.render_article(meta, text.encode())
+
+
+def _name(value: str) -> str:
+    if not value.strip() or not value.isprintable():
+        raise Problem(9, "素材或系列标识无效，请使用单个可打印的名称。")
+    return identifier(value)
+
+
+def _markdown(root: Path, path: str, code: int) -> bytes:
+    target = safe_path(root, path)
+    if not target.is_file():
+        raise Problem(code, f"{path} 不存在或不是文件，请核对名称和位置。")
+    try:
+        data = target.read_bytes()
+        data.decode()
+    except OSError as exc:
+        raise Problem(code, f"{path} 不可读，请核对文件和访问权限。") from exc
+    except UnicodeError as exc:
+        raise Problem(8 if path == STATE else 9, f"{path} 无法解码，请核对原件的 UTF-8 编码。") from exc
+    return data
+
+
+def _associate(original: bytes, name: str, meta: dict) -> bytes:
+    """已有计划行可以沿用，不能重复登记或重排系列索引。"""
+    slug = meta["slug"]
+    pattern = re.compile(r"^ {0,3}[-*+] +(?:\[[ xX]\] +)?(?:\d{4}-\d\d-\d\d +— +)?`" +
+                         re.escape(slug) + r"`(?:\s|$)")
+    matches = sum(bool(pattern.match(line)) for _, _, line in markdown_lines(original.decode()))
+    if matches > 1:
+        raise Problem(9, f"{name} 中的 {slug} 重复，请先核对系列索引。")
+    if matches:
+        return original
+    line = f"\n- [ ] {meta['created_at']} — `{slug}` — {meta['title']}\n"
+    return original + line.encode()
+
+
+def new(root: Path, slug: str, article_type: str, *, title: str | None = None,
+        platforms: str | None = None, source: str | None = None, series: str | None = None) -> dict:
+    """先登记文章、活动行及系列，再由同一事务将指定素材原件移入 done。"""
+    if not column.SLUG.fullmatch(slug) or slug in ("archived", "quick"):
+        raise Problem(3, "文章 slug 无效，请以小写字母或数字开头，只用小写字母、数字和连字符，避开保留名。")
+    if article_type not in column.ARTICLE_TYPES:
+        raise Problem(4, f"{slug} 类型无效，请选择 {', '.join(column.ARTICLE_TYPES)}。")
+    if title is None:
+        topic = re.sub(r"^\d{4}-\d\d-", "", slug)
+        title = " ".join(word.capitalize() for word in topic.split("-") if word) or slug
+    if not title.strip() or not title.isprintable():
+        raise Problem(9, f"{slug} 标题无效，请提供非空的单行文字。")
+    folder = f"articles/{slug}"
+    archive = f"articles/archived/{slug}"
+    article = f"{folder}/ARTICLE.md"
+
+    def build() -> tuple:
+        if safe_path(root, folder).exists() or safe_path(root, archive).exists():
+            raise Problem(2, f"{slug} 已存在，请核对文章目录或换用其他 slug。")
+        originals = {folder: None, archive: None}
+        if platforms is None:
+            originals[CONFIG] = safe_path(root, CONFIG).read_bytes()
+            config = clean_config(column.parse_config(originals[CONFIG]))
+            targets = config.get("default_platforms", _defaults()["default_platforms"])
+        else:
+            targets = [p.strip() for p in platforms.split(",")]
+        if not column.valid_platforms(targets):
+            raise Problem(5, f"{slug} 平台无效，请从 {', '.join(column.PLATFORMS)} 中选择且不要重复。")
+        if platforms is None:
+            column.validate_config(config)
+        move = material = None
+        if source is not None:
+            pending = f"inbox/pending/{_name(source)}.md"
+            done = f"inbox/done/{source}.md"
+            if safe_path(root, done).exists():
+                raise Problem(9, f"{done} 已存在，请核对来源，不能重复转文或覆盖原件。")
+            if not safe_path(root, "inbox/done").is_dir():
+                raise Problem(9, "缺少 inbox/done，请核对专栏目录。")
+            material = _markdown(root, pending, 6)
+            originals.update({pending: material, done: None})
+            move = (pending, done)
+        if series is not None:
+            index = f"series/{_name(series)}/INDEX.md"
+            originals[index] = _markdown(root, index, 7)
+        today = date.today().isoformat()
+        originals[STATE] = _markdown(root, STATE, 8)
+        state = column.update_index(originals[STATE], slug, "created", today, create=True)
+        column.read_column(root, invalid_code=8, unused_source=source)
+
+        meta = {"slug": slug, "title": title, "type": article_type, "target_platforms": targets,
+                "status": "created", "created_at": today, "linked_series": series, "linked_inbox": source}
+        updates = {article: _article(meta, material), STATE: state}
+        if series is not None:
+            linked = _associate(originals[index], index, meta)
+            if linked != originals[index]:
+                updates[index] = linked
+
+        def check() -> None:
+            _unchanged(root, originals)
+            column.read_column(root, invalid_code=8, unused_source=source)
+
+        result = {**meta, "article": article, "next_action": column.next_action("created", slug)}
+        return updates, (folder,), move, check, result
+
+    return storage.transaction(root, build)
+
+
+def abort(root: Path, cwd: Path, slug: str | None, request: dict) -> dict:
+    """只接受作者明确确认的弃稿，版本按实际归档操作复算，不允许借用讨论提交版本。"""
+    reason = request.get("reason")
+    if not isinstance(reason, str) or not reason.strip() or not reason.isprintable():
+        raise Problem(4, "讨论归档缺少有效 reason，请提供非空的单行弃稿理由。")
+    if request.get("confirmed") is not True:
+        raise Problem(9, "讨论归档需要明确确认，请先征得作者同意再提交 confirmed。")
+    version = request.get("version")
+
+    def build() -> tuple:
+        target = slug if slug is not None else column.resolve_slug(root, cwd)
+        versions.verify(root, target, "discuss", version, action="abort")
+        _, _, meta = column.resolve_article(root, cwd, target)
+        changes = rules.transition(meta, {}, "archived")
+        folder = f"articles/{target}"
+        destination = f"articles/archived/{target}"
+        if safe_path(root, destination).exists():
+            raise Problem(6, f"{destination} 已存在，请核对归档目录，不能覆盖原稿。")
+        article = f"{folder}/ARTICLE.md"
+        old = safe_path(root, article).read_bytes()
+        state = safe_path(root, STATE).read_bytes()
+        today = date.today().isoformat()
+        updated = column.update_article(old, changes)
+        newline = b"\r\n" if updated.startswith(b"---\r\n") else b"\n"
+        if not updated.endswith((b"\r", b"\n")):
+            updated += newline
+        updated += f"- {today}: archived via /szw-discuss — {reason}".encode() + newline
+        updates = {article: updated, STATE: column.update_index(state, target, "archived", today)}
+
+        def check() -> None:
+            versions.verify(root, target, "discuss", version, action="abort")
+            _unchanged(root, {article: old, STATE: state}, 10)
+
+        result = {"slug": target, "status": "archived", "article": f"{destination}/ARTICLE.md",
+                  "next_action": column.next_action("archived", target)}
+        return updates, (), (folder, destination), check, result
+
+    return storage.transaction(root, build)

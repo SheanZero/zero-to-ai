@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""专栏命令统一入口。保持调用者的工作目录，从本次安装加载共享代码。"""
+
+from __future__ import annotations
+
+import argparse
+from importlib.util import find_spec
+import json
+from pathlib import Path
+import sys
+
+# 扁平导入只允许来自当前安装。缺包时不能让 PYTHONPATH 或旧进程缓存替补同名模块。
+if __name__ == "__main__":
+    core = Path(__file__).resolve().parent
+    sys.path.insert(0, str(core))
+    for module in ("common", "actions", "artifacts", "column", "commit", "guides", "initialize",
+                   "moves", "reading", "rules", "sidecars", "storage", "versions"):
+        expected = core / f"{module}.py"
+        try:
+            spec = find_spec(module) if expected.is_file() and not expected.is_symlink() else None
+            if spec and spec.origin and Path(spec.origin).resolve() == expected:
+                continue
+        except (OSError, ValueError, ImportError):
+            pass
+        print(f"szw_core/{module}.py 缺失或来源不符，请重新复制完整的同版核心。", file=sys.stderr)
+        sys.exit(9)
+
+from common import Problem, find_root, nearest_root
+import actions
+from column import parse_json
+import commit
+import guides
+import initialize
+import reading
+import storage
+
+
+class Parser(argparse.ArgumentParser):
+    """即使调用语法有误，也先报告旧专栏或待恢复的写入，避免回显私有参数。"""
+
+    def error(self, message: str) -> None:
+        command = sys.argv[1] if len(sys.argv) > 1 else ""
+        if command in ("check", "guides", "config", "new", "progress", "prepare", "abort", "commit"):
+            find_root(Path.cwd())
+        raise Problem(2 if command == "config" else 9,
+                      f"{self.prog} 参数无效，请运行 {self.prog} --help 核对命令和必需字段。")
+
+
+def arguments() -> argparse.Namespace:
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check", help="检查新版专栏格式并返回根目录")
+    init = commands.add_parser("init", allow_abbrev=False, help="在指定的已有独立目录建栏")
+    init.add_argument("directory")
+    init.add_argument("--name", help="专栏名，默认使用目录名")
+    init.add_argument("--profile", action="store_true", help="从标准输入读取定位等 JSON 字段")
+    refresh = commands.add_parser("guides", allow_abbrev=False, help="只读预览两份写作指引")
+    refresh.add_argument("--only", action="append", help="只改指定文件和区块，可重复")
+    refresh.add_argument("--apply", action="store_true", help="从标准输入读取预览版本和逐块确认")
+    refresh.add_argument("--force", action="store_true", help="保留全部常规版本和确认检查")
+    recover = commands.add_parser("recover", allow_abbrev=False, help="只读检查中断现场")
+    recover.add_argument("directory", nargs="?")
+    recover.add_argument("--apply", action="store_true", help="执行显式恢复")
+    help_command = commands.add_parser("help", allow_abbrev=False, help="离线查看入口和规划")
+    help_command.add_argument("--next", action="store_true", help="读取当前专栏进度，给出下一步建议")
+    help_command.add_argument("--slug", help="用 --next 查询指定文章")
+    progress = commands.add_parser("progress", allow_abbrev=False, help="查询或核对文章进度")
+    progress.add_argument("view", nargs="?", choices=("active", "completed", "article", "validate"))
+    progress.add_argument("--slug", help="查看指定活动稿的详情，默认进入 article 视图")
+    config = commands.add_parser("config", allow_abbrev=False, help="查看、校验、设置或重置专栏配置")
+    config.add_argument("operation", nargs="?", choices=("show", "get", "set", "validate", "reset"),
+                        default="show")
+    config.add_argument("path", nargs="?", help="字段名，子字段用点分隔")
+    config.add_argument("value", nargs="?", help="仅 set 需要，平台用逗号分隔")
+    new = commands.add_parser("new", allow_abbrev=False, help="新建并登记文章，可转入素材和关联已有系列")
+    new.add_argument("--slug", required=True, help="文章标识，小写字母、数字和连字符")
+    new.add_argument("--type", required=True, dest="article_type", help="文章类型，例如 tech-blog")
+    new.add_argument("--title", help="暂定标题，默认从 slug 推断")
+    new.add_argument("--platforms", help="用逗号分隔，默认取专栏配置")
+    new.add_argument("--from-inbox", help="inbox/pending/ 内的素材名，省略 .md")
+    new.add_argument("--series", help="已有系列目录名")
+    abort = commands.add_parser("abort", allow_abbrev=False, help="确认弃稿，从标准输入读取版本、理由和确认")
+    abort.add_argument("stage", choices=("discuss",))
+    abort.add_argument("--slug", help="与 prepare discuss --action abort 相同的目标稿")
+    for command, description in (("prepare", "只读准备阶段材料和操作版本"),
+                                 ("commit", "从标准输入读取 JSON，提交阶段结果或重验现有原件")):
+        phase = commands.add_parser(command, allow_abbrev=False, help=description)
+        phase.add_argument("stage", choices=reading.STAGES)
+        phase.add_argument("--slug", help="指定活动稿，多篇候选时请明确选择")
+        choices = ("commit", "revalidate", "abort") if command == "prepare" else ("commit", "revalidate")
+        phase.add_argument("--action", choices=choices, default="commit",
+                           help="选择操作，版本不能互用。重验仅确认并核对磁盘原件")
+        phase.add_argument("--section", help="只改已有章节，例如 S2")
+        phase.add_argument("--rerun", action="store_true", help="显式重做，准备与提交须一致")
+    return parser.parse_args()
+
+
+def target(value: str) -> Path:
+    """显式目录不得借助链接重定向。macOS 的系统临时目录使用对应物理路径。"""
+    if not value.strip():
+        raise Problem(1, "目标目录为空，请明确指定已有独立目录。")
+    directory = Path(value)
+    path = directory.absolute()
+    if ".." in directory.parts:
+        raise Problem(9, "目标目录含有上级路径，请直接指定实际目录。")
+    if sys.platform == "darwin" and path.parts[1:2] in (("tmp",), ("var",)):
+        path = Path("/private", *path.parts[1:])
+    if any(part.is_symlink() for part in (*reversed(path.parents), path)):
+        raise Problem(9, f"{directory} 含有链接，请使用实际目录。")
+    if not path.is_dir() or path == path.parent:
+        raise Problem(1, f"{directory} 不是可用目录，请指定已经存在的独立目录。")
+    return path
+
+
+def payload(operation: str) -> dict:
+    code = 4 if operation.startswith(("abort ", "commit ")) else 9
+    try:
+        data = sys.stdin.buffer.read()
+        if operation == "guides" and not data.strip():
+            raise Problem(10, "双指引缺少版本，请重新运行 guides 预览并确认。")
+        result = parse_json(data.decode())
+    except (ValueError, RecursionError) as exc:
+        raise Problem(code, f"{operation} 输入无效，请通过标准输入提供有效 JSON 对象。") from exc
+    if not isinstance(result, dict):
+        raise Problem(code, f"{operation} 输入类型无效，请提供 JSON 对象。")
+    return result
+
+
+def run(args: argparse.Namespace) -> dict:
+    if args.command == "init":
+        root = target(args.directory)
+        initialize.validate_target(root)
+        return initialize.create(root, args.name, payload("init") if args.profile else {})
+    if args.command == "recover":
+        root = (target(args.directory) if args.directory is not None
+                else nearest_root(Path.cwd()) or Path.cwd())
+        return storage.recover(root, apply=args.apply)
+    if args.command == "help" and not args.next:
+        if args.slug is not None:
+            raise Problem(9, "静态帮助不选稿，请用 help --next --slug 指定文章。")
+        return reading.catalog()
+    cwd = Path.cwd()
+    root = find_root(cwd)
+    if args.command == "check":
+        return {"root": str(root), "format": 2}
+    if args.command == "guides":
+        return guides.refresh(root, args.only, payload("guides") if args.apply else None)
+    if args.command == "help":
+        return reading.recommend(root, cwd, args.slug)
+    if args.command == "progress":
+        return reading.progress(root, cwd, args.view, args.slug)
+    if args.command == "config":
+        return actions.config(root, args.operation, args.path, args.value)
+    if args.command == "new":
+        return actions.new(root, args.slug, args.article_type, title=args.title,
+                           platforms=args.platforms, source=args.from_inbox, series=args.series)
+    if args.command == "abort":
+        return actions.abort(root, cwd, args.slug, payload("abort discuss"))
+    if args.command == "commit":
+        return commit.submit(root, cwd, args.stage, args.slug, payload(f"commit {args.stage}"),
+                             action=args.action, section=args.section, rerun=args.rerun)
+    if args.command == "prepare":
+        return reading.prepare(root, cwd, args.stage, args.slug, action=args.action,
+                               section=args.section, rerun=args.rerun)
+    raise Problem(9, "未知命令，请运行 --help 检查入口。")
+
+
+def main() -> int:
+    try:
+        args = arguments()
+        print(json.dumps(run(args), ensure_ascii=False, indent=2))
+        return 0
+    except Problem as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.code
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        print(f"专栏命令读取目标或模板失败（{type(exc).__name__}），请检查权限和安装。", file=sys.stderr)
+        return 9
+
+
+if __name__ == "__main__":
+    sys.exit(main())

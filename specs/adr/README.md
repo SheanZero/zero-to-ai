@@ -8,6 +8,16 @@
 
 | 编号与原文 | 适用范围 | 生效规则摘要 |
 |---|---|---|
+| <a id="scope"></a>[ADR-20261216-scope](ADR-20261216-scope.md) | R02、R03、R06、R10、R23、M4 及安装和帮助 | 保留 26 项能力，当前 10 个主入口承接两项辅助功能，取消旧别名。 |
+| <a id="core"></a>[ADR-20261216-core](ADR-20261216-core.md) | R02、R03、R04 及全部后续写作入口 | 由同级 `szw_core` 提供单一 CLI，取消旧脚本转接。 |
+| <a id="format"></a>[ADR-20261216-format](ADR-20261216-format.md) | R02 起的建栏、进度查询、配置、刷新及写作 | 以 `.zero/FORMAT` 识别新版。旧目录不迁移、不刷新、零写入。 |
+| <a id="guides"></a>[ADR-20261216-guides](ADR-20261216-guides.md) | R02、R03、R06 的专栏指引 | 刷新仅动受管区，未确认手改、废弃块和损坏标记不得覆盖。 |
+| <a id="routing"></a>[ADR-20261216-routing](ADR-20261216-routing.md) | R03、R08、R16 及使用文章的入口 | 依次使用显式 slug、当前文章目录、明确暂停记录、唯一候选。推荐不授权写入。 |
+| <a id="version"></a>[ADR-20261216-version](ADR-20261216-version.md) | R03 起的讨论、查证、大纲、写稿、审稿和讨论归档 | 准备阶段发出内容版本，提交及归档缺失或过期一律拒写。 |
+| <a id="freshness"></a>[ADR-20261216-freshness](ADR-20261216-freshness.md) | R03、R10–R13、R16–R19 | ARTICLE.md 记录阶段依赖，变更上游后保留旧稿并使过期结果失效。 |
+| <a id="recovery"></a>[ADR-20261216-recovery](ADR-20261216-recovery.md) | R02 的成对指引及 R03 起所有专栏写入 | 短锁下暂存变更，失败逆序回滚，中断留证并显式恢复。 |
+| <a id="exit"></a>[ADR-20261216-exit](ADR-20261216-exit.md) | R02、R03 及所有新版命令消费者 | 沿用同义错误码，增加 9 定位或状态、10 版本、11 写入或恢复。 |
+| <a id="inbox"></a>[ADR-20261216-inbox](ADR-20261216-inbox.md) | R03、R21、R23 的素材转文和既有系列关联 | 建文登记成功后才从 pending 移至 done，失败保留原件，重试不重复。 |
 
 ## 替代关系
 

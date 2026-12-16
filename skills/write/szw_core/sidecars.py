@@ -1,0 +1,198 @@
+"""五阶段提交的附属资料。只生成候选字节，随阶段稿和索引一次发布。"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from html import escape
+from pathlib import Path
+import re
+
+from artifacts import _sections, headings, markdown_lines, research_report
+from column import SLUG, read_config
+from common import Problem, safe_path
+from reading import CONFIRMED_STYLE, _history, _text
+
+PROFILE = ".zero/style-profile.md"
+PENDING = "Recent Edits（待确认）"
+CATEGORIES = ("vocab", "sentence", "rhythm", "punctuation", "anti-pattern")
+INDEX_HEADER = "| # | When | Mode | Target | Sections | Diff summary |"
+INDEX_RULE = "|---|---|---|---|---|---|"
+
+
+def _line(value: object) -> bool:
+    return (isinstance(value, str) and bool(value.strip())
+            and not re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]", value))
+
+
+def _inline(value: str) -> str:
+    """把引文、候选及摘要当作单行文字，不能闭合注释、插列或嵌入链接。"""
+    return escape(value.strip(), quote=False).translate(str.maketrans({
+        "|": "&#124;", "[": "&#91;", "]": "&#93;", "\\": "&#92;",
+    }))
+
+
+def validate(stage: str, request: dict) -> None:
+    """不读取专栏，供提交端在版本校验前识别字段错误。"""
+    if stage == "write":
+        section = request.get("section")
+        changed = request.get("sections_changed", [])
+        if (request.get("mode") not in ("draft", "polish", "both")
+                or not _line(request.get("diff_summary"))
+                or not isinstance(changed, list)
+                or any(not isinstance(s, str) or not re.fullmatch(r"S[1-9][0-9]*", s)
+                       for s in changed + ([] if section is None else [section]))
+                or len(changed) != len(set(changed))):
+            raise Problem(4, "write 请核对 mode、单行 diff_summary 和不重复的 sections_changed 节号。")
+    if stage == "review":
+        candidates = request.get("style_candidates", [])
+        error = Problem(4, "review 请为 style_candidates 提供类别、单行 detail 和可选的正整数 frequency。")
+        if not isinstance(candidates, list):
+            raise error
+        for item in candidates:
+            if (not isinstance(item, dict) or item.keys() - {"category", "detail", "frequency"}
+                    or item.get("category") not in CATEGORIES or not _line(item.get("detail"))
+                    or type(item.get("frequency", 1)) is not int or item.get("frequency", 1) < 1):
+                raise error
+    if stage == "research":
+        bank = request.get("evidence_bank_writes", [])
+        error = Problem(4, "research 请核对 evidence_bank_writes 的 topic 和非空 sources 列表。")
+        if not isinstance(bank, list):
+            raise error
+        for entry in bank:
+            if (not isinstance(entry, dict) or not isinstance(entry.get("topic"), str)
+                    or not SLUG.fullmatch(entry["topic"])
+                    or not isinstance(entry.get("sources"), list) or not entry["sources"]):
+                raise error
+            for source in entry["sources"]:
+                if (not isinstance(source, dict)
+                        or not all(_line(source.get(k)) for k in ("title", "url", "quote", "from_claim"))
+                        or not re.fullmatch(r"C[1-9][0-9]*", source["from_claim"])
+                        or source.get("confidence") not in ("high", "medium", "low")):
+                    raise Problem(4, "research 请核对证据 title、url、quote、from_claim 和 confidence。")
+                if "date" in source:
+                    try:
+                        if date.fromisoformat(source["date"]).isoformat() != source["date"]:
+                            raise ValueError
+                    except (TypeError, ValueError) as exc:
+                        raise Problem(4, "research 证据日期有误，请使用 YYYY-MM-DD 或省略。") from exc
+
+
+def _evidence(root: Path, slug: str, content: str, bank: list[dict]) -> dict[str, bytes]:
+    """同主题可分批提交。同一来源的不同引文、主张和文章分别保留。"""
+    claims, _, _ = research_report(content)
+    grouped = {}
+    for entry in bank:
+        grouped.setdefault(entry["topic"], []).extend(entry["sources"])
+    updates = {}
+    today = date.today().isoformat()
+    for topic, sources in grouped.items():
+        path = f".zero/evidence/{topic}.md"
+        old = _text(root, path) or f"# Evidence: {topic}\n\n## Sources\n"
+        existing = "\n" + old.replace("\r\n", "\n")
+        additions = {}
+        for source in sources:
+            claim = source["from_claim"]
+            if claim not in claims:
+                raise Problem(9, f"{slug} 的 {path} 引用了未知主张 {claim}，请核对 02。")
+            block = (
+                f"### {_inline(source['title'])} ({source.get('date', 'unknown')})\n"
+                f"- **URL**: {_inline(source['url'])}\n"
+                f"- **Quote**: > {_inline(source['quote'])}\n"
+                f"- **Confidence**: {source['confidence']}\n"
+                f"- **Used in**: `{slug}` (claim {claim}, added "
+            )
+            if "\n" + block not in existing:
+                additions[block] = f"{block}{today})"
+        if additions:
+            gap = "\n" if old.endswith("\n") else "\n\n"
+            updates[path] = (old + gap + "\n\n".join(additions.values()) + "\n").encode()
+    return updates
+
+
+def _style(root: Path, slug: str, candidates: list[dict]) -> dict[str, bytes]:
+    """只向待确认区追加，保留作者原文及其后可能存在的确认区。"""
+    if not read_config(root).get("style_capture", {}).get("enabled", True):
+        return {}
+    text = _text(root, PROFILE) or f"# Author Style Profile\n\n## {CONFIRMED_STYLE}\n"
+    blocks = headings(text)
+    pending = [h for h in blocks if h.title == PENDING]
+    if len(pending) > 1 or sum(h.title == CONFIRMED_STYLE for h in blocks) > 1:
+        raise Problem(9, f"{PROFILE} 存在重复的风格区，请合并同名标题后重试。")
+    if pending:
+        end = pending[0].end
+        before, after = text[:end], text[end:]
+        rows = text[pending[0].body:end]
+    else:
+        gap = "\n" if text.endswith("\n") else "\n\n"
+        before = (text + gap + "## " + PENDING + "\n\n"
+                  "| 日期 | Article | Category | Detail | Frequency |\n|---|---|---|---|---|\n")
+        after = rows = ""
+    # 同篇、同类、同一条观察只收一次。重审日期或频次不同也不重复记账。
+    seen = {tuple(cell.strip() for cell in line.split("|")[2:5])
+            for _, _, line in markdown_lines(rows) if line.startswith("|") and line.count("|") == 6}
+    additions = []
+    today = date.today().isoformat()
+    for item in candidates:
+        key = (slug, item["category"], _inline(item["detail"]))
+        if key not in seen:
+            additions.append(f"| {today} | {' | '.join(key)} | {item.get('frequency', 1)} |\n")
+            seen.add(key)
+    if not additions:
+        return {}
+    if not before.endswith("\n"):
+        before += "\n"
+    return {PROFILE: (before + "".join(additions) + after).encode()}
+
+
+def _snapshot(root: Path, slug: str, content: str, request: dict) -> dict[str, bytes]:
+    """快照与审稿共用章节边界，取最终正文的范围和换行。序号与时间无关。"""
+    mode = request["mode"]
+    target = request.get("section") or "full"
+    summary = _inline(request["diff_summary"])
+    changed = request.get("sections_changed", [])
+    sections = _sections(content, 2)
+    if target != "full":
+        if target not in sections or (changed and changed != [target]):
+            raise Problem(9, f"{slug} 请核对快照范围与 {target} 的修改声明。")
+        h = sections[target]
+        content = content[h.start:h.end]
+        changed = [target]
+    if set(changed) - sections.keys():
+        raise Problem(9, f"{slug} 请核对 sections_changed 与 04 的章节编号。")
+    label = ", ".join(changed) or "—"
+    folder = f".zero/writing-history/{slug}"
+    history = _history(root, slug)
+    number = int((history["latest"] or "0").split("-", 1)[0]) + 1
+    when = datetime.now()
+    stamp = when.strftime("%Y-%m-%dT%H-%M")
+    path = f"{folder}/{number:02d}-{mode}-{target}-{stamp}.md"
+    if safe_path(root, path).exists():
+        raise Problem(10, f"{path} 已出现，请重新准备。")
+    header = (f"<!--\nmode: {mode}\ntarget: {target}\ntimestamp: {stamp}\n"
+              f"sections_changed: {label}\ndiff_summary: {summary}\n-->\n\n")
+    index = history["index"] or f"# Writing History — {slug}\n\n{INDEX_HEADER}\n{INDEX_RULE}\n"
+    lines = list(markdown_lines(index))
+    rules = [end for i, (_, end, line) in enumerate(lines)
+             if i and line == INDEX_RULE and lines[i - 1][2] == INDEX_HEADER]
+    if len(rules) != 1 or any(re.match(rf"^\| 0*{number} \|", line) for _, _, line in lines):
+        raise Problem(9, f"{folder}/INDEX.md 表头或快照序号有冲突，请核对历史。")
+    before, after = index[:rules[0]], index[rules[0]:]
+    if not before.endswith("\n"):
+        before += "\n"
+    row = f"| {number:02d} | {when:%Y-%m-%d %H:%M} | {mode} | {target} | {label} | {summary} |\n"
+    return {path: (header + content).encode(), f"{folder}/INDEX.md": (before + row + after).encode()}
+
+
+def outputs(root: Path, slug: str, stage: str, content: str,
+            request: dict) -> tuple[dict[str, bytes], list[str]]:
+    """仅用于通过版本与阶段检查的实质提交。重验、重放均不追加附属资料。"""
+    if not isinstance(slug, str) or not SLUG.fullmatch(slug):
+        raise Problem(9, "请核对文章标识。")
+    if stage == "write":
+        return _snapshot(root, slug, content, request), [".zero/writing-history", f".zero/writing-history/{slug}"]
+    if stage == "research" and request.get("evidence_bank_writes"):
+        updates = _evidence(root, slug, content, request["evidence_bank_writes"])
+        return updates, [".zero/evidence"]
+    if stage == "review" and request.get("style_candidates"):
+        return _style(root, slug, request["style_candidates"]), []
+    return {}, []

@@ -1,0 +1,140 @@
+"""共用的专栏格式、路径与配置边界。查找根目录时不解析业务资料。"""
+
+from __future__ import annotations
+
+import os
+import stat
+from pathlib import Path, PureWindowsPath
+
+LEGACY_KEYS = frozenset({"wiki", "vault", "assets", "inbox"})
+JOURNAL_NAME = ".szw-journal"
+
+
+class Problem(Exception):
+    """带有命令退出码和处理提示的可预期错误。"""
+
+    def __init__(self, code: int, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def clean_config(data: dict) -> dict:
+    """过滤退役的顶层设置。保留原始对象供无关字段更新时写回。"""
+    if not isinstance(data, dict):
+        raise ValueError("请检查专栏配置，须为 JSON 对象。")
+    return {key: value for key, value in data.items() if key.partition(".")[0] not in LEGACY_KEYS}
+
+
+def _mode(path: Path, *, staged: Path | None = None) -> int | None:
+    """只允许独立文件。排他发布中断时，目标可能与已验证的暂存文件共用 inode。"""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise Problem(9, f"无法检查 {path}，请检查路径类型和访问权限。") from exc
+    if stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
+        peer = staged.lstat() if staged is not None and staged != path else None
+        if (peer is None or not stat.S_ISREG(peer.st_mode) or info.st_nlink != 2
+                or peer.st_nlink != 2 or not os.path.samestat(info, peer)):
+            raise Problem(9, f"{path} 存在硬链接，请使用专栏内的独立文件。")
+    return info.st_mode
+
+
+def safe_path(root: Path, relative: str, *, staged: Path | None = None) -> Path:
+    """只接受规范的相对路径，包括尚未创建的目标，逐段拒绝链接和特殊文件。"""
+    if (not isinstance(relative, str) or "\x00" in relative or "\\" in relative
+            or PureWindowsPath(relative).drive
+            or any(part in ("", ".", "..") for part in relative.split("/"))):
+        raise Problem(9, "专栏目标路径无效，请使用不含空段、点段或盘符的相对路径。")
+    if not stat.S_ISDIR(_mode(root) or 0):
+        raise Problem(9, f"根目录 {root} 无效，请选择已有的普通目录。")
+    path = root
+    target = root / relative
+    for part in relative.split("/"):
+        path /= part
+        mode = _mode(path, staged=staged if path == target else None)
+        if mode is None:
+            continue
+        if stat.S_ISDIR(mode):
+            if _mode(path / ".zero") is not None:
+                raise Problem(9, f"{path} 存在嵌套专栏，请在目标专栏单独操作。")
+        elif not stat.S_ISREG(mode):
+            raise Problem(9, f"{path} 是链接或特殊文件，请改用专栏内的普通文件或目录。")
+    return path
+
+
+def has_journal(root: Path) -> bool:
+    """即使现场是损坏的链接，也不能当作可用的空目录。"""
+    try:
+        (root / JOURNAL_NAME).lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError as exc:
+        raise Problem(11, f"无法检查 {root} 的写入现场，请核对访问权限。") from exc
+    return True
+
+
+def nearest_root(start: Path) -> Path | None:
+    """查找最近的标志目录或写入现场，绝不跳过损坏的内层目录。"""
+    start = start.absolute()
+    for root in (start, *start.parents):
+        if has_journal(root) or _mode(root / ".zero") is not None:
+            return root
+    return None
+
+
+def require_format(root: Path) -> None:
+    """原地检查格式和配置文件类型。已有事务的恢复也须验证其专栏。"""
+    if not stat.S_ISDIR(_mode(root) or 0):
+        raise Problem(9, f"{root} 不是普通目录，请从专栏目录运行。")
+    directory = root / ".zero"
+    mode = _mode(directory)
+    if mode is None:
+        raise Problem(1, f"{root} 未建栏，请用 /szw-init 在独立目录建栏。")
+    if not stat.S_ISDIR(mode):
+        raise Problem(9, f"{directory} 不是普通目录，请另建专栏。")
+    marker = directory / "FORMAT"
+    mode = _mode(marker)
+    if mode is None:
+        raise Problem(1, f"{root} 缺少 .zero/FORMAT，旧版专栏已停止支持。请另建专栏。")
+    if not stat.S_ISREG(mode):
+        raise Problem(9, f"{marker} 不是普通文件，请另建专栏。")
+    try:
+        with marker.open("rb") as stream:
+            if stream.read(3) != b"2\n":
+                raise Problem(9, f"{marker} 格式损坏或版本不支持，请另建专栏。")
+    except OSError as exc:
+        raise Problem(9, f"无法读取 {marker}，请检查访问权限。") from exc
+    config = directory / "szw-config.json"
+    if not stat.S_ISREG(_mode(config) or 0):
+        raise Problem(9, f"{config} 缺失或不是普通文件，请核对新版配置或另建专栏。")
+
+
+def find_root(start: Path) -> Path:
+    """从调用位置逐层寻找，遇最近的 .zero 或中断现场即停止。"""
+    root = nearest_root(start)
+    if root is None:
+        raise Problem(1, f"{start} 未建栏，请进入新版专栏或用 /szw-init 在独立目录建栏。")
+    if has_journal(root):
+        raise Problem(11, f"{root} 有未完成的写入，请先用 recover 检查并恢复。")
+    require_format(root)
+    return root
+
+
+def identifier(name: str) -> str:
+    """文章、素材和系列标识只占单个路径段。"""
+    if not name or name in (".", "..") or "/" in name or "\\" in name or PureWindowsPath(name).drive:
+        raise Problem(9, "标识无效，请使用不含目录或盘符的单个名称。")
+    return name
+
+
+def checked_directory(root: Path, relative: str) -> Path:
+    """列出资料或历史记录前，先排除指向目录外的链接。"""
+    path = safe_path(root, relative)
+    if path.exists():
+        if not path.is_dir():
+            raise Problem(9, f"{path} 不是目录，请检查资料位置。")
+        for entry in path.iterdir():
+            safe_path(root, f"{relative}/{entry.name}")
+    return path

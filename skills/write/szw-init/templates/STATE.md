@@ -1,39 +1,27 @@
 # Column STATE
 
-> 活记忆 —— 跨 session 第一件事读它。
-> Updated: <YYYY-MM-DD>
+> 专栏文章索引。使用 `/szw-progress` 查看进度。
 
 ## Active Articles
 
-> 进行中的文章列表（非终态），按 `last_touched` 倒序。
-> `/szw-progress` 显示这张表 + 全局推荐；`/szw-resume <slug>` 切换上下文。
+> 进行中的文章列表。表为空时可用 `/szw-new-article` 创建第一篇文章。
 
 | Slug | Status | Last touched | Next action |
 |---|---|---|---|
-| <slug> | <status> | <YYYY-MM-DD> | <suggested command> |
-
-> 空表示无进行中文章，用 `/szw-new-article` 起新文章。
 
 ## Recently Completed
 
-> 最近 N 篇已完成的文章（终态：completed / archived），按 `completed_at` 倒序，保留最近 10 条。
+> 最近完成的文章，新增记录排在表首，保留最近 10 条。正常完结填 `published`，弃稿填 `archived`。
 
 | Slug | Completed at | Disposition | Platforms |
 |---|---|---|---|
-| <slug> | <YYYY-MM-DD> | published / archived | blog, wechat |
 
 ## Column Status
 
-- Initialized: <YYYY-MM-DD>
-- Mode used at init: <A | B | B-reinit>
-- Wiki enabled: <true | false>
-- Wiki bootstrap: <none | seed-from-vault | empty-skeleton | skip>
-- Articles in progress: <count>
-- Articles published: <count>
-- Articles archived: <count>
-- Wiki pages: <count>
-- Resources: <count>
-- Inbox sources pending review: <count>
+- Initialized: <date>
+- Articles in progress: 0
+- Articles published: 0
+- Articles archived: 0
 
 ## Pending Decisions
 
@@ -41,13 +29,13 @@
 
 ## Recent Decisions
 
-- (<date>) ADR 0001: no-benchmark-dumping
-- (<date>) ADR 0002: tool-review-needs-action
-- (<date>) ADR 0003: no-anxiety-farming
+<decisions>
+
+> 编辑决定见 `editorial-adr/`。
 
 ## Backlog
 
-> 用 /szw-capture 加灵感
+> 待写选题见 `ROADMAP.md`，未处理的素材放在 `inbox/pending/`。
 
 ---
 
@@ -57,12 +45,12 @@
 |---|---|---|
 | `created` | `/szw-new-article` | ✅ |
 | `brief_done` | `/szw-discuss` | ✅ |
-| `research_done` | `/szw-research`（v2.0） | ✅ |
-| `outline_done` | `/szw-outline`（v2.0） | ✅ |
+| `research_done` | `/szw-research` | ✅ |
+| `outline_done` | `/szw-outline` | ✅ |
 | `draft_done` | `/szw-write` | ✅ |
 | `review_failed` | `/szw-review` | ✅（最优先级） |
 | `review_passed` | `/szw-review` | ✅ |
-| `published` | `/szw-publish` | ✅ |
-| `paused` | `/szw-pause`（v3.0） | ✅ |
-| `completed` | `/szw-complete --published` | ❌（终态） |
-| `archived` | `/szw-complete --archived` | ❌（终态） |
+| `published` | 发布（计划中） | ✅ |
+| `paused` | 暂停（计划中） | ✅ |
+| `completed` | 完结（计划中） | ❌（终态） |
+| `archived` | `/szw-discuss` 确认弃稿 | ❌（终态） |

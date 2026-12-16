@@ -1,133 +1,56 @@
-# 01-brief.md Schema
+# 01-brief.md 与讨论请求
 
-> `/szw-discuss commit` 通过 stdin 接收的 JSON 字段契约，以及最终渲染到 `articles/<slug>/01-brief.md` 的结构。
-> 修改本文档须同步更新 `scripts/finalize-discuss.py` 的 `REQUIRED_BRIEF_FIELDS` 和 `render_brief_md()`。
+`commit discuss` 的标准输入是一个 UTF-8 JSON 对象。示例中的 `version` 占位须换成本次 `prepare discuss` 的原值。`content` 由对话整理为完整 Markdown，核心不会根据零散字段代写正文。
 
----
-
-## stdin JSON 字段（commit 子命令）
-
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `thesis` | str | ✅ | 一句话核心命题；同步回填 `ARTICLE.md` 的 Thesis 段 |
-| `reader_payoff` | str | ✅ | 读者读完得到什么具体收益（不是"了解"，是"能做"） |
-| `supporting_claims` | list[str] | ✅ | 3-5 条支撑论点；空列表会渲染为 `_（无）_` |
-| `counterargument` | str | ✅ | 强读者会怎么反驳；至少写 1 条 |
-| `evidence_needed` | list[str] | ✅ | research 阶段要找的证据清单 |
-| `out_of_scope` | list[str] | ✅ | 明确不写的子话题（防止 scope creep） |
-| `target_platforms` | list[str] | ⛔ | 可选；如给则覆盖 ARTICLE.md frontmatter；合法 item: blog/wechat/x/xhs |
-| `grill_qa` | list[QA] | ✅ | 拷问 Q&A 记录；非空数组；包含标准 9 问 + 可选 Deep Refinement 追问 |
-| `alignment_check` | dict | ✅ | 与 ADR / EDITORIAL_CONTEXT 比对结果 |
-
-### `QA` 项 schema
+## 普通提交
 
 ```json
 {
-  "q": "What popular misunderstanding does this challenge?",
-  "user_answer": "...",
-  "ai_recommendation": "...",
-  "final": "...",
-  "phase": "standard",
-  "wiki_refs": ["concepts/agentic-coding-loop"]
+  "version": "<version>",
+  "confirmed": true,
+  "content": "## Thesis\n评估构建速度时要记录缓存状态。\n\n## Supporting Claims\n- 第二次构建快了四秒。\n- 两次运行的缓存状态不同。\n",
+  "alignment_check": {"conflicts": []},
+  "target_platforms": ["blog"]
 }
 ```
 
-| 子字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `q` | str | ✅ | 提问；缺则跳过该项 |
-| `user_answer` | str | ⛔ | 用户回答；缺则渲染时跳过该行 |
-| `ai_recommendation` | str | ⛔ | AI 推荐答案 + 一句话理由（deep 阶段强建议带理由） |
-| `final` | str | ⛔ | 最终采纳答案（user_answer / ai_recommendation 二选一或综合） |
-| `phase` | str | ⛔ | `"standard"`（标准 9 问）或 `"deep"`（Deep Refinement）；缺省视为 `"standard"` |
-| `wiki_refs` | list[str] | ⛔ | 该题引用过的 wiki page slug（如 `["concepts/foo"]`）；只在 `wiki.enabled=true` 时填 |
+- 必须有 `version`、非空 `content` 及作者已明确确认意图的 `confirmed: true`。字符串不能替代布尔值。
+- 按实际比对结果填写 `alignment_check.conflicts` 字符串数组。缺省为空，非空拒写。适用决定、原则及处理结论另写入正文。
+- 只在作者确认更改平台时传 `target_platforms`。使用 `blog`、`wechat`、`x`、`xhs` 的非空无重复列表。
+- 核心只从唯一的 `## Supporting Claims` 下取顶格非空项目，按出现顺序生成 `artifacts.claims` 中的 C1、C2 等。用 `- ` 开头，续行缩进。不要手填编号。移动项目后重核所有下游引用。
+- 普通提交和手改重验都要求恰好一个 `## Thesis`，标题下须有非空正文。缺少、重复或正文仅有空白时退出 9。围栏代码、缩进代码和引用中的标题不计数。
+- 普通提交按主旨回填标准 `ARTICLE.md` 中素材区之前的同名段落。素材原话不改。01 是后续写作依据。
 
-**渲染**：附录 A 按 `phase` 分两段——`### Standard` 列 Q1..Qn，`### Deep Refinement` 列 D1..Dn（仅 deep 项非空时出现）。
+## 编辑时补足的内容
 
-### `alignment_check` 字段
+示例只展示结构。实际保存前，请把下列内容一并编入 `content`。
+
+| 标题 | 内容 |
+|---|---|
+| `## Thesis` | 一句话核心判断，明确适用条件 |
+| `## Reader Payoff` | 读者画像、误解、判断变化和具体行动 |
+| `## Supporting Claims` | 每项一条可核对的主张 |
+| `## Counterargument` | 最有力的反驳及可能回应 |
+| `## Evidence Needed` | 所需记录、来源、时间和可验证的问题 |
+| `## Out of Scope` | 明确排除的主题、场景和推断 |
+| `## Target Platforms` | 与本次平台选择一致 |
+| `## 附录 A 选题问答` | `### Standard` 用 Q1 等列已核对的九问，`### Deep Refinement` 用 D1 等列实际追问。每题分列问题、作者原话、建议与最终采纳内容 |
+| `## 附录 B 编辑核对` | 本次实际引用的编辑决定、原则、已解决的冲突和未决事项 |
+
+正文中的路径和链接作原文保留。用引用块包住可能与结构标记冲突的素材。不得把推荐答案冒充作者回答。
+
+## 手改重验与弃稿
+
+两种操作各自重新准备，不能复用普通提交的版本，也不加 `--rerun`。下面两例分别是独立请求。
+
+`prepare discuss --action revalidate` 核对磁盘 01，作者确认保留后交 `commit discuss --action revalidate`。只更新元数据及索引，不重写原文或回填 Thesis。
 
 ```json
-{
-  "adrs_consulted": ["0001", "0002"],
-  "principles_consulted": ["P1", "P3"],
-  "conflicts": [],
-  "notes": "..."
-}
+{"version":"<version>","confirmed":true,"alignment_check":{"conflicts":[]}}
 ```
 
-| 子字段 | 类型 | 说明 |
-|---|---|---|
-| `adrs_consulted` | list[str] | ID 字串（如 "0001"）；用于附录 B |
-| `principles_consulted` | list[str] | 原则编号（参考 EDITORIAL_CONTEXT §3） |
-| `conflicts` | list[str] | **关键 gate**：非空 → commit 拒绝（exit 5），让 AI 改用 abort 或修 brief |
-| `notes` | str | 比对说明文字 |
+`prepare discuss --action abort` 后取得针对这次归档的明确授权，交 `abort discuss`。`reason` 是非空可打印单行，写入归档文章日志。归档位置已占用时拒绝覆盖。
 
----
-
-## 渲染输出（01-brief.md）
-
+```json
+{"version":"<version>","confirmed":true,"reason":"与另一篇选题重复"}
 ```
-# 01-brief — <slug>
-
-> 由 /szw-discuss 在 <date> 产出。
-> Article type: <type>
-
-## Thesis
-## Reader Payoff
-## Supporting Claims              ← bullet list
-## Counterargument
-## Evidence Needed                ← bullet list
-## Out of Scope                   ← bullet list
-## Target Platforms
-
----
-
-## 附录 A：Topic Grill Q&A
-
-### Standard
-#### Q1. <question>
-- **User**: ...
-- **AI 建议**: ...
-- **采纳**: ...
-... (Q2 到 Q9)
-
-### Deep Refinement              ← 仅 phase=deep 项非空时出现
-#### D1. <question>
-- **User**: ...
-- **AI 建议**: ...
-- **采纳**: ...
-- **关联 wiki**: concepts/foo, people/bar
-... (D2..Dn)
-
----
-
-## 附录 B：宪法对齐检查
-- **ADR 比对**: 0001, 0002
-- **Principles 比对**: P1, P3
-
-**冲突结论**: 无冲突 / 列冲突 bullet
-**说明**: ...
-```
-
----
-
-## 同步更新清单
-
-- [ ] `scripts/finalize-discuss.py` —— `REQUIRED_BRIEF_FIELDS` + `render_brief_md()`
-- [ ] `references/brief-schema.md` —— 本文档
-- [ ] `references/deep-refinement.md` —— Deep Refinement 行为契约
-- [ ] `study/fan.md` §3.3 —— Phase 2 字段列表
-- [ ] 下游 `/szw-research` `/szw-outline` `/szw-write`：读 `01-brief.md` 时按本 schema 解析；只关心 `final` 字段时不必区分 `phase`
-
----
-
-## prepare-discuss 输出新字段（v2）
-
-`prepare-discuss.py` 输出的 JSON context 在 v1 基础上新增：
-
-| 字段 | 类型 | 何时出现 | 说明 |
-|---|---|---|---|
-| `wiki_suggestions` | dict \| null | `wiki.enabled=true` 时 | 来自相邻 skill `szw-wiki-suggest` 的 `--json` 输出（见其 SKILL.md）；失败时为 `null` 并在 `warnings` 追加一条 |
-| `wiki_suggestions.suggestions_by_type` | dict | 同上 | 按 type 分组的 top 命中页（每页含 score / status / tags / summary） |
-| `wiki_suggestions.related_resources` | list | 同上 | 顶级页关联的 resources |
-
-AI 在 Phase 1 / Phase 1.5 中按需引用；Phase 1.5 引用过的 page slug 应回写到对应 QA 的 `wiki_refs[]`。

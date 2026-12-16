@@ -1,143 +1,60 @@
-# 02-research.md Schema
+# 02-research.md 与查证请求
 
-> `/szw-research commit` 通过 stdin 接收的 JSON 字段契约 + 渲染到 `articles/<slug>/02-research.md` 的结构。
-> 修改本文档须同步更新 `scripts/finalize-research.py` 的 `REQUIRED_*_FIELDS` / `VALID_*` 集合 + `render_research_md()`。
+## 报告写法
 
----
+使用本次 `artifacts.claims` 中的编号。02 可以引用子集。对尚未查证的主张说明缺口，不能把它用于大纲。下例把同一对日志支撑的两个事实合在一起诊断。
 
-## stdin JSON top fields
+```md
+## §1 Evidence Cards
+### C1 + C2 — 两次构建
+作者提供的同一项目构建日志中，第一条记为 9 秒、未命中，第二条为 5 秒、命中。
+两次记录均未注明并行任务情况。
 
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `evidence_cards` | list[Card] | ✅ | Phase 1 产物（每个 claim 一张证据卡）；可空数组（diagnosis-only 报告） |
-| `claim_diagnosis` | list[Diag] | ✅ | Phase 2 产物（每个 claim 一份诊断）；非空 |
-| `overall_credibility` | enum | ✅ | `high` / `medium` / `low` |
-| `high_risk_claims` | list[str] | ✅ | claim_id 列表；**必须等于** diagnosis 中 risk='H' 的 claim_id 集合 |
-| `loop_rounds` | int | ✅ | Phase1↔Phase2 内部循环次数（0/1/2；非负整数） |
-| `verdict` | enum | ✅ | `passed` / `passed_with_high_risk` / `needs_rework` |
-| `user_decision` | enum/null | ⛔ | 仅 verdict='passed_with_high_risk' 时必填：`accept` / `downgrade` |
-| `recommended_actions` | list[str] | ⛔ | 给下游 write 的提示项 |
-| `notes` | str | ⛔ | 整体说明 |
-| `evidence_bank_writes` | list[BankWrite] | ⛔ | 同步到 `.zero/evidence/<topic>.md` 的源；可省略 |
+## §2 Claim Diagnosis
+### C1 + C2 — 耗时与缓存状态
+- **Type**: fact
+- **Evidence Required**: 两次构建的耗时和缓存状态
+- **Evidence Available**: 日志显示相差四秒，缓存从未命中变为命中。
+- **Counter Evidence**: 差值还可能受并行任务影响。
+- **Confidence**: high
+- **Risk**: L
+- **Safer Rewrite**: 第二次命中缓存，用时比第一次少四秒。原因仍需复测。
 
-### `Card` 项（evidence_cards 元素）
+## §3 Recommended Action
+- **High-Risk Claims**: _（无）_
+- **Verdict**: passed
+```
 
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `claim_id` | str | ✅ | C1..Cn（来自 prepare-research.py） |
-| `claim_text` | str | ✅ | 原文（来自 brief） |
-| `status` | enum | ✅ | `covered` / `source_needed` / `weak` |
-| `sources` | list[Source] | ✅ | 可空（如 status=source_needed） |
+- 标题用三级 `### C1 — 说明`，多个编号用 ` + ` 连接。说明前用长破折号 `—`。每个编号在证据区、诊断区各最多出现一次。也可在同一个三级标题下直接给证据和诊断。
+- 每个录入编号都要有唯一一组 `Evidence Available` 和 `Risk`，按示例各占一行。合并诊断对所有列出的编号生效。证据或风险不同就拆开。缺证、空值或 `SOURCE_NEEDED` 不通过。
+- 写清来源、日期、原话、定位、可信度和反证。事实需要高可信度的直接证据。解释要承认相反解释。观点要标出判断者。预测和建议要写反例及失效条件。
+- L 表示证据支撑当前说法。M 表示需要限制措辞，如事实依据偏弱、建议缺反例。H 表示重大风险，如仅凭两次记录就作因果推断。给每项 H 一条可替换的表述。不要为通过校验而调低风险。
 
-### `Source` 项
+## 标准输入
 
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `type` | str | ✅ | 自由字串：`official-doc` / `paper` / `blog` / `community` / `interview` / 等 |
-| `title` | str | ✅ | 来源标题 |
-| `date` | str | ⛔ | YYYY-MM-DD；缺失渲染为 `_unknown_` |
-| `url` | str | ✅ | 链接 |
-| `quote` | str | ✅ | 关键引文 |
-| `confidence` | enum | ✅ | `high` / `medium` / `low` |
-
-### `Diag` 项（claim_diagnosis 元素）
-
-| 字段 | 类型 | 必需 | 说明 |
-|---|---|---|---|
-| `claim_id` | str | ✅ | 与 evidence_cards 同 ID 体系 |
-| `claim_text` | str | ✅ | 原文 |
-| `type` | enum | ✅ | `fact` / `interpretation` / `opinion` / `prediction` / `advice` |
-| `evidence_required` | str | ✅ | 若要让此 claim 站住，需要什么证据 |
-| `evidence_available` | str | ✅ | 实际有什么证据 |
-| `counter_evidence` | str | ⛔ | 反向证据；可空字串 |
-| `confidence` | enum | ✅ | `high` / `medium` / `low` |
-| `risk` | enum | ✅ | `L` / `M` / `H` |
-| `safer_rewrite` | str | ✅ | 降低风险的措辞建议 |
-
-### `BankWrite` 项（evidence_bank_writes 元素）
+`commit research` 接收一个 JSON 对象。下例展示紧凑报告。正式使用时补足来源与诊断，`version` 换成当前准备的原值。可另附[证据库追加项](evidence-bank.md)。
 
 ```json
 {
-  "topic": "claude-code-skills",   // slug 格式：[a-z0-9][a-z0-9-]*
-  "sources": [
-    {"title": "...", "url": "...", "quote": "...",
-     "confidence": "high", "from_claim": "C1", "date": "2026-04-20"}
-  ]
+  "version": "<version>",
+  "content": "## §1 Evidence Cards\n### C1 + C2 — 两次构建\n- **Evidence Available**: 日志记录首次九秒且未命中缓存，第二次五秒且命中。\n- **Risk**: L\n",
+  "verdict": "passed",
+  "high_risk_claims": []
 }
 ```
 
-`from_claim` 字段是 BankWrite source 独有（cards/sources 没有），用于在 evidence bank 文件里标"哪个 claim 引用了它"。
+| 情况 | 提交条件 |
+|---|---|
+| 没有 H | `verdict=passed` 且 `high_risk_claims=[]` |
+| 有 H，作者明确接受所有剩余风险 | `verdict=passed_with_high_risk`，`user_decision=accept`，`high_risk_claims` 列出每个 H 编号 |
+| 未通过、作者未接受或决定降低主张力度 | 停留在对话，补证或回讨论。`needs_rework` 不能提交成功 |
 
----
+`high_risk_claims` 必填，使用无重复的字符串数组。若列出 `High-Risk Claims`，无风险写 `_（无）_`，有风险写 `C1 + C2` 等编号。它、H 诊断和请求中的编号集合必须一致。正文若列 `Verdict`，必须与请求相同。
 
-## verdict gate
+`--action revalidate` 保留磁盘原文，只复核并同步状态。仍须逐条诊断、核实高风险决定，并取得本次明确确认。无 H 时的输入如下。
 
-| verdict | high_risk_claims | user_decision | 行为 |
-|---|---|---|---|
-| `passed` | 空 | (任意) | ✅ commit |
-| `passed` | 非空 | (任意) | ❌ exit 5（自相矛盾） |
-| `passed_with_high_risk` | 空 | (任意) | ❌ exit 5（应改用 passed） |
-| `passed_with_high_risk` | 非空 | `accept` | ✅ commit + WARN 输出 HIGH-risk claim ID |
-| `passed_with_high_risk` | 非空 | `downgrade` | ❌ exit 5 提示回 /szw-discuss 改 brief |
-| `passed_with_high_risk` | 非空 | `null` 或缺失 | ❌ exit 5 让用户先决定 |
-| `needs_rework` | (任意) | (任意) | ❌ exit 5（loop 已用尽，必须 escalate） |
-
----
-
-## 渲染输出（02-research.md）
-
-```
-# 02-research — <slug>
-
-> 由 /szw-research 在 <date> 产出。
-> Brief reference: 01-brief.md
-> 内部循环：<n> 轮 · 结论：<verdict>
-
-## §1 Evidence Cards
-### C1 — <claim text>
-**Status**: ✅ covered | 🔍 source_needed | ⚠️ weak
-
-#### Source 1: <title>
-- Type / Date / URL / Quote / Confidence
-... (Source 2, ...)
-... (C2, C3, ...)
-
----
-
-## §2 Claim Diagnosis
-### C1 — <claim text>
-- Type / Evidence Required / Evidence Available / Counter-Evidence
-- Confidence / Risk / Safer Rewrite (blockquote)
-... (C2, C3, ...)
-
----
-
-## §3 Recommended Action
-- Overall Credibility: 🟢/🟡/🔴
-- High-Risk Claims: ...
-- Loop Rounds / Verdict / User Decision
-
-### Action Items
-### Notes
-### Evidence Bank Sync
-- `<topic>` — N source(s) appended
+```json
+{"version":"<version>","confirmed":true,"verdict":"passed","high_risk_claims":[]}
 ```
 
----
-
-## claim ID 一致性
-
-- `evidence_cards[].claim_id` 和 `claim_diagnosis[].claim_id` 必须用 prepare-research.py 给出的 `C1..Cn`
-- 不强制覆盖（AI 可以选择不评估某些显然 claim），但建议每个 brief.supporting_claims 都有 diagnosis
-- `high_risk_claims` 必须严格等于 `claim_diagnosis` 中 `risk='H'` 的 claim_id 集合（脚本强制校验，不一致 exit 4）
-
----
-
-## 同步更新清单
-
-- [ ] `scripts/finalize-research.py` —— `REQUIRED_*_FIELDS` / `VALID_*` / `render_research_md()` / `check_verdict_gate()`
-- [ ] `references/research-schema.md` —— 本文档
-- [ ] `references/evidence-bank.md` —— BankWrite 同步行为
-- [ ] `study/fan.md` §4.2 —— 命令规约
-- [ ] 下游 `/szw-outline`：读 02-research.md 时按本 schema 解析；mode 检测看 02-research.md 是否存在
-- [ ] 下游 `/szw-write`：HIGH-risk claim 的 `safer_rewrite` 应在起稿时优先采用
+缺诊断或证据、结论不一致、未决风险退出 5。字段错误或风险编号集合不符退出 4。未知或重复主张引用退出 9。核心核对结构及一致性，证据是否真实、足够由查证者判断。

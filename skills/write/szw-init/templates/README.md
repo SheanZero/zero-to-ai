@@ -1,90 +1,49 @@
-# szw-init Templates
+# 专栏基础模板
 
-szw-init 在执行 Mode A / Mode B 流程时填充并写入 cwd 的**基础资产**模板。
+[建栏命令](../SKILL.md)从安装目录读取固定模板。表内目标都相对于专栏根目录，已有原稿和个人笔记保留原位。
 
-> 本 skill 只维护基础资产；CLAUDE.md / AGENTS.md / wiki schema 文件由两个 sub-skill 各自维护：
-> - [`../szw-claude-init/templates/`](../../szw-claude-init/templates/) —— CLAUDE.md / AGENTS.md
-> - [`../szw-wiki-init/templates/`](../../szw-wiki-init/templates/) —— wiki / resources schema
-
-## 文件清单
-
-### 始终渲染
-
-| 模板 | 写入位置 | 用途 |
+| 模板 | 目标 | 用途 |
 |---|---|---|
-| `COLUMN.md` | `<cwd>/COLUMN.md` | 专栏定位（一次写就基本不动） |
-| `EDITORIAL_CONTEXT.md` | `<cwd>/EDITORIAL_CONTEXT.md` | 写作宪法（长期演进） |
-| `ROADMAP.md` | `<cwd>/ROADMAP.md` | 选题列表（空 stub，由 /szw-capture 填） |
-| `.gitignore` | `<cwd>/.gitignore` | git 忽略 local config / pause / 增量历史 |
-| `STATE.md` | `<cwd>/.zero/STATE.md` | 活记忆 |
-| `szw-config.json` | `<cwd>/.zero/szw-config.json` | 工作流配置 |
+| [COLUMN.md](./COLUMN.md) | `COLUMN.md` | 定位、读者和文章类型 |
+| [EDITORIAL_CONTEXT.md](./EDITORIAL_CONTEXT.md) | `EDITORIAL_CONTEXT.md` | 写作原则、术语和风格 |
+| [ROADMAP.md](./ROADMAP.md) | `ROADMAP.md` | 当前和备选选题 |
+| [.gitignore](./.gitignore) | `.gitignore` | 排除本机设置和写入现场，保留原有规则 |
+| [STATE.md](./STATE.md) | `.zero/STATE.md` | 进行中和最近完成的文章索引 |
+| [szw-config.json](./szw-config.json) | `.zero/szw-config.json` | 语言、平台和流程偏好 |
+| [adrs/](./adrs/) | `editorial-adr/` | 作者采纳的示例编辑决定 |
 
-### 仅 example（不直接写入）
+新建其他编辑决定时可参考 [ADR.md](./ADR.md)。[双指引规则](./guides.md)适用于 [CLAUDE.md](./CLAUDE.md) 和 [AGENTS.md](./AGENTS.md)。生成摘要保存到 `.zero/guides.json`。`.zero/FORMAT` 单独写入 `2` 和一个 LF。两张文章表初始为空。
 
-| 模板 | 用途 |
+## 定位字段
+
+`--profile` 接受 JSON 对象。专栏名由 `--name` 指定，日期自动填写。除编辑决定外，各字段用单行纯文本，不传控制字符、尖括号或受管标记。未提供的字段采用以下初始值，展示给作者确认后再创建。
+
+| 字段 | 初始值 |
 |---|---|
-| `szw-config.local.json.example` | 机器特定 config 示例（用户复制后改名为 `szw-config.local.json`） |
+| `vision` | 围绕实际问题，解释技术选择及其依据。 |
+| `positioning` | 从具体场景切入，说明变化、原因和可执行的下一步。 |
+| `payoff` | 读完后能判断建议是否适合自己的工作。 |
+| `primary`、`secondary`、`avoid` | 技术实践者、对主题感兴趣的读者、待定 |
+| `mix` | 根据选题，在行业分析、程序员建议、产品分析和技术文章间安排篇幅。 |
+| `questions` | 按读者反馈调整选题范围。 |
+| `principles` | 区分事实、解释与建议，明确指出不确定之处。 |
+| `terms` | 术语首次出现时给出定义，已有定义见 glossary/。 |
+| `in_scope`、`out_of_scope` | 与专栏定位相关的实践和判断、与读者问题无关的内容 |
+| `evidence` | 给出可核对的证据、适用范围和反例，写明读者可以采取的行动。 |
+| `style` | 用具体例子解释判断，保留作者确认的表达习惯。 |
+| `active`、`backlog` | 暂无已排期选题。暂无备选题。 |
+| `writing_lang` | `zh`，也支持 `en` 和 `mixed` |
+| `decisions` | 默认为空数组。可选 `"0001"`、`"0002"`、`"0003"`，仅采纳已确认的编号。 |
 
-### ADR 模板
+## 初始目录
 
-| 模板 | 写入位置 | 用途 |
-|---|---|---|
-| `ADR.md` | （脚手架） | 通用 ADR 骨架 |
-| `adrs/0001-no-benchmark-dumping.md` | `<cwd>/editorial-adr/0001-no-benchmark-dumping.md` | 默认 ADR：不做 benchmark 搬运 |
-| `adrs/0002-tool-review-needs-action.md` | `<cwd>/editorial-adr/0002-tool-review-needs-action.md` | 默认 ADR：工具评测要落到行动 |
-| `adrs/0003-no-anxiety-farming.md` | `<cwd>/editorial-adr/0003-no-anxiety-farming.md` | 默认 ADR：不制造职业焦虑 |
-
-## 已迁走的模板（不在本目录）
-
-| 模板 | 当前位置 | 维护者 |
-|---|---|---|
-| `CLAUDE.md` | `../../szw-claude-init/templates/CLAUDE.md` | `/szw-claude-init` |
-| `AGENTS.md` | `../../szw-claude-init/templates/AGENTS.md` | `/szw-claude-init` |
-| `wiki/CONVENTIONS.md` | `../../szw-wiki-init/templates/wiki/CONVENTIONS.md` | `/szw-wiki-init` |
-| `wiki/WORKFLOWS.md` | `../../szw-wiki-init/templates/wiki/WORKFLOWS.md` | `/szw-wiki-init` |
-| `wiki/INDEX.md` | `../../szw-wiki-init/templates/wiki/INDEX.md` | `/szw-wiki-init` |
-| `wiki/log.md` | `../../szw-wiki-init/templates/wiki/log.md` | `/szw-wiki-init` |
-| `wiki/{concepts,people,topics,frameworks,tools,connections,hubs}/INDEX.md` | `../../szw-wiki-init/templates/wiki/...` | `/szw-wiki-init` |
-| `resources/INDEX.md` | `../../szw-wiki-init/templates/resources/INDEX.md` | `/szw-wiki-init` |
-
-## 占位符约定
-
-模板里的 `<...>` 是占位符，由 SKILL 在执行时替换：
-
-| 占位符 | 含义 | 示例值 |
-|---|---|---|
-| `<column_name>` | 专栏名（cwd 的 basename） | `Zero` |
-| `<YYYY-MM-DD>` | 当前日期 | `2026-05-06` |
-| `<vision_one_line>` | 一句话愿景（用户回答） | "解释 AI 编程工具如何重塑程序员工作流" |
-| `<positioning_paragraph>` | 一段定位说明 | （根据问答合成） |
-| `<primary_audience>` | 主要读者 | "实操程序员、独立开发者" |
-| `<NNNN>` | ADR 编号（从 0004 起） | `0004` |
-| `<Decision title>` | ADR 标题 | "AI 工具对比优先比 workflow fit" |
-
-替换原则：
-- AI 起草内容时，根据用户问答（Mode A）/ 已有内容分析（Mode B）填占位符
-- 用户最终确认后再写入磁盘
-- 已有 `<...>` 表示"待填"，未填的不要保留 angle bracket
-
-## 与 sub-skill 的协作
-
+```text
+published/
+articles/{quick,archived}/
+editorial-adr/
+glossary/
+inbox/{pending,done}/
+series/
+summaries/
+.zero/{evidence,audits,writing-history}/
 ```
-/szw-init Mode A：
-  ↓ 渲染本目录的基础资产模板
-  ↓ 调用 /szw-claude-init   → 渲染 CLAUDE.md / AGENTS.md（用其自身 templates/）
-  ↓ 启用 wiki 时调 /szw-wiki-init  → 渲染 wiki schema（用其自身 templates/）
-```
-
-每个 sub-skill 的模板独立迭代，与本目录解耦。
-
-## 迭代建议
-
-- 改本目录模板（COLUMN / EDITORIAL_CONTEXT / ROADMAP / STATE / szw-config / ADR）→ 直接编辑
-- 改 CLAUDE.md / AGENTS.md → 编辑 `../../szw-claude-init/templates/`
-- 改 wiki schema → 编辑 `../../szw-wiki-init/templates/wiki/`
-- 不需要改 SKILL.md，下次 init / sub-skill 自动用新模板
-
-## ADR 模板与默认 ADR 内容分离
-
-- `ADR.md` —— 通用骨架，未来新建 ADR 时套用
-- `adrs/000N-*.md` —— 写好的默认条目，可直接 cp 到 `editorial-adr/`，由 SKILL 替换日期占位符

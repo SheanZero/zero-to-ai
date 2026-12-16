@@ -1,15 +1,18 @@
-# szw - 机器特定配置（vault.path 等本机路径，不入版本控制）
+# szw - 写入锁和中断恢复现场
+/.szw-*
+
+# szw - 本机配置
 .zero/szw-config.local.json
 
-# szw - pause handoff（临时态，下次 resume 自动消费）
+# szw - 暂停时的交接记录
 .zero/.continue-here
 
 # szw - draft 增量写作历史（保留 INDEX.md 和首版快照即可）
 .zero/writing-history/*/0[2-9]-*.md
 .zero/writing-history/*/[1-9][0-9]-*.md
 
-# szw - inbox 灵感与素材碎片（kind: idea | source 区分；可注释掉如想入版本）
-# inbox/*.md
+# 需要排除待处理灵感时，可取消下一行的注释
+# inbox/pending/*.md
 
 # 系统
 .DS_Store

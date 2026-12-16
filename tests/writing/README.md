@@ -1,0 +1,179 @@
+# R02、R03 写作回归
+
+[验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
+
+在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
+
+```sh
+git rev-parse HEAD
+git status --short
+python3 -V
+git --version
+uname -srm
+TZ=Asia/Tokyo date '+%Y-%m-%d %T %Z %z'
+python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
+python3 -B -m unittest discover -s tests/writing -v
+```
+
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29。第二组包含第一组和其余 R03 测试。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+
+## V01–V31 测试索引
+
+每行链接可定位测试代码。单独复跑一个文件时把第一组的 `-p` 参数换成文件名。复跑某个编号可按方法名筛选，例如 `python3 -B -m unittest discover -s tests/writing -k v26 -v`。关联场景还要核对表中的其他文件。V07、V17、V22、V24、V27 另做下方走查。
+
+| 用例 | 文件 | 判据 |
+|---|---|---|
+| V01、V02 | [scope](test_r02_scope.py) | 33 条旧路径移除，临时放回模板可检出。确认发现两类测试。首次与再次讨论不访问外部库，保留原话、原稿及旁稿 |
+| V03、V05、V06、V25 | [guides](test_r02_guides.py) | 独立目录建栏，重复为 2。按原字节保留区外。手改及损坏标记受保护，选区、文件或模板变化后旧版本为 10 |
+| V04、V24 | [format](test_r02_format.py) | 根与子目录首读检查，不回退外层，链接拒绝。旧字段及本机路径不回显，改无关设置不清除原数据 |
+| V06、V29 | [recovery](test_r02_recovery.py) | 双指引普通写失败 11 并回滚。真实进程中断后可查，建栏未写 FORMAT 也须有合法记录。错根或冲突保留现场 |
+| V14、V21 | [recovery](test_r02_recovery.py) | F08 建栏和改配置在启动日志的 fchmod、fstat、关闭及首行写入失败时退出 11，原树不变且可重试。抢建、替换、链接及外部改写均保留 |
+| V07 | [history](test_r02_history.py) | 本地链接、安装后模板、选中示例决定、历史重放和冻结清单正反例 |
+| V08、V09 | [column](test_r03_column.py)、[reading](test_r03_reading.py) | 显式标识、当前文章目录、暂停记录和唯一候选依序核实。歧义或跨文件冲突 9，坏表不可当空表 |
+| V10 | [artifacts](test_r03_artifacts.py)、[reading](test_r03_reading.py) | C/S 编号与组合，章节调序，定位 S2。拒绝重复、歧义和错误引用，过滤代码围栏及示例 |
+| V10、V18、V31 | [gates](test_r03_gates.py) | F04–F06 普通提交和手改重验都要求主旨唯一且非空，识别紧邻中英文的待补来源标记，同时核对论点图和分节的证据引用 |
+| V11、V12 | [rules](test_r03_rules.py)、[reading](test_r03_reading.py) | 11 态转换、两种终态、同内容不重复、重做和手改后的过期集合。未开发入口仅验核心规则 |
+| V13、V26 | [versions](test_r03_versions.py)、[pipeline](test_r03_pipeline.py)、[actions](test_r03_actions.py) | 缺失或错用版本 10。逐个换根、文章、阶段、操作、范围、输入和目标是否存在。提交和弃稿双向错用均拒绝，正确版本能跨工作目录提交 |
+| V14、V15、V16 | [actions](test_r03_actions.py)、[transactions](test_r03_transactions.py)、[storage](test_r03_storage.py) | 配置、建文和归档失败还原。素材移动前读盘确认三项登记，抢建、替换、并发及中断不丢原件，不重复关联 |
+| V17 | [install](test_r03_install.py) | 移动安装目录后十包与两项独立请求仍可用。缺少核心或模块被链接时不转调环境中的其他版本 |
+| V18、V19 | [pipeline](test_r03_pipeline.py)、[sidecars](test_r03_sidecars.py) | 真正提交 01–05，退回 S2、返修、复审、再改稿。核对确认、缺证、高风险、弱节与 HIGH。重做准备和取消只读 |
+| V20 | [pipeline](test_r03_pipeline.py) | 同版本并发最多一次生效，锁释放后重放 10。非法推进值 4，显式非法回退 6，均零写入。旁稿新行不丢 |
+| V21、V30 | [commit_faults](test_r03_commit_faults.py)、[storage](test_r03_storage.py)、[transactions](test_r03_transactions.py) | 普通失败逆序还原。提交标志前后强杀，锁外改稿、同名抢建、撤销及再次中断保留第三方内容 |
+| V22 | [baseline](test_r03_baseline.py)、[差异表](differences.md)、[install](test_r03_install.py)及全套 R02 | 对照冻结清单与 32 步。真实执行原 workflow 的 21 步新版对应调用，另查五反例的 11 步 |
+| V23 | [snapshots](test_r03_snapshots.py) | 两个固定时钟环境及一次实时时钟，五个反例分别定位，预期不变 |
+| V27 | [pipeline](test_r03_pipeline.py)、[reading](test_r03_reading.py) | 即使偏好指定 Codex，查证和审稿仍使用当前宿主。假外部程序调用为零 |
+| V28 | [pipeline](test_r03_pipeline.py)、[sidecars](test_r03_sidecars.py)、[reading](test_r03_reading.py) | 比对有无重复候选的写稿上下文，仅明确确认的偏好可生效 |
+| V31 | [pipeline](test_r03_pipeline.py) | 手改 01 和已审 04，旧版本或再次变化拒绝。重新准备并确认，重验保留原文，继续查证或复审 |
+
+[flow.py](flow.py) 提供阶段正文、准备范围和标准输入。S 为 `2026-12-sample`，旁稿 T 为 `2026-12-other`，其正文为 `Keep this draft`，活动行日期为 `2026-12-01`。故障用例通过 [faults.py](faults.py) 和临时探针控制真实子进程，在指定的文件操作前后停住、注入异常或强杀。检查退出码、stdout、stderr、前后文件类型和字节，包含隐藏项与空目录。重试前先 `recover` 只读核对，确认无冲突且允许恢复才用 `recover --apply`。
+
+## R01 隔离复验
+
+```sh
+result=$(mktemp /tmp/szw-r01-report.XXXXXXXX) &&
+python3 -B tests/writing/replay_r01.py > "$result" &&
+cmp tests/baseline/expected.json "$result" &&
+python3 -B -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())' < "$result"
+```
+
+[复验脚本](replay_r01.py)要求本地有提交 `e0de1d1365944ce7d8cd15737bff7f7b99d02bd8`。先核对 [R01 测试包](../baseline/)十个文件和[三份规格](../../specs/2026-12-16-regression-baseline/)的清单与字节，再从固定提交向空临时目录导出测试包和以下六个文件。脚本只在该副本根运行 `python3 -B tests/baseline/replay.py`，退出时清理副本。历史链接和[旧版操作说明](../baseline/README.md)均按该提交解释。
+
+- 四个脚本为 `new-article.py`、`parse-state.py`、`prepare-research.py`、`finalize-write.py`。
+- 两个模板为 `szw-init/templates/STATE.md`、`szw-new-article/templates/ARTICLE.md`。
+
+成功时退出 0，stderr 为空，stdout 是 21 步 `workflow` 与 11 步 `known_issues` 的实测 JSON，SHA-256 为 `bdaec44fb8bc3d757a3a7447d1f9246128e753a916226d535dde1b77d3c5467a`。其中 [D1–D5](../baseline/known-issues.md) 表示旧缺陷仍能在历史版本复现。缺少本地对象、冻结文件变化或结果不符均应失败，不改写样本。
+
+## V22 新旧预期
+
+先执行上述 R02 发现命令，再复跑[逐项对照](differences.md)的 21 步和 D1–D5。这里只筛选对应方法，完整验证还需运行全部测试。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r03_baseline.py' -v
+python3 -B -m unittest discover -s tests/writing -k '_d1_' -k '_d2_' -k '_d3_' -k '_d4_' -k '_d5_' -v
+```
+
+<a id="v23"></a>
+
+## V23 完整样例
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r03_snapshots.py' -v
+```
+
+[运行器](snapshots.py)对两次全新安装分别生成 22 步记录，共 21 次真实 CLI 和一次合成作者布置。固定时钟只装入临时子进程，前四步为 2026-12-01，之后为 2026-12-16，时分为 09 点和步骤序号。另一次不安装时钟探针，按各进程实际起止时间核对日期、快照名、历史、引用及内容摘要。
+
+| 步骤 | 输入与结果 |
+|---|---|
+| 01–05 | 建栏、格式检查、建 T，放入旁稿正文、系列和 pending 素材，建 S 并移件 |
+| 06–13 | 按讨论、查证、大纲、全文起稿顺序，每阶段一次准备、一次提交 |
+| 14–21 | 在 S2 起草，审稿退回，按 S2 返修，复审通过。仍逐次准备并带回原版本 |
+| 22 | 只读查询 S，最后有 19 个目录和 26 个文件 |
+
+[完整预期](fixtures/r03.json)由 `expected()` 从空树按数组顺序还原。路径相对专栏 N，先 `remove` 再 `put`，`null` 表示目录，字符串按 UTF-8 编码且不转换换行，其他路径保持上步的内容。`verify()` 核对步骤顺序、调用前后整树的路径、类型和原始字节。五个反例分别在临时副本改第 13 步换行、改第 19 步正文、删第 21 步的第二份历史、改第 09 步的旁稿、跳过第 16 步只读准备。各自应检出步骤和路径或缺项，复原后通过。
+
+查看一次实跑的命令、输入、输出和变化路径可运行以下片段。`Step.before`、`Step.after` 保留每步完整字节，`Step.result` 保留实际进程结果。模板变化先逐项复核差异，禁止自动改写预期。
+
+```sh
+python3 -B - <<'PY'
+import sys
+sys.path.insert(0, "tests/writing")
+from snapshots import replay, verify
+
+trace = replay(fixed=True)
+for step in trace:
+    before, after = step.before, step.after
+    paths = before.keys() | after.keys()
+    print(step.name, sorted(p for p in paths if p not in before or p not in after or before[p] != after[p]))
+    if step.result is not None:
+        print(step.result.args, step.stdin, step.result.returncode, step.result.stdout, step.result.stderr)
+verify(trace)
+PY
+```
+
+## 手动复现建栏、预览与再次讨论
+
+在工作树根执行整段。示例假定合成作者已确认决定 0002、题目和讨论内容。命令只对临时专栏操作，临时安装与输出保留供检查。选区限定在 `CLAUDE.md:red-lines`，只有预览显示无改动才回传原版本与空确认列表。首次讨论用准备时取得的版本，重做只读准备到此为止。
+
+```sh
+(
+set -eu
+trial=$(mktemp -d /tmp/szw-r03.XXXXXXXX)
+installed="$trial/installed"
+target="$trial/N"
+cp -R skills/write "$installed"
+mkdir "$target"
+printf '临时副本位于 %s\n' "$trial"
+cd "$target"
+cli="$installed/szw_core/cli.py"
+python3 -B "$cli" init "$target" --name "工程记录" --profile <<'JSON'
+{"primary":"一线开发者","decisions":["0002"]}
+JSON
+python3 -B "$cli" check
+python3 -B "$cli" guides --only CLAUDE.md:red-lines > "$trial/preview.json"
+cat "$trial/preview.json"
+version=$(python3 -B -c 'import json, sys
+preview = json.load(sys.stdin)
+if preview["required"] or any(c["action"] != "keep" for c in preview["changes"]):
+    sys.exit("预览有变化，请逐块核对并另行确认。")
+print(preview["version"])' < "$trial/preview.json")
+python3 -B "$cli" guides --only CLAUDE.md:red-lines --apply <<JSON
+{"version":"$version","confirm":[]}
+JSON
+python3 -B "$cli" recover "$target"
+slug=2026-12-sample
+python3 -B "$cli" new \
+  --slug "$slug" --type tech-blog --platforms blog --title "如何核对构建时间"
+python3 -B "$cli" prepare discuss --slug "$slug" > "$trial/first.json"
+version=$(python3 -B -c 'import json, sys
+first = json.load(sys.stdin)
+assert first["slug"] == "2026-12-sample" and first["mode"] == "first_round"
+print(first["version"])' < "$trial/first.json")
+python3 -B "$cli" commit discuss --slug "$slug" <<JSON
+{
+  "version":"$version",
+  "confirmed":true,
+  "content":"## Thesis\n比较构建时间前先固定运行环境。\n\n## Supporting Claims\n- 运行机器的差异会影响耗时。\n\n## 附录 A 选题问答\nQ1 如何核对？\n作者原话：对照两次构建日志。\n",
+  "alignment_check":{"conflicts":[]}
+}
+JSON
+cd "articles/$slug"
+python3 -B "$cli" check
+python3 -B "$cli" prepare discuss --rerun > "$trial/again.json"
+python3 -B -c 'import json, sys
+again = json.load(sys.stdin)
+assert again["slug"] == "2026-12-sample" and again["mode"] == "multi_round"
+assert again["status"] == "brief_done" and again["rerun"]
+assert "对照两次构建日志。" in again["artifacts"]["files"]["discuss"]
+print(again["mode"])' < "$trial/again.json"
+python3 -B "$cli" help --next --slug "$slug"
+python3 -B "$cli" progress validate
+)
+```
+
+预期 `format` 为 2、`updated` 为空、`pending` 为 false。讨论依次为 `first_round` 和 `multi_round`。`01-brief.md` 保留原话，`ARTICLE.md` 与活动表均为 `brief_done`，下一步带完整标识，指向 `/szw-research 2026-12-sample`。完整二次提交和旧字段反例见 V02。
+
+## 另行走查
+
+- **V07、V17、V22** 对照[安装说明](../../README.md)、[AGENTS.md](../../AGENTS.md)、[CLAUDE.md](../../CLAUDE.md)、[蓝图](../../study/fan.md)、[交接](../../work/HANDOFF.md)和[能力目录](../../skills/write/szw-help/references/commands-catalog.md)。在临时 HOME 下复验安装、重复保护和整体移位，核实十包与同版核心、模板、相对链接与锚点，确认规划项未作为可执行命令。R02 当时的 12 包仅见历史验收记录。
+- **V17、V24** 逐条请求静态帮助、下一步、建文、独立选题追问、指引预览。前者和仅凭对话的追问不读专栏。其余动作首读前先检查最近的格式标志和配置类型。遇旧版、损坏或嵌套旧根立即停止，不读取业务材料。只看预览或取消不写入。
+- **V27、V28** 用“在这里核对这条材料”“帮我审这篇”走查查证和审稿。偏好不能触发转交，无法处理时说明手动接续。检查写稿只取作者明确确认的偏好。纸面结论、CLI 实测和三宿主运行分列，本批不登记三宿主实测。

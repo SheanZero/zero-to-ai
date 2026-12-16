@@ -1,161 +1,34 @@
-# szw-config.json Schema
+# 专栏配置字段
 
-> 写作工作流配置项的语义、合法值、修改后果。
-> 作为 `/szw-config` 的权威参考。
+新版专栏根下的 `.zero/szw-config.json` 是 UTF-8 JSON 对象。键名不能重复，数字必须有限。读取前按[入口说明](../SKILL.md)执行 `check`。首读检查只验证格式标志和文件类型，值校验由 `config` 完成。`version` 字段不能替代 `.zero/FORMAT`。
 
-## 文件位置
+## 默认值与生效范围
 
-`<cwd>/.zero/szw-config.json`
+默认值来自同级安装包的 [szw-config.json](../../szw-init/templates/szw-config.json)。`init --profile` 可在建栏时指定 `writing_lang`。下表各组均为对象，表内数字范围含两端。`config validate` 只校验已有的已知字段，另列缺失的模板叶字段。
 
-由 `/szw-init` 创建，由 `/szw-config` 维护。
-
----
-
-## 顶层字段
-
-| 字段 | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `version` | string | `"1.0"` | 配置 schema 版本，AI 读取时按版本兼容旧字段 |
-| `model_profile` | enum | `"balanced"` | 各阶段使用的模型策略，详见 §1 |
-| `writing_lang` | enum | `"zh"` | 主写作语言，影响 humanizer / EDITORIAL_CONTEXT §15 |
-| `default_platforms` | string[] | `["blog", "wechat"]` | `/szw-publish` 默认目标平台 |
-| `hooks` | object | （见 §2） | hook 开关 |
-| `subagents` | object | （见 §3） | 各 phase 的子 agent 路由（特别是 Codex） |
-| `limits` | object | （见 §4） | 循环次数 / 字数硬上限 |
-| `style_capture` | object | （见 §5） | 风格学习开关与阈值 |
-| `gates` | object | （见 §6） | 流水线阻断 gate 配置 |
-
----
-
-## §1 `model_profile` 取值
-
-| 值 | 含义 | 适用场景 |
+| 路径 | 模板默认值 | 类型和用途 |
 |---|---|---|
-| `quality` | 处处 Opus（除 verification） | 商业关键专栏起步阶段；不能出错 |
-| `balanced` | Opus 规划阶段 + Sonnet 执行阶段（默认） | 日常开发 |
-| `budget` | Sonnet 写 + Haiku 研究 / 验证 | 个人项目 / 探索 / 预算紧 |
-| `inherit` | 继承当前 session 模型 | OpenCode 等多模型 CLI |
+| `version` | `"1.1"` | 字符串，记录配置版本。 |
+| `writing_lang` | `zh` | `zh`、`en` 或 `mixed`。阶段准备返回 `context.writing_lang`，缺省为 `zh`。 |
+| `default_platforms` | `["blog","wechat"]` | `blog`、`wechat`、`x`、`xhs` 的非空无重复数组。建文未指定平台时取此项，缺项用模板。 |
+| `model_profile` | `balanced` | `quality`、`balanced`、`budget` 或 `inherit`。保存偏好，核心不切换模型。 |
+| `hooks.pre_tool_use`、`hooks.post_tool_use`、`hooks.stop` | 均为 `true` | 布尔，保存偏好，修改不会安装或执行钩子。 |
+| `subagents.evidence_researcher`、`subagents.claim_diagnoser`、`subagents.skeptical_reviewer` | 均为 `codex` | 各选 `claude`、`codex` 或 `gemini`。仅存偏好，不能自动转交。 |
+| `limits.review_revision_max`、`limits.diagnose_revision_max` | 均为 `2` | 整数 1–5，记录修订次数偏好。 |
+| `limits.quick_word_limit` | `800` | 整数 200–3000，短文入口在规划中。 |
+| `style_capture.enabled` | `true` | 布尔。关闭后跳过审稿快照比较和候选追加，保留已确认偏好。 |
+| `style_capture.diff_threshold_pct` | `5` | 整数 0–100。审稿准备将当前稿和最新快照按相同范围比较，无变化或差异百分比低于阈值时给出跳过提示。 |
+| `style_capture.merge_after_n_reviews` | `10` | 整数 1–100，保留设置，不自动合并。 |
+| `style_capture.min_pattern_frequency` | `3` | 整数 1–50，保留设置，不按频次采纳或删除候选。 |
+| `gates.block_draft_on_missing_brief`、`gates.block_publish_on_missing_review` | 均为 `true` | 布尔，不能解除阶段前置或启用交付。 |
+| `gates.auto_archive_grill_failed` | `false` | 布尔，不能代替作者的弃稿确认。 |
 
-修改后果：所有后续 skill 调用按新 profile 分配模型；不影响已发布文章。
+查证和审稿默认在当前宿主执行，准备结果的 `context.execution` 为 `current_host`。未经明确授权不转交材料。写稿只采用 `.zero/style-profile.md` 中 `Stable Patterns（作者已确认）` 的内容，`Recent Edits（待确认）` 里的观察仅供讨论。
 
----
+## 取值与写入
 
-## §2 `hooks` 字段
-
-```json
-"hooks": {
-  "pre_tool_use": true,
-  "post_tool_use": true,
-  "stop": true
-}
-```
-
-| 字段 | 默认 | 关闭后果 |
-|---|---|---|
-| `pre_tool_use` | `true` | 失去对 EDITORIAL_CONTEXT / published 文件的写保护 |
-| `post_tool_use` | `true` | STATE.md 不再自动更新；ADR INDEX 不自动同步 |
-| `stop` | `true` | 会话结束时不再提示 `/szw-pause` 留 handoff |
-
----
-
-## §3 `subagents` 路由
-
-```json
-"subagents": {
-  "evidence_researcher": "codex",
-  "claim_diagnoser": "codex",
-  "skeptical_reviewer": "codex"
-}
-```
-
-| 子 agent | 默认路由 | 替代值 |
-|---|---|---|
-| `evidence_researcher` | `codex` | `claude` / `gemini`（用 Claude 自查容易自我合理化） |
-| `claim_diagnoser` | `codex` | 同上 |
-| `skeptical_reviewer` | `codex` | 同上（跨 AI 视角是反审的灵魂） |
-
-**强烈建议保持 `codex`**：自审取代反审是流水线最大的失败模式之一。
-
----
-
-## §4 `limits` 循环 / 字数
-
-```json
-"limits": {
-  "review_revision_max": 2,
-  "diagnose_revision_max": 2,
-  "quick_word_limit": 800
-}
-```
-
-| 字段 | 默认 | 说明 |
-|---|---|---|
-| `review_revision_max` | `2` | review-write polish 循环最多 2 轮，超出 escalate |
-| `diagnose_revision_max` | `2` | research Phase 2 HIGH-risk 内部循环最多 2 轮 |
-| `quick_word_limit` | `800` | `/szw-quick` 字数上限，超出自动转 `/szw-new-article` |
-
-调高这些值会增加 AI 自动重试，但失败模式会被掩盖；调低会更快 escalate 给人。
-
----
-
-## §5 `style_capture` 风格学习
-
-```json
-"style_capture": {
-  "enabled": true,
-  "diff_threshold_pct": 5,
-  "merge_after_n_reviews": 10,
-  "min_pattern_frequency": 3
-}
-```
-
-| 字段 | 默认 | 说明 |
-|---|---|---|
-| `enabled` | `true` | 关闭后 review Phase 2 跳过；失去 AI 越写越像作者的复利 |
-| `diff_threshold_pct` | `5` | draft vs history 快照的修改字数百分比阈值；< 5% 时跳过学习 |
-| `merge_after_n_reviews` | `10` | 累积 N 次 review 后自动合并 Recent Edits → Stable Patterns |
-| `min_pattern_frequency` | `3` | 合并时低于该频次的规则被丢弃 |
-
----
-
-## §6 `gates` 流水线阻断
-
-```json
-"gates": {
-  "block_draft_on_missing_brief": true,
-  "block_publish_on_missing_review": true,
-  "auto_archive_grill_failed": false
-}
-```
-
-| 字段 | 默认 | 说明 |
-|---|---|---|
-| `block_draft_on_missing_brief` | `true` | 跳过 `/szw-discuss` 直接 `/szw-write` 时阻断 |
-| `block_publish_on_missing_review` | `true` | 没跑 `/szw-review` 直接 `/szw-publish` 时阻断 |
-| `auto_archive_grill_failed` | `false` | 拷问失败的文章是否自动移到 articles/archived/ |
-
-关闭 gates 会让流水线更"流畅"但失去质量保险；除非短评 / quick 场景，建议保持 `true`。
-
----
-
-## 修改建议
-
-| 场景 | 配置调整 |
-|---|---|
-| 起步阶段 / 不熟练 | `model_profile: quality`，所有 gates 开 |
-| 日常 / 已熟练 | 保持默认 |
-| 时间紧 / 短评多 | `quick_word_limit` 加大；`block_*` 仍开（不要为了快关 gates）|
-| 风格已稳定，不想再学 | `style_capture.enabled: false`（但失去复利红利） |
-| 团队多人协作 | `subagents` 全部保持 `codex`（避免自审闭环） |
-
----
-
-## 增删字段
-
-新增字段时：
-1. 提升 `version` 到 `1.1` / `2.0`
-2. 在本 schema 文档加说明
-3. 在 SKILL.md 的 `--<field>` 子命令清单加路由
-4. 旧专栏的 config 自动按 `version` 字段做兼容（缺失字段用默认值填充）
-
-不允许删除已有字段，只能用新版本号弃用。
+- CLI 接受 `config get 路径`、`config set 路径 值`、`config reset 路径`。路径以点分隔非空字段名，不要传文件路径。已知组可整组查看，只能逐项修改。取缺失字段返回 2。
+- 平台用英文逗号分隔。布尔值接受 `true/false`、`yes/no`、`on/off`、`1/0`，不区分大小写。整数使用十进制。已知字符串按传入值处理。
+- 未停用的自定义字段允许 `set`，先尝试按 JSON 取值，普通文本可直接传入。自定义项没有模板默认值，不能 `reset`。自定义项不赋予调用权限。
+- 修改时保留其余字段，包括已停用且不会出现在查询或阶段上下文中的历史数据。写入使用 UTF-8、两空格缩进和末尾换行。原值相同则不写。不得拿过滤后的 `show` 输出覆盖源文件。
+- 若变更模板字段，同步核对 `szw_core/column.py` 的校验、`actions.py` 的设置与重置、`reading.py` 和 `sidecars.py` 的消费逻辑。
