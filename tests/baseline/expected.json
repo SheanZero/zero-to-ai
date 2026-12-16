@@ -1,0 +1,723 @@
+{
+  "workflow": {
+    "V04": [
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample"
+        ],
+        "exit": 0,
+        "stdout": "✅ Created articles/2026-12-sample/ARTICLE.md\n   title: Sample\n   type: tech-blog\n   platforms: blog\n   STATE.md: row added to ## Active Articles\n\n👉 Next: /szw-discuss 2026-12-sample\n",
+        "stderr": "",
+        "changes": {
+          ".zero/STATE.md": {
+            "before": "db1926a5d50dddc22fa0dabb6a22f64a5446d0798735e1ddf8b7c9063217cc39",
+            "after": "5950215f0027ebc95b3ca785ec1f88ff3d029c16b7073d5210a1fe38b042c760"
+          },
+          "articles/2026-12-sample": {
+            "added": "dir"
+          },
+          "articles/2026-12-sample/ARTICLE.md": {
+            "added": "ea1345df09ee23d7d9255120ad50288a8471f0b1f8d56492b57de29f2a51db02"
+          }
+        }
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample"
+        ],
+        "exit": 2,
+        "stdout": "",
+        "stderr": "ERROR: articles/2026-12-sample/ already exists. Pick a different slug or /szw-resume to continue.\n",
+        "changes": {}
+      }
+    ],
+    "V05": [
+      {
+        "scenario": "empty",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "ERROR: szw-config.json not found in <column> or any parent directory.\nRun /szw-init first to initialize a column.\n",
+        "changes": {}
+      },
+      {
+        "scenario": "missing-index",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample"
+        ],
+        "exit": 8,
+        "stdout": "",
+        "stderr": "ERROR: STATE.md not found at <column>/.zero/STATE.md\n",
+        "changes": {}
+      },
+      {
+        "scenario": "broken-index",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample"
+        ],
+        "exit": 8,
+        "stdout": "",
+        "stderr": "ERROR: STATE.md update failed: '## Active Articles' heading not found in STATE.md\n",
+        "changes": {}
+      },
+      {
+        "scenario": "broken-index",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "validate"
+        ],
+        "exit": 0,
+        "stdout": {
+          "valid": true,
+          "active_count": 0,
+          "completed_count": 0,
+          "issues": []
+        },
+        "stderr": "",
+        "changes": {}
+      }
+    ],
+    "V06": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "active"
+        ],
+        "exit": 0,
+        "stdout": {
+          "column_root": "<column>",
+          "active_count": 1,
+          "articles": [
+            {
+              "slug": "2026-12-sample",
+              "status": "created",
+              "last_touched": "<date>",
+              "days_since_touched": "<days>",
+              "state_md_hint": "/szw-discuss",
+              "next_command": "/szw-discuss",
+              "next_command_full": "/szw-discuss 2026-12-sample",
+              "next_reason": "拷问选题，写 brief",
+              "priority_rank": [
+                2,
+                "<-days>"
+              ],
+              "article_dir": "articles/2026-12-sample",
+              "article_md_exists": true,
+              "is_known_status": true
+            }
+          ],
+          "global_recommendation": {
+            "slug": "2026-12-sample",
+            "command": "/szw-discuss 2026-12-sample",
+            "status": "created",
+            "reason": "拷问选题，写 brief",
+            "priority_bucket": "most_recent"
+          }
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "article",
+          "2026-12-sample"
+        ],
+        "exit": 0,
+        "stdout": {
+          "slug": "2026-12-sample",
+          "status": "created",
+          "last_touched": "<date>",
+          "days_since_touched": "<days>",
+          "state_md_hint": "/szw-discuss",
+          "next_command": "/szw-discuss",
+          "next_command_full": "/szw-discuss 2026-12-sample",
+          "next_reason": "拷问选题，写 brief",
+          "priority_rank": [
+            2,
+            "<-days>"
+          ],
+          "article_dir": "articles/2026-12-sample",
+          "article_md_exists": true,
+          "is_known_status": true,
+          "artifacts": [
+            {
+              "file": "ARTICLE.md",
+              "exists": true,
+              "status_required": true
+            }
+          ]
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "completed"
+        ],
+        "exit": 0,
+        "stdout": {
+          "column_root": "<column>",
+          "completed_count": 0,
+          "articles": []
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "validate"
+        ],
+        "exit": 0,
+        "stdout": {
+          "valid": true,
+          "active_count": 1,
+          "completed_count": 0,
+          "issues": []
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": "articles/2026-12-sample",
+        "same_as": "V06[1]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": "articles/2026-12-sample",
+        "same_as": "V06[2]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": "articles/2026-12-sample",
+        "same_as": "V06[3]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": "articles/2026-12-sample",
+        "same_as": "V06[4]"
+      }
+    ],
+    "V07": [
+      {
+        "scenario": "missing-index",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "active"
+        ],
+        "exit": 1,
+        "stdout": "",
+        "stderr": "ERROR: STATE.md not found in <column> or any parent directory.\nRun /szw-init first to initialize a column.\n",
+        "changes": {}
+      },
+      {
+        "scenario": "missing-article",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "missing-article",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "article",
+          "missing"
+        ],
+        "exit": 2,
+        "stdout": {
+          "column_root": "<column>",
+          "slug": "missing",
+          "found_in": null,
+          "error": "Slug 'missing' not found in STATE.md Active Articles or Recently Completed."
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "missing-article",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "validate"
+        ],
+        "exit": 3,
+        "stdout": {
+          "valid": false,
+          "active_count": 1,
+          "completed_count": 0,
+          "issues": [
+            "invalid Last touched date for slug '2026-12-sample'"
+          ]
+        },
+        "stderr": "",
+        "changes": {}
+      }
+    ],
+    "V08": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "finalize-write.py",
+          "commit",
+          "--slug",
+          "2026-12-sample"
+        ],
+        "exit": 4,
+        "stdin": {
+          "mode": "draft",
+          "target": "full",
+          "content": "## §1. Sample\nNew text\n",
+          "diff_summary": "sample",
+          "sections_changed": [
+            "S1"
+          ],
+          "advance_status_to": "published"
+        },
+        "stdout": "",
+        "stderr": "ERROR: advance_status_to must be 'draft_done' or null; got 'published'\n",
+        "changes": {}
+      }
+    ]
+  },
+  "known_issues": {
+    "V09_D1": [
+      {
+        "scenario": "broken-index",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "new-article.py",
+          "--slug",
+          "2026-12-sample",
+          "--type",
+          "tech-blog",
+          "--platforms",
+          "blog",
+          "--title",
+          "Sample",
+          "--from-inbox",
+          "idea"
+        ],
+        "exit": 8,
+        "stdout": "",
+        "stderr": "ERROR: STATE.md update failed: '## Active Articles' heading not found in STATE.md\n",
+        "changes": {
+          "inbox/idea.md": {
+            "deleted": "5c14fa098c4916efa097a380f2a8b2c72abbf0b8d6089a77e9f0aa5cfbe396b9"
+          }
+        }
+      }
+    ],
+    "V10_D2": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "finalize-write.py",
+          "commit",
+          "--slug",
+          "2026-12-sample"
+        ],
+        "exit": 6,
+        "stdin": {
+          "mode": "polish",
+          "target": "full",
+          "content": "## §1. Sample\nNew text\n",
+          "diff_summary": "sample",
+          "sections_changed": [
+            "S1"
+          ],
+          "advance_status_to": "draft_done"
+        },
+        "stdout": "",
+        "stderr": "ERROR: explicit advance_status_to='draft_done' rejected: current_status='review_passed' not in ['brief_done', 'outline_done', 'research_done']\n",
+        "changes": {
+          "articles/2026-12-sample/04-draft.md": {
+            "before": "3f88467ac6c6779b94b41c0b31548643d4e0283b9cdc2450993f3bd145c50c9c",
+            "after": "49484e8cb820be663060cee2e30db6f459524d657474b2b197391a0bc73af440"
+          }
+        }
+      }
+    ],
+    "V11_D3": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "finalize-write.py",
+          "commit",
+          "--slug",
+          "2026-12-sample"
+        ],
+        "exit": 0,
+        "stdin": {
+          "mode": "draft",
+          "target": "full",
+          "content": "## §1. Sample\nNew text\n",
+          "diff_summary": "sample",
+          "sections_changed": [
+            "S1"
+          ]
+        },
+        "stdout": "✅ Committed write for 2026-12-sample\n   mode: draft · target: full\n   wrote: articles/2026-12-sample/04-draft.md\n   snapshot: .zero/writing-history/2026-12-sample/01-draft-full-<timestamp>.md (#01)\n   updated: articles/2026-12-sample/ARTICLE.md\n   status: brief_done → draft_done\n   STATE.md: row updated (last_touched=<date>)\n\n👉 Next: /szw-review 2026-12-sample\n",
+        "stderr": "",
+        "changes": {
+          ".zero/STATE.md": {
+            "before": "effb9f97bf05067f17a89bb7b35249708fa83b80c0443ecf52db4777b431c120",
+            "after": "3cfd16288be1ca7cc28a49bbf7465955d4248e42452682b857253199c0ecdeca"
+          },
+          ".zero/writing-history": {
+            "added": "dir"
+          },
+          ".zero/writing-history/2026-12-sample": {
+            "added": "dir"
+          },
+          ".zero/writing-history/2026-12-sample/01-draft-full-<timestamp>.md": {
+            "added": "47ff3a851ea4070b24bcf116d2e4d922e66950e816ef95a55a2e7a84528d1499"
+          },
+          ".zero/writing-history/2026-12-sample/INDEX.md": {
+            "added": "e2c3abde2ff8dfe356fd02f2bc50d0a4e875ec8d56f92b8789c9666a237c89fb"
+          },
+          "articles/2026-12-sample/04-draft.md": {
+            "added": "49484e8cb820be663060cee2e30db6f459524d657474b2b197391a0bc73af440"
+          },
+          "articles/2026-12-sample/ARTICLE.md": {
+            "before": "dee204289203bb6ef2c5e5360208afcde233d1ca75b70ed00ced5ba24264e043",
+            "after": "4fecb030618e6945877dc2d4d2762dbdf952fc0594850e28b058b1429b257a33"
+          }
+        }
+      }
+    ],
+    "V12_D4": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "prepare-research.py",
+          "--slug",
+          "2026-12-sample"
+        ],
+        "exit": 0,
+        "stdout": {
+          "column_root": "<column>",
+          "slug": "2026-12-sample",
+          "article_md_path": "articles/2026-12-sample/ARTICLE.md",
+          "brief_md_path": "articles/2026-12-sample/01-brief.md",
+          "mode": "first_round",
+          "current_status": "research_done",
+          "type": "tech-blog",
+          "title": "Sample",
+          "target_platforms": [
+            "blog"
+          ],
+          "brief": {
+            "thesis": "Sample",
+            "reader_payoff": "",
+            "supporting_claims": [
+              "Test claim"
+            ],
+            "counterargument": "",
+            "evidence_needed": [],
+            "out_of_scope": [],
+            "target_platforms_text": ""
+          },
+          "claims_with_ids": [
+            {
+              "id": "C1",
+              "text": "Test claim"
+            }
+          ],
+          "existing_evidence_topics": [
+            {
+              "topic": "sample",
+              "path": ".zero/evidence/sample.md",
+              "modified": "<date>",
+              "size_bytes": 13
+            }
+          ],
+          "editorial_context_path": null,
+          "warnings": [
+            "status='research_done'; re-running /szw-research will overwrite 02-research.md and append duplicate evidence to evidence bank. Consider --rerun for clean regeneration after brief update."
+          ]
+        },
+        "stderr": "",
+        "changes": {}
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "prepare-research.py",
+          "--slug",
+          "2026-12-sample",
+          "--rerun"
+        ],
+        "exit": 0,
+        "stdout": {
+          "column_root": "<column>",
+          "slug": "2026-12-sample",
+          "article_md_path": "articles/2026-12-sample/ARTICLE.md",
+          "brief_md_path": "articles/2026-12-sample/01-brief.md",
+          "mode": "rerun",
+          "current_status": "research_done",
+          "type": "tech-blog",
+          "title": "Sample",
+          "target_platforms": [
+            "blog"
+          ],
+          "brief": {
+            "thesis": "Sample",
+            "reader_payoff": "",
+            "supporting_claims": [
+              "Test claim"
+            ],
+            "counterargument": "",
+            "evidence_needed": [],
+            "out_of_scope": [],
+            "target_platforms_text": ""
+          },
+          "claims_with_ids": [
+            {
+              "id": "C1",
+              "text": "Test claim"
+            }
+          ],
+          "existing_evidence_topics": [
+            {
+              "topic": "sample",
+              "path": ".zero/evidence/sample.md",
+              "modified": "<date>",
+              "size_bytes": 13
+            }
+          ],
+          "editorial_context_path": null,
+          "warnings": [
+            "rerun mode: deleted previous articles/2026-12-sample/02-research.md; AI must regenerate evidence cards from brief without reusing old data. Cross-article .zero/evidence/<topic>.md is preserved.",
+            "status='research_done' (not 'brief_done'); proceeding anyway"
+          ]
+        },
+        "stderr": "",
+        "changes": {
+          "articles/2026-12-sample/02-research.md": {
+            "deleted": "03867aea70acaf4c5dce37a76cf5a04dab1716d6ff70bf03761c439daa8be984"
+          }
+        }
+      }
+    ],
+    "V13_D5": [
+      {
+        "scenario": "default",
+        "phase": "setup",
+        "cwd": ".",
+        "same_as": "V04[0]"
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "finalize-write.py",
+          "commit",
+          "--slug",
+          "2026-12-sample"
+        ],
+        "exit": 0,
+        "stdin": {
+          "mode": "polish",
+          "target": "full",
+          "content": "## §1. Sample\nNew text\n",
+          "diff_summary": "sample",
+          "sections_changed": [
+            "S1"
+          ]
+        },
+        "stdout": "✅ Committed write for 2026-12-sample\n   mode: polish · target: full\n   wrote: articles/2026-12-sample/04-draft.md\n   snapshot: .zero/writing-history/2026-12-sample/01-polish-full-<timestamp>.md (#01)\n   updated: articles/2026-12-sample/ARTICLE.md\n   status: review_passed (unchanged) — auto: keep status='review_passed' (no advance trigger matched)\n   STATE.md: row updated (last_touched=<date>)\n\n👉 Next: continue writing or /szw-review 2026-12-sample\n",
+        "stderr": "",
+        "changes": {
+          ".zero/STATE.md": {
+            "before": "9c7e3b225710e83d0b52af673aeaf25369acdf53569e5536460157586d1b988f",
+            "after": "9c7e3b225710e83d0b52af673aeaf25369acdf53569e5536460157586d1b988f"
+          },
+          ".zero/writing-history": {
+            "added": "dir"
+          },
+          ".zero/writing-history/2026-12-sample": {
+            "added": "dir"
+          },
+          ".zero/writing-history/2026-12-sample/01-polish-full-<timestamp>.md": {
+            "added": "9ad42160768137cbb5411cbba6d59c26bd461416cea21d8e3d450f37baa0373c"
+          },
+          ".zero/writing-history/2026-12-sample/INDEX.md": {
+            "added": "00f07f3b84fa14b2f4e6ccef3723ef7ca9ab4e809bb4eb65c6079bce19bd1e6d"
+          },
+          "articles/2026-12-sample/04-draft.md": {
+            "before": "3f88467ac6c6779b94b41c0b31548643d4e0283b9cdc2450993f3bd145c50c9c",
+            "after": "49484e8cb820be663060cee2e30db6f459524d657474b2b197391a0bc73af440"
+          },
+          "articles/2026-12-sample/ARTICLE.md": {
+            "before": "034480131d6d1731aa85860c9f57278778be7a6a45a53080b6b8796a64b48365",
+            "after": "c9e1a00ef493b4dabe5c3882d49b46eaadc90b8dd74860b932248f103bf223d5"
+          }
+        }
+      },
+      {
+        "scenario": "default",
+        "phase": "test",
+        "cwd": ".",
+        "command": [
+          "parse-state.py",
+          "active"
+        ],
+        "exit": 0,
+        "stdout": {
+          "column_root": "<column>",
+          "active_count": 1,
+          "articles": [
+            {
+              "slug": "2026-12-sample",
+              "status": "review_passed",
+              "last_touched": "<date>",
+              "days_since_touched": "<days>",
+              "state_md_hint": "/szw-publish 2026-12-sample",
+              "next_command": "/szw-publish",
+              "next_command_full": "/szw-publish 2026-12-sample",
+              "next_reason": "多平台打包",
+              "priority_rank": [
+                2,
+                "<-days>"
+              ],
+              "article_dir": "articles/2026-12-sample",
+              "article_md_exists": true,
+              "is_known_status": true
+            }
+          ],
+          "global_recommendation": {
+            "slug": "2026-12-sample",
+            "command": "/szw-publish 2026-12-sample",
+            "status": "review_passed",
+            "reason": "多平台打包",
+            "priority_bucket": "most_recent"
+          }
+        },
+        "stderr": "",
+        "changes": {}
+      }
+    ]
+  }
+}
