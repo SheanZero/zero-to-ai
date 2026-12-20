@@ -1,5 +1,7 @@
 # 05-review.md 与审稿请求
 
+`prepare` 返回的阶段稿和提交的 `content` 只含 Markdown 正文。核心负责写入[文件格式版本](../../szw-init/templates/README.md#受管文件版本)。提交时另传本次准备的 `version`。
+
 ## 写一份能指导返修的报告
 
 按严重程度列问题。技术事实用 `fact`，推论用 `claim`，反方回应、越界和明确的编辑要求可用 `counterargument`、`boundary`、`style`。类别表达本稿的问题，不替作者推断长期偏好。
@@ -27,7 +29,7 @@
 
 ## 交接与本地复核
 
-遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。仅使用本版支持的受限环境，不能确定目标、材料公开性或隔离条件时转手动。
+手动执行时跳过本节。仅在作者另行授权自动调用时遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。不能确定目标、材料公开性或隔离条件时留在本地。
 
 [按请求执行整篇审稿](../SKILL.md#执行整篇审稿)时，`handoff review --slug <slug>` 的标准输入仅为 `{"version":"<version>"}`。不接受 `--section`。外部只给 `{"content":"…"}`，正文须有且只有一个非空的 `## §1 Phase 1` 部分。问题位置须在当版正文内。回答夹带其他字段、含 HIGH 又在正文声明通过，均退出 9。
 

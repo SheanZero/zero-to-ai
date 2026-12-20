@@ -17,7 +17,9 @@ description: Turn an article brief and verified claims into a section plan with 
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-outline/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败立即停止，不读配置、暂停记录、索引或稿件，不回退外层。旧版另建专栏。
+已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
 
@@ -27,7 +29,7 @@ python3 -B "$installed/szw_core/cli.py" prepare outline --slug "$slug"
 
 核对 `slug`、`article`、`status`，保留 `version`。先报告 `changed` 的文件及新旧摘要、`stale` 和 `artifacts.errors`。过期稿只能对照。显式重做时在准备和提交两端都加 `--rerun`。准备、只看建议或取消都不写文件。
 
-核对本次 `stage`、`action`、`section` 和 `rerun`。换专栏、换工具接续或改变操作范围，都要重新检查和准备，依据新上下文核实内容。仅通过核心更新阶段稿、`ARTICLE.md` 和 `.zero/STATE.md`。
+作者可为本次指令自选工具，不依赖历史会话。按 `prepare` 返回的 `article`、`artifacts`、`context` 核实依据和未决项，核对 `stage`、`action`、`section` 和 `rerun`。换工具、专栏或范围后重新检查、选稿和准备。`artifacts.files` 和提交的 `content` 只含正文，核心负责版本行、`ARTICLE.md` 和 `.zero/STATE.md`。
 
 ## 组织论证
 
@@ -47,10 +49,10 @@ python3 -B "$installed/szw_core/cli.py" commit outline --slug "$slug"
 ```
 
 - 保留手改时，两端都加 `--action revalidate` 并去掉 `--rerun`。核对本次准备的磁盘原文、每个引用与弱节，取得作者明确确认。只回传 `version`、`confirmed: true` 和 `verdict=passed`，不要传正文。
-- 按返回的 `slug`、`written`、`status`、`stale` 和 `next_action` 汇报。03 实质变化进入 `outline_done`，已有 04、05 保留并过期。通常下一步是 `/szw-write <slug>`。相同提交不重记，不自动起稿。
+- 成功报告 `slug`、`status`、`written`、`articles/<slug>/03-outline.md`、`stale`、未决项和 `next_action`。说明确认的节号及对应主张。03 实质变化进入 `outline_done`，已有 04、05 保留并过期。通常下一步是 `/szw-write <slug>`。相同提交不重记，不自动起稿。
 
 ## 出错时
 
-退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或旧版，3 索引或配置值异常，4 请求或配置格式错误，5 未决弱节、缺证或结论不符，9 定位、结构、确认或状态冲突。按提示核实后再操作。
+退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或缺专栏标志，3 索引或配置值异常，4 请求或配置格式错误，5 未决弱节、缺证或结论不符，9 定位、结构、确认或状态冲突。按提示核实后再操作。
 
-10 表示版本缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。
+10 表示准备 `version` 缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。

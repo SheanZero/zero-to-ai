@@ -1,5 +1,7 @@
 # 03-outline.md 与大纲请求
 
+`prepare` 返回的阶段稿和提交的 `content` 只含 Markdown 正文。核心负责写入[文件格式版本](../../szw-init/templates/README.md#受管文件版本)。提交时另传本次准备的 `version`。
+
 ## 让每节能回查主张
 
 01 的 `## Supporting Claims` 按列表顺序定义 C 编号。以本次 `artifacts.claims` 为准。在 02 已查证的 `artifacts.research_claims` 里选出本篇使用的主张。允许引用子集，说明哪些暂时搁置及原因。

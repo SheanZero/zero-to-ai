@@ -6,6 +6,7 @@ import re
 
 from flow import (BRIEF, DRAFT, FILES, RESEARCH, SECTIONS, T, PipelineCase, arguments,
                   new, snapshot)
+from output_fixture import stamped
 
 C1_ONLY = RESEARCH.partition("### C2")[0]
 SLICE = "## §2 Section Slices\n### §1. 计时\n- **Core claim**：C1\n"
@@ -110,4 +111,4 @@ class ContentGateTests(PipelineCase):
         self.assertEqual(sections, {"S1": {"title": "计时", "claims": ["C1"]}})
         draft = SECTIONS["S1"] + EXAMPLES
         self.assertEqual(self.submit("write", content=draft)["status"], "draft_done")
-        self.assertEqual((self.article / FILES["write"]).read_bytes(), draft.encode())
+        self.assertEqual((self.article / FILES["write"]).read_bytes(), stamped(draft).encode())

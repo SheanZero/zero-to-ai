@@ -258,7 +258,9 @@ Column/
 
 ## 11. 与其他工具协作
 
-**手动接续。** 默认在当前宿主处理。若要换宿主，在同一专栏用另一个宿主的安装路径重新 `check`、选稿和准备，核对标识、状态、主张和未决事项。仅询问、只读准备、取消、手改重验和缺少有效前置时均不自动调用。
+**按指令选工具。** 在相同专栏重新 `check`、选稿、准备。按[入口说明](../skills/write/szw-help/references/commands-catalog.md#跨工具接续)读取当前目标、有效原件和未决事项。保存后给出标识、状态、产物、未决项和下一步。明确手动时跳过外发，不修改长期设置。
+
+**文件版本。** 新输出标明格式 2。普通 Markdown 首行写 `<!-- szw-format: 2 -->`，文章元数据和 JSON 写 `format_version`。旧版或无标记输入直接用，不补标迁移。高于支持范围的格式提示升级工具。只在实际歧义处列出目标、差异、选项和后果，按作者答复继续。专栏根仍按 §1.2 检查。
 
 **执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，材料范围如下。
 
@@ -270,7 +272,7 @@ Column/
 
 ## 12. 实施与复验
 
-按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。V17 和 M1 的实际切换由用户单独执行，不能用模拟替代。三宿主指引、完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。三宿主指引、完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 

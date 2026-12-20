@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+from io import BytesIO
 import json
 from pathlib import Path
 import re
 import unicodedata
 
 from artifacts import markdown_lines
-from common import Problem, clean_config, find_root, identifier, safe_path
+from common import (FORMAT_VERSION, FormatConflict, Problem, article_header, article_version,
+                    check_version, clean_config, find_root, identifier, markdown_output,
+                    markdown_prefix, read_markdown, safe_path)
 
 CONFIG = ".zero/szw-config.json"
 STATE = ".zero/STATE.md"
@@ -32,10 +35,12 @@ def _check_root(root: Path) -> None:
         raise Problem(9, f"{root} 不是专栏根目录，请重新定位。")
 
 
-def parse_json(text: str) -> object:
+def parse_json(text: str, *, source: str | None = None) -> object:
     """拒绝重复键和 JSON 以外的浮点常量，避免同一份输入产生歧义。"""
     def unique(pairs: list[tuple]) -> dict:
         result = dict(pairs)
+        if source and sum(key == "format_version" for key, _ in pairs) > 1:
+            raise FormatConflict(source, "format_version 字段重复")
         if len(result) != len(pairs):
             raise ValueError("重复键")
         return result
@@ -48,8 +53,10 @@ def parse_json(text: str) -> object:
 def parse_config(data: bytes) -> dict:
     """仅供配置更新保留所有原字段。对外返回前必须调用 clean_config。"""
     try:
-        result = parse_json(data.decode())
+        result = parse_json(data.decode(), source=CONFIG)
         if isinstance(result, dict):
+            if "format_version" in result:
+                check_version(CONFIG, result["format_version"])
             return result
     except (ValueError, RecursionError):
         pass
@@ -171,6 +178,7 @@ def _fields(lines: list[str]) -> dict:
 
 
 def _frontmatter(data: bytes) -> tuple[list[str], int, dict]:
+    version = article_version("ARTICLE.md", data)
     lines = data.decode().splitlines(keepends=True)
     if not lines or lines[0].rstrip("\r\n") != "---":
         raise ValueError("缺少元数据起始行")
@@ -178,6 +186,8 @@ def _frontmatter(data: bytes) -> tuple[list[str], int, dict]:
     if end is None:
         raise ValueError("缺少元数据结束行")
     meta = _fields(lines[1:end])
+    if version is not None:
+        meta["format_version"] = version
     title = meta.get("title")
     checks = {
         "slug": _slug(meta.get("slug")),
@@ -227,7 +237,8 @@ def _field(key: str, value: object) -> str:
 
 def render_article(meta: dict, body: bytes) -> bytes:
     """生成完整 ARTICLE.md，正文含作者要求的前导空行。"""
-    fields = "\n".join(_field(k, v) for k, v in meta.items())
+    fields = "\n".join(_field(k, v) for k, v in meta.items() if k != "format_version")
+    fields = f"format_version: {FORMAT_VERSION}\n{fields}"
     data = f"---\n{fields}\n---\n".encode() + body
     parse_article(data)
     return data
@@ -240,9 +251,12 @@ def _eol(line: str) -> str:
 def update_article(data: bytes, changes: dict) -> bytes:
     """只替换变化字段或在末尾追加新字段，保留原文、注释和逐行换行符。"""
     lines, end, meta = _article(data)
-    for key in ("slug", "created_at", "linked_inbox"):
+    for key in ("format_version", "slug", "created_at", "linked_inbox"):
         if key in changes and changes[key] != meta.get(key):
             raise Problem(9, f"ARTICLE.md 的 {key} 不可修改，请核对目标文章。")
+    if all(key in meta and meta[key] == value for key, value in changes.items()):
+        return data
+    changes = {**changes, "format_version": FORMAT_VERSION}
     positions = {line.partition(":")[0]: i for i, line in enumerate(lines[1:end], 1)}
     for key, value in changes.items():
         if key in meta and value == meta[key]:
@@ -265,13 +279,7 @@ def _read_article(root: Path, slug: str, *, archived: bool = False) -> dict:
     path = safe_path(root, name)
     try:
         with path.open("rb") as stream:
-            header = [stream.readline()]
-            if header[0].rstrip(b"\r\n") == b"---":
-                for line in stream:
-                    header.append(line)
-                    if line.rstrip(b"\r\n") == b"---":
-                        break
-        meta = parse_article(b"".join(header))
+            meta = parse_article(article_header(stream))
     except OSError as exc:
         raise Problem(9, f"{name} 缺失或不可读，请核对索引和文章目录。") from exc
     except Problem as exc:
@@ -350,6 +358,7 @@ def _table(lines: list[str], name: str, headers: str) -> _Table:
 
 
 def _tables(data: bytes, code: int) -> tuple[list[str], _Table, _Table]:
+    markdown_prefix(BytesIO(data), STATE)
     try:
         lines = [line.decode() for line in data.splitlines(keepends=True)]
         visible = _visible(lines)
@@ -396,7 +405,8 @@ def read_column(root: Path, *, invalid_code: int = 3,
     """一次校验索引和元数据，返回活动行、完成行、活动稿元数据及暂停记录。"""
     _check_root(root)
     try:
-        data = safe_path(root, STATE).read_bytes()
+        with safe_path(root, STATE).open("rb") as stream:
+            _, data = read_markdown(stream, STATE)
     except OSError as exc:
         raise Problem(invalid_code, f"{STATE} 缺失或不可读，请核对索引和访问权限。") from exc
     _, active, done = _tables(data, invalid_code)
@@ -559,4 +569,8 @@ def update_index(data: bytes, slug: str, status: str, today: str, *,
     else:
         number = active.numbers[slug]
         lines[number] = row + _eol(lines[number])
-    return "".join(lines).encode()
+    result = "".join(lines).encode()
+    if result == data:
+        return data
+    _, body = read_markdown(BytesIO(result), STATE)
+    return markdown_output(STATE, body)

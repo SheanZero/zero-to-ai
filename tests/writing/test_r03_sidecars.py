@@ -6,6 +6,7 @@ import os
 
 from flow import (CANDIDATE, DRAFT, EVIDENCE, HISTORY, REPAIR, RESEARCH, REVIEW, S, SECTIONS,
                   STYLE, T, PipelineCase, arguments, new, snapshot)
+from output_fixture import HEADER
 
 
 class SidecarTests(PipelineCase):
@@ -24,7 +25,7 @@ class SidecarTests(PipelineCase):
         bank.append({"topic": "extra", "sources": [first]})
         self.command(*args, data=data, readonly=False)
         saved = path.read_bytes()
-        self.assertTrue(saved.startswith(prefix))
+        self.assertTrue(saved.startswith(HEADER.encode() + prefix))
         self.assertEqual(saved.count(b"### "), 3)
         self.assertEqual(saved.count(f"`{S}` (claim C1,".encode()), 2)
         self.assertEqual(saved.count(f"`{S}` (claim C2,".encode()), 1)
@@ -60,6 +61,7 @@ class SidecarTests(PipelineCase):
         folder = self.root / HISTORY
         index = folder / "INDEX.md"
         first, = folder.glob("01-both-full-*.md")
+        self.assertTrue(first.read_bytes().startswith(HEADER.encode()))
         self.assertRegex(first.name, r"^01-both-full-\d{4}-\d\d-\d\dT\d\d-\d\d\.md$")
         self.assertEqual(first.read_bytes().split(b"-->\n\n", 1)[1], DRAFT.encode())
         row, = [line for line in index.read_bytes().splitlines() if line.startswith(b"| 01 ")]
@@ -71,6 +73,7 @@ class SidecarTests(PipelineCase):
         index.write_bytes(index.read_bytes() + notes)
         self.submit("write", section="S2", content=REPAIR.rstrip())
         second, = folder.glob("02-polish-S2-*.md")
+        self.assertTrue(second.read_bytes().startswith(HEADER.encode()))
         self.assertEqual(second.read_bytes().split(b"-->\n\n", 1)[1], REPAIR.encode())
         self.assertTrue(index.read_bytes().endswith(notes))
         self.assertLess(index.read_bytes().index(b"| 02 |"), index.read_bytes().index(row))
@@ -102,7 +105,9 @@ class SidecarTests(PipelineCase):
             with self.subTest(fields=fields):
                 self.command(*args, data=dict(data, **fields), code=code)
         index = self.root / HISTORY / "INDEX.md"
-        index.write_bytes(index.read_bytes() * 2)
+        original = index.read_bytes()
+        self.assertTrue(original.startswith(HEADER.encode()))
+        index.write_bytes(original + original.removeprefix(HEADER.encode()))
         self.submit("write", section="S2", code=9)
 
     def test_v28_only_the_author_section_survives_in_write_context(self) -> None:
@@ -122,7 +127,7 @@ class SidecarTests(PipelineCase):
         ]
         self.submit("review", style_candidates=candidates)
         saved = profile.read_bytes()
-        self.assertTrue(saved.startswith(confirmed))
+        self.assertTrue(saved.startswith(HEADER.encode() + confirmed))
         self.assertEqual(saved.count(CANDIDATE.encode()), 1)
         rows = [line for line in saved.splitlines() if S.encode() in line]
         self.assertEqual(len(rows), 6)

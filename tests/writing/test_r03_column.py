@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from output_fixture import stamped
 from test_r02_scope import S, T, WRITE, snapshot
 
 DAY = "2026-12-01"
@@ -24,7 +25,7 @@ BODY = "\r\n# 作者原文\n\n## Source Material\r\nstatus: draft_done\n---\n结
 
 
 def article(slug: str, status: str = "created") -> bytes:
-    fields = (f"---\r\nslug: {slug}\ntitle: '标题：{slug}'\n# 保留注释\r\ntype: tech-blog\n"
+    fields = (f"---\r\nformat_version: 2\nslug: {slug}\ntitle: '标题：{slug}'\n# 保留注释\r\ntype: tech-blog\n"
               f"target_platforms: [blog, wechat]\nstatus: {status}\r\ncreated_at: {DAY}\n"
               "linked_series: null\nlinked_inbox: null\n---\r\n")
     return fields.encode() + BODY
@@ -196,6 +197,7 @@ class ColumnTests(unittest.TestCase):
     def test_v09_metadata_round_trip_only_changes_named_fields(self) -> None:
         data = article(S)
         parsed = self.column.parse_article(data)
+        self.assertEqual(parsed["format_version"], 2)
         self.assertIsNone(parsed["linked_inbox"])
         self.assertEqual(parsed["target_platforms"], ["blog", "wechat"])
         self.assertEqual(self.column.update_article(data, parsed), data)
@@ -217,7 +219,7 @@ class ColumnTests(unittest.TestCase):
         self.rejected(9, self.column.update_article, data, {"slug": T})
 
     def test_v09_raw_row_and_preserved_unrelated_bytes(self) -> None:
-        before = (EMPTY.replace(ACTIVE, ACTIVE + OTHER) + "\n## 作者备注\n无末尾换行").encode()
+        before = stamped(EMPTY.replace(ACTIVE, ACTIVE + OTHER) + "\n## 作者备注\n无末尾换行").encode()
         self.assertIsNone(self.column.index_row(before, S))
         inserted = self.column.update_index(before, S, "created", DAY, create=True)
         self.assertEqual(inserted, before.replace(ACTIVE.encode(), (ACTIVE + FIRST).encode()))
@@ -232,7 +234,7 @@ class ColumnTests(unittest.TestCase):
     def test_v09_table_and_counter_examples_are_not_writable(self) -> None:
         sample = "~~~md\n" + EMPTY + "## Column Status\n- Articles in progress: 0\n~~~\n"
         quoted = "> ## Active Articles\n> | Slug | Status | Last touched | Next action |\n"
-        prefix = sample + quoted
+        prefix = stamped(sample + quoted)
         genuine = EMPTY + "## Column Status\n- Articles in progress: 0\n"
         data = (prefix + genuine).encode()
         expected = genuine.replace(ACTIVE, ACTIVE + FIRST).replace("progress: 0", "progress: 1")

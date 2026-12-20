@@ -1,5 +1,7 @@
 # 02-research.md 与查证请求
 
+`prepare` 返回的阶段稿和提交的 `content` 只含 Markdown 正文。核心负责写入[文件格式版本](../../szw-init/templates/README.md#受管文件版本)。提交时另传本次准备的 `version`。
+
 ## 报告写法
 
 使用本次 `artifacts.claims` 中的编号。02 可以引用子集。对尚未查证的主张说明缺口，不能把它用于大纲。下例把同一对日志支撑的两个事实合在一起诊断。
@@ -32,7 +34,7 @@
 
 ## 交接与本地复核
 
-遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。仅使用本版支持的受限环境，不能确定目标、材料公开性或隔离条件时转手动。
+手动执行时跳过本节。仅在作者另行授权自动调用时遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。不能确定目标、材料公开性或隔离条件时留在本地。
 
 [按请求执行查证](../SKILL.md#执行查证或只核对-c1)时，`handoff research --slug <slug>` 的标准输入只含原 `version` 和可选的 `claims`。例如 `{"version":"<version>","claims":["C1"]}`。省略 `claims` 取当前 01 的全部主张。空数组、重复、未知或不合格式的编号都会被拒绝，不得省略选区重试。
 

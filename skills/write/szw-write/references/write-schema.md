@@ -1,8 +1,10 @@
 # 04-draft.md、写稿请求与历史快照
 
+`prepare` 返回的阶段稿和提交的 `content` 只含 Markdown 正文。核心负责写入[文件格式版本](../../szw-init/templates/README.md#受管文件版本)。提交时另传本次准备的 `version`。
+
 ## 交接与本地复核
 
-遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。仅使用本版支持的受限环境，不能确定目标、材料公开性或隔离条件时转手动。
+手动执行时跳过本节。仅在作者另行授权自动调用时遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。不能确定目标、材料公开性或隔离条件时留在本地。
 
 [按请求执行写稿](../SKILL.md#执行写稿)时，`handoff write --slug <slug>` 的标准输入仅为 `{"version":"<version>"}`。若准备指定了 `--section S2` 或 `--rerun`，交接和提交都带相同参数。外部只返回 `{"content":"…"}`。全文须符合 03 的全部节号，单节只能是[指定节的完整标题与正文](section-naming.md#全文与单节)。
 
@@ -24,7 +26,7 @@
 }
 ```
 
-**单节**的两次命令都加 `--section S2`。只传[完整的这一节](section-naming.md)。
+**单节**的两次命令都加 `--section S2`。只传[完整的这一节](section-naming.md)。保留原文件版本行及目标节外的字节，未标记的稿件也不补标。
 
 ```json
 {
@@ -53,6 +55,7 @@
 快照名示例为 `02-polish-S2-2026-12-16T14-20.md`。从现有最大序号继续，范围是 `full` 或 S 编号。元信息注释后保存提交完成时的全文或目标节，正文中不写运行日志。
 
 ```md
+<!-- szw-format: 2 -->
 <!--
 mode: polish
 target: S2

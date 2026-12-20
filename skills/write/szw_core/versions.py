@@ -9,8 +9,9 @@ from pathlib import Path
 import re
 
 from artifacts import FILES
-from column import CONFIG, SLUG, STATE, index_row
-from common import Problem, checked_directory, find_root, safe_path
+from column import CONFIG, SLUG, STATE, index_row, parse_config
+from common import (FormatConflict, Problem, article_header, article_version, checked_directory,
+                    find_root, managed_document, markdown_prefix, read_markdown, safe_path)
 
 
 def _file(root: Path, name: str) -> str | None:
@@ -18,7 +19,20 @@ def _file(root: Path, name: str) -> str | None:
     path = safe_path(root, name)
     try:
         with path.open("rb") as stream:
-            digest = sha256()
+            parts = name.split("/")
+            article = len(parts) == 3 and parts[0] == "articles"
+            if name == CONFIG:
+                data = stream.read()
+                parse_config(data)
+                return sha256(data).hexdigest()
+            prefix = b""
+            if managed_document(name) or (article and parts[-1] in FILES.values()):
+                prefix = b"".join(markdown_prefix(stream, name))
+            elif article and parts[-1] == "ARTICLE.md":
+                prefix = article_header(stream)
+                article_version(name, prefix)
+            # 版本绑定整个原件，归档附件和历史快照保持流式读取。
+            digest = sha256(prefix)
             for block in iter(lambda: stream.read(1 << 20), b""):
                 digest.update(block)
             return digest.hexdigest()
@@ -62,11 +76,13 @@ def _archive(root: Path, slug: str) -> dict[str, str | None]:
 
 
 def _inputs(root: Path, slug: str, stage: str, action: str) -> dict[str, str | None]:
-    """与 reading.prepare 的资料范围同步。只绑定本篇的索引行，允许其他行移动或更新。"""
-    row = index_row(safe_path(root, STATE).read_bytes(), slug)
+    """与 reading.prepare 的资料范围同步。只绑定索引格式和本篇的索引行，允许其他行移动或更新。"""
+    with safe_path(root, STATE).open("rb") as stream:
+        header, state = read_markdown(stream, STATE)
+    row = index_row(state, slug)
     if row is None:
         raise Problem(9, f"{slug} 缺少索引行，请核对 STATE.md。")
-    inputs = {STATE: sha256(row).hexdigest()}
+    inputs = {STATE: sha256(header + row).hexdigest()}
     if action == "abort":
         inputs.update(_archive(root, slug))
         return inputs
@@ -120,6 +136,8 @@ def _version(root: Path, slug: str, stage: str, action: str, section: str | None
             "inputs": _inputs(root, slug, stage, action),
         }
         return sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    except FormatConflict:
+        raise
     except Problem as exc:
         raise Problem(exc.code, str(exc).replace(str(root) + os.sep, "")) from None
     except OSError:
@@ -142,6 +160,8 @@ def verify(root: Path, slug: str, stage: str, version: object, *, action: str = 
         raise stale
     try:
         current = _version(root, slug, stage, action, section, rerun)
+    except FormatConflict:
+        raise
     except Problem as exc:
         if exc.code in (1, 3, 11):
             raise

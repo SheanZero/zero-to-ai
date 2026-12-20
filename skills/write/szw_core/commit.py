@@ -9,7 +9,7 @@ import re
 import artifacts
 from artifacts import FILES, headings, markdown_lines
 import column
-from common import Problem, safe_path
+from common import FORMAT_HEADER, Problem, markdown_output, safe_path
 import rules
 import sidecars
 import storage
@@ -153,7 +153,8 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
         version = request.get("version")
         versions.verify(root, target, stage, version, **scope)
         _, _, meta = column.resolve_article(root, cwd, target)
-        files = artifacts.read_files(root, target)
+        headers = {}
+        files = artifacts.read_files(root, target, headers=headers)
         content = request.get("content")
         if section is not None:
             if "write" not in files:
@@ -196,7 +197,9 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
         updates = {article: _article(original, changes, stage, action, today, content, request)}
         dirs = []
         if action == "commit" and files.get(stage) != content:
-            updates[f"{folder}/{FILES[stage]}"] = content.encode()
+            path = f"{folder}/{FILES[stage]}"
+            header = headers[stage] if section else FORMAT_HEADER
+            updates[path] = markdown_output(path, content.encode(), header)
             old = meta.get("stages", {}).get(stage, {})
             if old.get("sha256") != updated["stages"][stage]["sha256"]:
                 extra, dirs = sidecars.outputs(root, target, stage, content, request)

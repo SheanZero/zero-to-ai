@@ -17,9 +17,11 @@ description: Create and register one article in a writing column. Use when start
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-new-article/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和配置须为独立普通文件。失败就地停止，不读配置、暂停记录、索引、素材或稿件，不回退外层。旧版请另建专栏。
+已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
 
-通过后只在返回的 `root` 内操作。配置仅用核心过滤后的结果，不直接打开配置或本机设置。已有明确选择时直接采用，作者只要建议或取消时不写文件。
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
+
+通过后只在返回的 `root` 内操作。配置仅用核心过滤后的结果，不直接打开配置或本机设置。采用作者本次明确的选择，不依赖历史会话。只要建议或取消时不写文件。
 
 ## 确认建文信息
 
@@ -41,9 +43,9 @@ python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type tech-bl
   --title "缓存复测" --platforms blog,wechat --from-inbox idea --series engineering
 ```
 
-核心按[文章契约](references/article-md-schema.md)和[正文模板](templates/ARTICLE.md)建立 `articles/<slug>/ARTICLE.md`，在 `.zero/STATE.md` 增加活动行，按需登记系列。三项完成后才在同一次可恢复写入中移动素材，`done` 保留原字节。不得手动先移件、删除素材、覆盖同名文件或重复追加系列。
+核心按[文章契约](references/article-md-schema.md)和[正文模板](templates/ARTICLE.md)建立 `articles/<slug>/ARTICLE.md`，前置区含 `format_version: 2`。在 `.zero/STATE.md` 增加活动行，按需登记系列。三项完成后才在同一次可恢复写入中移动素材，`done` 保留原字节。不得手动先移件、删除素材、覆盖同名文件或重复追加系列。
 
-退出 0 时 stdout 为 JSON。核对 `slug`、`title`、`type`、`target_platforms`、`created_at`、`linked_series`、`linked_inbox`、`status`、`article` 和 `next_action`。报告创建位置、实际关联和原件去向。初态为 `created`，建议 `/szw-discuss` 并带实际 `slug`，不自动继续。
+退出 0 时 stdout 为 JSON。核对 `slug`、`title`、`type`、`target_platforms`、`created_at`、`linked_series`、`linked_inbox`、`status`、`article` 和 `next_action`。报告创建位置、实际关联、原件去向和待讨论的事项。下次讨论从 `prepare discuss` 取得文章类型、平台和 `article.source_material`。初态为 `created`，建议 `/szw-discuss` 并带实际 `slug`，不自动继续。
 
 ## 失败和恢复
 
@@ -51,7 +53,7 @@ python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type tech-bl
 
 | 退出码 | 处理 |
 |---|---|
-| 1 | 未建栏或旧版。进入新版目录，或另建专栏。 |
+| 1 | 未建栏或缺专栏标志。进入新版目录，或另建专栏。 |
 | 2 | 活动、归档目录或索引已占用该 `slug`。先核对既有登记。 |
 | 3 | `slug` 非法，或默认平台读取时发现其他配置值无效。 |
 | 4 | 文章类型无效，或所用配置无法解析。 |

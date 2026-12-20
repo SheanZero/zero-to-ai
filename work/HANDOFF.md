@@ -6,7 +6,7 @@
 
 先核对工作树、基线、批准摘要和最近一条实施记录，再看对应阶段的独立验收结果。[R02](../specs/2026-12-16-writing-core/validation.md#r02) 的 12 包记录属于合并辅助能力前的历史阶段。[R03](../specs/2026-12-16-writing-core/validation.md#r03) 须在最终入口重测全部保护。完成状态以验收记录和[路线图](../specs/roadmap.md)为准。
 
-[R04 第二轮](../specs/2026-12-20-install-handoff/validation.md#r04)已登记。R05 增加交接模块，须在最终包复验 R04。[V17](../distribution/README.md#v17) 及 M1 的真实切换由用户单独执行，未取得真实有效证据前不能登记通过。
+[R04 安装与发现](../specs/2026-12-20-install-handoff/validation.md#r04)已通过。按[逐条选工具的决定](../specs/adr/README.md#file-handoff)，R05 的 V17 已取消，M1 无需指定宿主往返。保留原有真实调用和受控程序的证据边界。
 
 [写作蓝图](../study/fan.md) §2–5 按 9 类列出 26 项能力，原分组分别为 12、6、8 项。**当前可用 10 个 Skill，另 16 项仍在规划**。[差异表](../tests/writing/differences.md)逐项列出历史名称、15 个脚本及原 32 步的新去向。旧脚本和旧参数无转接层。冻结证据保留原样。
 
@@ -45,7 +45,13 @@
 3. `commit <阶段> --slug <标识>` 从标准输入接收带原 `version` 的 JSON。显式重做在两端都加 `--rerun`。弃稿单独用 `prepare discuss --action abort`，核实版本、作者确认和理由，再用 `abort discuss`。保留整篇至 `articles/archived/<slug>/`。取消追问不等于弃稿。
 4. 上游内容改变时同步退回状态并标明下游过期，保留旧文件。已审 04 改变后回到 `draft_done`，过期 05 不再放行。准备识别手改后若作者希望保留，按该阶段原文复核并确认，准备与提交都用 `--action revalidate`，不用 `--section` 或 `--rerun`，不传替代正文。重验 01 后从查证继续，重验 04 后复审。
 
-### 按阶段交接
+### 依靠文件接续
+
+作者逐条选工具。读取前执行相应的只读准备，依据专栏文件还原目标、正文、依据和未决项，不要求复制上一次对话。提交后以实际 `slug`、`status`、`written`、`stale`、产物路径和 `next_action` 说明结果。仅询问或作者选择手动时不转交。
+
+[输出文件格式](../specs/adr/README.md#output-format)为 2。专栏根仍须通过检查。文件本身版本较旧或没有标记时直接用，不做迁移。遇到有歧义的输入，列出目标、冲突处和各选项后果后等用户决定。文件格式过新时提示升级工具。
+
+### 可选的自动交接
 
 查证、写稿、审稿分别读取 `stages.research`、`stages.write`、`stages.review`。每组默认 `current/default/false`，工具偏好不授权。能改专栏配置的人也能改授权。接手不熟悉的专栏先用 `config show` 和 `config validate` 与作者核对。作者自行换宿主时重新 `check`、选稿和准备。
 
@@ -75,7 +81,7 @@ python3 -B -m unittest discover -s tests/writing -v
 python3 -B tests/writing/replay_r01.py
 ```
 
-按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)的受控进程与真实切换分开记录。R06、M4 的三宿主范围仍按路线图留待后续。
+按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)仅记录实际执行的用例，无需另做跨宿主实测。R06、M4 的三宿主范围仍按路线图留待后续。
 
 R02、R03 的 V01–V31 不覆盖模型交接、完整导入、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
 

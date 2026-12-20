@@ -1,5 +1,7 @@
 # 01-brief.md 与讨论请求
 
+`prepare` 返回的阶段稿和提交的 `content` 只含 Markdown 正文。核心负责写入[文件格式版本](../../szw-init/templates/README.md#受管文件版本)。提交时另传本次准备的 `version`。
+
 `commit discuss` 的标准输入是一个 UTF-8 JSON 对象。示例中的 `version` 占位须换成本次 `prepare discuss` 的原值。`content` 由对话整理为完整 Markdown，核心不会根据零散字段代写正文。
 
 ## 普通提交

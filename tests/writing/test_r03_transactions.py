@@ -47,6 +47,7 @@ class TransactionTests(unittest.TestCase):
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = install / "szw_core/cli.py"
         self.command("init", str(self.root), readonly=False)
+        self.assertEqual(self.command("check")["root"], str(self.root))
         self.state = self.root / STATE
         self.pending = self.root / PENDING
         self.done = self.root / DONE

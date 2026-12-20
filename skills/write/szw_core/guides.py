@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 import re
 
-from common import Problem, find_root, safe_path
+from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, FormatConflict, Problem,
+                    check_tag, check_version, find_root, markdown_output, safe_path)
 import storage
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "szw-init/templates"
@@ -32,12 +33,18 @@ def parse(raw: bytes, filename: str) -> dict[str, Block]:
     """仅识别独占一行的成对标记。结束标记后的换行也属于区外。"""
     result = {}
     current = None
+    versioned = False
     offset = 0
     for number, line in enumerate(raw.splitlines(keepends=True), 1):
         body = line.rstrip(b"\r\n")
         start = START.fullmatch(body)
         end = END.fullmatch(body)
-        if start and current is None and start[1].decode() not in result:
+        if FORMAT_PREFIX.search(body):
+            if versioned or current or result:
+                raise FormatConflict(filename, "指引格式版本行重复或位置不明")
+            check_tag(filename, body)
+            versioned = True
+        elif start and current is None and start[1].decode() not in result:
             current = start[1].decode()
             begin = offset
         elif end and end[1].decode() == current:
@@ -92,13 +99,13 @@ def append(original: bytes, extra: bytes) -> bytes:
 def initial(root: Path, title: str) -> dict[str, bytes]:
     """新建时只向无标记的作者文件末尾添加指引。"""
     updates = {}
-    record = {}
+    record = {"format_version": FORMAT_VERSION}
     for name in GUIDES:
         existing = optional_file(root, name) or b""
         if parse(existing, name):
             raise Problem(9, f"{name} 已有受管区，请另选独立目录建栏。")
         content = template(name).replace(b"<column_name>", title.encode())
-        updates[name] = append(existing, content)
+        updates[name] = append(existing, markdown_output(name, content))
         for section, block in parse(updates[name], name).items():
             record[f"{name}:{section}"] = digest(block.raw)
     updates[RECORD] = encode(record)
@@ -107,10 +114,15 @@ def initial(root: Path, title: str) -> dict[str, bytes]:
 
 def read_record(raw: bytes | None) -> dict:
     """缺失、格式错误或摘要不匹配，均不能证明区块未经手改。"""
+    trusted = True
+
     def unique(items: list[tuple[str, object]]) -> dict:
+        nonlocal trusted
         result = dict(items)
         if len(result) != len(items):
-            raise ValueError("重复摘要")
+            if sum(key == "format_version" for key, _ in items) > 1:
+                raise FormatConflict(RECORD, "format_version 字段重复")
+            trusted = False
         return result
 
     try:
@@ -118,6 +130,10 @@ def read_record(raw: bytes | None) -> dict:
     except (ValueError, RecursionError):
         return {}
     if not isinstance(data, dict):
+        return {}
+    if "format_version" in data:
+        check_version(RECORD, data["format_version"])
+    if not trusted:
         return {}
     return {key: value for key, value in data.items()
             if re.fullmatch(r"(CLAUDE|AGENTS)\.md:[a-z][a-z0-9-]*", key)
@@ -149,6 +165,7 @@ def preview(root: Path, only: list[str] | None) -> tuple[dict, dict[str, bytes]]
         inputs["template/" + filename] = digest(source)
         raw = original or b""
         old = parse(raw, filename)
+        first = not old and not FORMAT_PREFIX.search(raw)
         new = parse(source, filename)
         result = bytearray()
         cursor = 0
@@ -186,6 +203,9 @@ def preview(root: Path, only: list[str] | None) -> tuple[dict, dict[str, bytes]]
                     cursor = len(raw)
                 if result and not result.endswith((b"\n", b"\r")):
                     result.extend(eol)
+                if first:
+                    result.extend(FORMAT_TAG + eol)
+                    first = False
                 result.extend(after + eol)
             # null 记住已经确认删除的区块。重复预览同一选区时不误报为拼写错误。
             record[key] = digest(after) if after else None
@@ -196,6 +216,7 @@ def preview(root: Path, only: list[str] | None) -> tuple[dict, dict[str, bytes]]
     removed = {key for key, value in record.items() if value is None}
     if selected.difference(removed, (item["key"] for item in changes)):
         raise Problem(9, "指引选区不存在，请先运行 guides 核对文件和区块名。")
+    record["format_version"] = FORMAT_VERSION
     if updates and encode(record) != previous:
         updates[RECORD] = encode(record)
     binding = {

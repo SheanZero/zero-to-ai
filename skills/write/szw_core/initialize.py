@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 
 import column
-from common import Problem, clean_config, find_root, nearest_root, safe_path
+from common import (DECISIONS, DOCUMENTS, FORMAT_VERSION, Problem, clean_config,
+                    find_root, markdown_output, nearest_root, safe_path)
 import guides
 import storage
 
@@ -17,12 +18,6 @@ DIRS = (
     "editorial-adr", "glossary", "inbox", "inbox/pending", "inbox/done",
     "series", "summaries", ".zero", ".zero/evidence", ".zero/audits", ".zero/writing-history",
 )
-DECISIONS = {
-    "0001": "0001-no-benchmark-dumping.md",
-    "0002": "0002-tool-review-needs-action.md",
-    "0003": "0003-no-anxiety-farming.md",
-}
-DOCUMENTS = ("COLUMN.md", "EDITORIAL_CONTEXT.md", "ROADMAP.md", ".zero/STATE.md")
 FILES = (
     *DOCUMENTS, ".gitignore", ".zero/FORMAT", ".zero/szw-config.json",
     *guides.GUIDES, guides.RECORD, *(f"editorial-adr/{item}" for item in DECISIONS.values()),
@@ -97,19 +92,23 @@ def render(root: Path, values: dict, choices: list[str]) -> dict[str, bytes]:
             raise Problem(9, f"{name} 已有原件，请另选独立目录建栏。")
 
     ignore = guides.optional_file(root, ".gitignore") or b""
-    updates = {".gitignore": guides.append(ignore, read_template(".gitignore").encode())}
+    ignore_rules = f"# szw-format: {FORMAT_VERSION}\n" + read_template(".gitignore")
+    updates = {".gitignore": guides.append(ignore, ignore_rules.encode())}
     decisions = []
     for n in choices:
         name = DECISIONS[n]
         text = read_template("adrs/" + name).replace("<YYYY-MM-DD>", values["date"])
-        updates[f"editorial-adr/{name}"] = text.encode()
+        relative = f"editorial-adr/{name}"
+        updates[relative] = markdown_output(relative, text.encode())
         decisions.append("- " + text.splitlines()[0].removeprefix("# "))
     context = {**values, "decisions": "\n".join(decisions) or "暂无已采纳的编辑决定。"}
     for name in DOCUMENTS:
         text = read_template(Path(name).name)
-        updates[name] = re.sub(r"<([a-z_]+)>", lambda m: context[m[1]], text).encode()
+        rendered = re.sub(r"<([a-z_]+)>", lambda m: context[m[1]], text)
+        updates[name] = markdown_output(name, rendered.encode())
 
     config = config_defaults()
+    config["format_version"] = FORMAT_VERSION
     config["writing_lang"] = values["writing_lang"]
     updates[".zero/szw-config.json"] = guides.encode(config)
     updates.update(guides.initial(root, values["column_name"]))

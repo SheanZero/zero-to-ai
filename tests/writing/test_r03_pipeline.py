@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -14,6 +13,7 @@ from faults import pause
 from flow import (BRIEF, CANDIDATE, DRAFT, EVIDENCE, FAILED, FILES, HISTORY, OUTLINE, POLISHED,
                   REDRAFT, REPAIR, RESEARCH, REVIEW, S, SECTIONS, STAGES, STYLE, T,
                   PipelineCase, arguments, new, payload, snapshot)
+from output_fixture import body_digest, stamped
 from test_r02_scope import PROBE
 from test_r03_reading import ACTIVE, ROW_T, metadata
 
@@ -44,12 +44,13 @@ class PipelineTests(PipelineCase):
         self.assertEqual(result["stale"], list(stale))
         self.assertIn(S, result["next_action"])
         header = (self.article / "ARTICLE.md").read_bytes().split(b"---\n")[1].decode().splitlines()
+        self.assertIn("format_version: 2", header)
         self.assertIn(f"status: {expected}", header)
         stages = json.loads(next(line[8:] for line in header if line.startswith("stages: ")))
         dependencies = {}
         last = "review" if expected == "review_failed" else STAGES[DONE.index(expected)]
         for stage in STAGES[:STAGES.index(last) + 1]:
-            digest = sha256((self.article / FILES[stage]).read_bytes()).hexdigest()
+            digest = body_digest((self.article / FILES[stage]).read_bytes())
             self.assertEqual(stages[stage]["sha256"], digest)
             self.assertEqual(stages[stage]["dependencies"], dependencies)
             dependencies[stage] = digest
@@ -70,7 +71,7 @@ class PipelineTests(PipelineCase):
         for stage, status, content in zip(STAGES[:4], DONE, CONTENTS):
             result = self.submit(stage)
             self.assert_status(result, status)
-            self.assertEqual((self.article / FILES[stage]).read_bytes(), content.encode())
+            self.assertEqual((self.article / FILES[stage]).read_bytes(), stamped(content).encode())
         self.assertIn(BRIEF.splitlines()[1], (self.article / "ARTICLE.md").read_text(encoding="utf-8"))
         evidence = (self.root / EVIDENCE).read_text(encoding="utf-8")
         for fragment in ("### 材料 (2026-12-16)", "https://example.org/", "摘录", S, "C1"):
@@ -85,7 +86,7 @@ class PipelineTests(PipelineCase):
         self.submit("write", section="S2", content=REPAIR + SECTIONS["S3"], code=5)
         self.submit("write", section="S2", content=REDRAFT, mode="draft")
         draft = self.article / DRAFT_PATH
-        self.assertEqual(draft.read_bytes(), DRAFT.replace(SECTIONS["S2"], REDRAFT).encode())
+        self.assertEqual(draft.read_bytes(), stamped(DRAFT.replace(SECTIONS["S2"], REDRAFT)).encode())
         self.submit("review", content=FAILED, verdict="review_passed", code=5)
         result = self.submit("review", content=FAILED, verdict="review_failed", style_candidates=[])
         self.assert_status(result, "review_failed")
@@ -94,16 +95,16 @@ class PipelineTests(PipelineCase):
         self.assertEqual(prepared["artifacts"]["repair_section"], "S2")
         self.assertIn("去掉因果推断", prepared["context"]["feedback"][0])
         self.assert_status(self.submit("write", section="S2"), "draft_done", ("review",))
-        self.assertEqual(draft.read_bytes(), DRAFT.replace(SECTIONS["S2"], REPAIR).encode())
+        self.assertEqual(draft.read_bytes(), stamped(DRAFT.replace(SECTIONS["S2"], REPAIR)).encode())
         review = self.article / REVIEW_PATH
-        self.assertEqual(review.read_bytes(), FAILED.encode())
+        self.assertEqual(review.read_bytes(), stamped(FAILED).encode())
         self.assertEqual(self.prepare("review")["context"]["comparison"]["diff_pct"], 0)
         self.assert_status(self.submit("review"), "review_passed")
         self.assertIn(CANDIDATE, (self.root / STYLE).read_text(encoding="utf-8"))
         polished = self.submit("write", mode="polish", content=POLISHED)
         self.assert_status(polished, "draft_done", ("review",))
-        self.assertEqual(draft.read_bytes(), POLISHED.encode())
-        self.assertEqual(review.read_bytes(), REVIEW.encode())
+        self.assertEqual(draft.read_bytes(), stamped(POLISHED).encode())
+        self.assertEqual(review.read_bytes(), stamped(REVIEW).encode())
         self.assertEqual(self.command("progress")["global_recommendation"]["next_action"],
                          f"/szw-review {S}")
         self.command(*arguments("review", action="revalidate", prepare=True), code=9)
@@ -215,7 +216,7 @@ class PipelineTests(PipelineCase):
         self.command(*args, data={**no_version, "advance_status_to": "published"}, code=4)
         self.command(*args, data=no_version, code=10)
         self.command(*args, data={**data, "advance_status_to": "draft_done"}, code=6)
-        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), DRAFT.encode())
+        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), stamped(DRAFT).encode())
 
         # S 的版本仍应有效。锁外修改 T 的行、换行和文章笔记都须按原字节保留。
         later = ROW_T.replace("2026-12-01", "2026-12-02") + "\r\n"
@@ -227,7 +228,7 @@ class PipelineTests(PipelineCase):
         self.assertEqual(self.state.read_bytes().count(later.encode()), 1)
         self.assertNotIn(ROW_T.encode(), self.state.read_bytes())
         self.assertEqual(snapshot(other), saved)
-        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), POLISHED.encode())
+        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), stamped(POLISHED).encode())
 
     def test_v13_v26_new_target_and_replay_each_first_commit(self) -> None:
         for stage, status in zip(STAGES, DONE):
@@ -310,7 +311,7 @@ class PipelineTests(PipelineCase):
 
         saved = snapshot(other)
         self.assert_status(self.command(*commit, data=proposal, readonly=False), "brief_done")
-        self.assertEqual((self.article / FILES["discuss"]).read_bytes(), BRIEF.encode())
+        self.assertEqual((self.article / FILES["discuss"]).read_bytes(), stamped(BRIEF).encode())
         self.assertEqual(snapshot(other), saved)
 
     def test_v26_write_scope_swaps_and_cross_directory_success(self) -> None:
@@ -324,14 +325,14 @@ class PipelineTests(PipelineCase):
         args, data = requests["S2"]
         self.command(*args, data=data, cwd=self.article, readonly=False)
         revised = DRAFT.replace(SECTIONS["S2"], REPAIR)
-        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), revised.encode())
+        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), stamped(revised).encode())
         fresh = SECTIONS["S1"].replace("九秒", "9 秒")
         args, data = self.request("write", cwd=self.article, section="S1", content=fresh)
         self.command(*args, data=data, readonly=False)
         self.assertEqual((self.article / DRAFT_PATH).read_bytes(),
-                         revised.replace(SECTIONS["S1"], fresh).encode())
+                         stamped(revised.replace(SECTIONS["S1"], fresh)).encode())
         self.submit("write")
-        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), DRAFT.encode())
+        self.assertEqual((self.article / DRAFT_PATH).read_bytes(), stamped(DRAFT).encode())
 
     def test_v27_codex_preference_neither_runs_a_tool_nor_enters_context(self) -> None:
         """PATH 替身和审计钩子观察真实子进程。对话文本的纸面走查另外记录。"""
@@ -405,7 +406,7 @@ class PipelineTests(PipelineCase):
             self.submit(stage, code=9)
             prepared = self.prepare(stage, action="revalidate")
             self.assertEqual(prepared["changed"][stage], {
-                "file": path.name, "old": sha256(before).hexdigest(), "new": sha256(first).hexdigest(),
+                "file": path.name, "old": body_digest(before), "new": body_digest(first),
             })
             args = arguments(stage, action="revalidate")
             data = payload(stage, prepared["version"], action="revalidate")

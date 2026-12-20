@@ -24,8 +24,8 @@ Use a ZIP from a trusted source. If you have one, set `archive` to its absolute 
 
 ```bash
 release=$(mktemp -d /tmp/szw-release.XXXXXXXX)
-archive="$release/szw-1.0.0.zip"
-python3 -B distribution/build.py --version 1.0.0 --output "$archive"
+archive="$release/szw-1.0.1.zip"
+python3 -B distribution/build.py --version 1.0.1 --output "$archive"
 ```
 
 Extract into an empty folder outside the project. Keep the ZIP for future checks. The manifest checks file integrity. Always run the installer from the extracted bundle.
@@ -136,7 +136,11 @@ Ask `/szw-discuss` to archive a draft only if you have decided to abandon it. Co
 
 ### Stage handoffs
 
-**To continue in another host**, open the same project or article folder there. Ask for progress by slug, for example `$szw-progress 2026-12-build-cache` in Codex. Verify that the new host uses its own installed CLI to run `check`, select that article and prepare the stage again. You can do this with all automatic calls off.
+**Choose a tool for each command.** For example, after approving the brief in Claude Code, open the same column in Codex and ask `$szw-research 2026-12-build-cache`. No tool pairing or configuration change is needed. If you choose to handle this step yourself, the skill skips automatic calls even when a standing preference is enabled.
+
+The new session checks the column, selects the article and prepares the stage from the files on disk. The [skill catalog](skills/write/szw-help/references/commands-catalog.md#跨工具接续) lists inputs and outputs. Each saved step identifies the article, its state, the result, open questions and the next action. Read-only requests leave the files alone.
+
+New outputs carry [file format 2](specs/adr/README.md#output-format). In a valid column, older files and files without a version remain usable as they are. Only ambiguity that affects the task calls for a question with options and their consequences. A newer unsupported file needs a newer reader. The suite never runs a migration.
 
 **To request a second opinion from another CLI**, use [`szw-config`](skills/write/szw-config/SKILL.md). Research, writing and review each start with `tool=current`, `model=default` and `auto=false`. Anyone who can edit `.zero/szw-config.json` can change these permissions. For a shared or unfamiliar column, inspect the filtered settings and validate them with the author before sending anything.
 
@@ -149,7 +153,7 @@ For example, in Codex, make these requests separately. In Claude Code use `/` in
 
 For writing, `stages.write` covers the intent, relevant outline, claims, evidence, confirmed style and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the current draft and its supporting material. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
 
-The receiver must support [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. There is no automatic retry or fallback. The [optional synthetic trial](distribution/README.md#v17) is for the author to run separately. Project discovery tests do not establish that a live handoff succeeded.
+Only automatic calls require [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. The suite does not retry or switch tools on its own.
 
 ### Editing and recovery
 
@@ -174,7 +178,7 @@ Use [`/szw-config`](skills/write/szw-config/SKILL.md) to inspect or change setti
 Finish pending work first. Run `verify` with the original bundle. Then extract a trusted higher version to a fresh directory, upgrade and verify with that bundle. Keep the original scope and hosts. For personal installations replace `--project "$target"` with `--user` throughout.
 
 ```bash
-next_archive="/absolute/path/to/szw-1.0.1.zip"
+next_archive="/absolute/path/to/szw-1.0.2.zip"
 next_bundle=$(mktemp -d /tmp/szw-package.XXXXXXXX)
 python3 -B "$bundle/install.py" verify --project "$target" --host claude --host codex &&
   python3 -B -m zipfile -e "$next_archive" "$next_bundle" &&

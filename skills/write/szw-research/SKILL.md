@@ -19,7 +19,9 @@ description: Check article claims against evidence and explain remaining risks. 
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-research/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败立即停止，不读配置、暂停记录、索引或稿件，不回退外层。旧版另建专栏。
+已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
 
@@ -29,14 +31,17 @@ python3 -B "$installed/szw_core/cli.py" prepare research --slug "$slug"
 
 核对 `slug`、`article`、`status`，保留 `version`。先报告 `changed` 的文件及新旧摘要、`stale` 和 `artifacts.errors`。过期稿只能对照。显式重做时在准备、可选交接和提交各步都加 `--rerun`。准备、只看建议或取消都不写文件。
 
-核对本次 `stage`、`action`、`section` 和 `rerun`。换专栏、换工具接续或改变操作范围，都要重新检查和准备，依据新上下文核实内容。仅通过核心更新阶段稿、`ARTICLE.md` 和 `.zero/STATE.md`。
+作者可为本次指令自选工具，不依赖历史会话。按 `prepare` 返回的 `article`、`artifacts`、`context` 核实依据和未决项，核对 `stage`、`action`、`section` 和 `rerun`。换工具、专栏或范围后重新检查、选稿和准备。`artifacts.files` 和提交的 `content` 只含正文，核心负责版本行、`ARTICLE.md` 和 `.zero/STATE.md`。
 
 ## 执行查证或只核对 C1
 
 先确认有效 01，02 有手改先按下方重验流程处理。按 `artifacts.claims` 明确要核对的编号。只问“C1 指什么”可直接解释，无需交接。要求“只核对 C1”时把范围限制到 C1。局部结果只作建议，不能覆盖整份 02。
 
-- 默认手动。`context.execution=current_host` 时，按需用 `config get stages.research` 核对偏好，告诉作者选定的工具、模型、待核编号、缺少的记录和需带回的来源、原话、反证与风险。可在本地核对。Gemini 只由作者手动使用。
-- 自动调用仅限作者明确要求执行、普通准备返回 `context.execution=handoff` 且 `context.settings` 与作者已授权目标一致时。先按[交接规则](references/research-schema.md#交接与本地复核)核实配置来源、环境和材料可公开性。不能确定时手动处理。工具偏好、查询、准备、手改重验和取消均不授权外发。
+默认在作者选定的工具内手动查证，无需配置或互调。明确手动时，即使已开启 `auto` 也跳过 `handoff`。按待核编号说明缺少哪些记录，整理来源、原话、反证与风险，再进入[核对主张](#核对主张)。
+
+### 可选的自动调用
+
+仅在作者明确要求执行、普通准备返回 `context.execution=handoff` 且 `context.settings` 与作者已授权目标一致时，才考虑自动调用。先按[交接规则](references/research-schema.md#交接与本地复核)核实配置来源、环境和材料可公开性。不能确定时手动处理。工具偏好、查询、准备、手改重验和取消均不授权外发。
 
 只选 C1 时，将 `$slug` 设为准备返回的 `slug`，用原 `version` 替换示例占位符。查证本篇全部主张时省略 `claims`。
 
@@ -66,12 +71,12 @@ python3 -B "$installed/szw_core/cli.py" commit research --slug "$slug"
 ```
 
 - 作者要保留手改时，两端均用 `--action revalidate`，去掉 `--rerun`。按这次准备的 02 原文重核证据、风险和接受范围，取得作者明确确认。回传原 `version` 和 `confirmed: true`，保留结论、风险编号与必要的接受决定。省去 `content` 和 `evidence_bank_writes`。
-- 按返回的 `slug`、`written`、`status`、`high_risk_claims`、`stale` 和 `next_action` 汇报。02 实质变化进入 `research_done`，已有 03–05 留存并过期。通常下一步是 `/szw-outline <slug>`。相同提交不重复追加证据，不自动进入下阶段。
+- 成功报告 `slug`、`status`、`written`、`articles/<slug>/02-research.md`、`stale`、`high_risk_claims`、未决项和 `next_action`。说明哪些主张可供大纲引用。02 实质变化进入 `research_done`，已有 03–05 留存并过期。通常下一步是 `/szw-outline <slug>`。相同提交不重复追加证据，不自动进入下阶段。
 
 ## 出错时
 
-交接未授权、工具不可用、材料不安全或候选无效时退出 9。说明目标、原因和上述手动步骤，不自动重试、换工具或转发原始输入输出。先解决手改和前置问题。版本仍有效时可在原宿主按相同范围继续。
+自动调用未授权、工具不可用、材料不安全或候选无效时退出 9。说明目标、原因和上述手动步骤，不自动重试、换工具或转发原始输入输出。先解决手改和前置问题。版本仍有效时可在原宿主按相同范围继续。
 
-退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或旧版，3 索引或配置值异常，4 请求或配置格式错误，5 缺证、风险未获接受或结论冲突，9 定位、结构、确认或状态冲突。按提示核实后再操作。
+退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或缺专栏标志，3 索引或配置值异常，4 请求或配置格式错误，5 缺证、风险未获接受或结论冲突，9 定位、结构、确认或状态冲突。按提示核实后再操作。
 
-10 表示版本缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。
+10 表示准备 `version` 缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。

@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from output_fixture import stamped
 from test_r02_scope import S, T, WRITE, snapshot
 from test_r03_column import ACTIVE, EMPTY
 from test_r03_reading import BRIEF, DRAFT, OUTLINE, RESEARCH, REVIEW, ROW_S, ROW_T, STATUS, metadata
@@ -125,6 +126,10 @@ class VersionTests(unittest.TestCase):
         (self.zero / "szw-config.local.json").write_bytes(b"private")
         for (stage, action), token in tokens.items():
             self.versions.verify(self.root, S, stage, token, action=action)
+        # 目标行没变，仅新增文件版本行也会使原准备失效。
+        self.state.write_bytes(stamped(index).encode())
+        for (stage, action), token in tokens.items():
+            self.stale(stage, token, action=action)
         for change in (FIRST.replace("\r\n", "\n"), FIRST.replace(" |", "  |"), ""):
             self.state.write_bytes(index.replace(FIRST, change).encode())
             for (stage, action), token in tokens.items():

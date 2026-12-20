@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import HEADER
 from test_r02_scope import PROBE, WRITE, snapshot
 
 GUIDES = ("CLAUDE.md", "AGENTS.md")
@@ -84,7 +85,9 @@ class GuideTests(unittest.TestCase):
                          {"root": str(self.column), "format": 2})
         self.assertEqual(self.invoke("guides")["required"], [])
         self.assertIn("/.szw-*", (self.column / ".gitignore").read_text().splitlines())
-        self.assertEqual(len(json.loads((self.column / RECORD).read_bytes())), 14)
+        record = json.loads((self.column / RECORD).read_bytes())
+        self.assertEqual(record.pop("format_version"), 2)
+        self.assertEqual(len(record), 14)
         for filename in FILES:
             content = (self.column / filename).read_text()
             self.assertNotRegex(content, r"<(?!slug>)[^<>\n!]+>")
@@ -179,7 +182,8 @@ class GuideTests(unittest.TestCase):
         self.invoke("guides", "--apply", data=approve(before), code=10)
         current = self.invoke("guides")
         self.invoke("guides", "--apply", data=approve(current), changed={"AGENTS.md", RECORD})
-        self.assertTrue(guide.read_bytes().startswith(b"no markers\r\nadvice changed\r\n" + START))
+        self.assertTrue(guide.read_bytes().startswith(b"no markers\r\nadvice changed\r\n"
+                                                    + HEADER.replace("\n", "\r\n").encode() + START))
         self.assertEqual(guide.read_bytes().count(START), 1)
         again = self.invoke("guides")
         self.assertEqual(self.invoke("guides", "--apply", data=approve(again))["updated"], [])

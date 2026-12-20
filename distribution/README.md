@@ -8,8 +8,8 @@
 
 ```sh
 release=$(mktemp -d /tmp/szw-release.XXXXXXXX)
-archive="$release/szw-1.0.0.zip"
-python3 -B distribution/build.py --version 1.0.0 --output "$archive"
+archive="$release/szw-1.0.1.zip"
+python3 -B distribution/build.py --version 1.0.1 --output "$archive"
 ```
 
 将 ZIP 解压到专栏外的空目录，保留隐藏文件和原包。已解压时直接把 `bundle` 设为含 `install.py` 的目录绝对路径。以下命令在同一终端执行。
@@ -72,9 +72,17 @@ python3 -B "$installed/szw_core/cli.py" check &&
   python3 -B "$installed/szw_core/cli.py" progress article --slug 2026-12-sample
 ```
 
-## 换宿主与自动交接
+<a id="v17"></a>
 
-**自己换宿主**时，在另一个宿主打开同一专栏或文章目录，用上表中的单篇查询确认标识与状态。新宿主用自己的安装路径重新 `check`、选稿、准备，核对原件和未决项。全程可保持自动调用关闭。
+## 每条指令自己选工具
+
+例如，先在 Claude Code 执行 `/szw-discuss 2026-12-sample` 并确认保存 01。下一次可以在 Codex 打开同一专栏，直接请求 `$szw-research 2026-12-sample`。全程无需设置工具偏好、开启自动调用或测试两个工具互调。明确要求本次手动时，即使以前开过自动调用，也只在当前工具处理。
+
+新工具从自己的安装位置重新 `check`、选稿和 `prepare`，从本地文件取回有效上下文。保存后按标识、状态、实际产物、未决项和下一步说明结果。只问进度或用法不会写入文件。十个入口的输入和输出见解压目录中的 `szw-help/references/commands-catalog.md`。
+
+新版专栏内，套件生成的文件使用格式号 2。普通 Markdown 首行是 `<!-- szw-format: 2 -->`，文章元数据和 JSON 用 `format_version`。旧版和没有标记的文件直接用，不迁移或补写。实际遇到歧义时，工具会列出具体分歧、选项和影响供你决定。只有文件格式超出当前支持时，才会提示升级读取工具。专栏根检查、作者确认和手改保护仍然有效。
+
+## 可选的自动交接
 
 **请另一个 CLI 提供候选**时，通过 `szw-config` 单独设置下表中的阶段。每组初始值都是 `tool=current`、`model=default`、`auto=false`。当前宿主沿用现有模型。选择工具或模型只记录偏好。缺项时手动处理，非法组合先修正。
 
@@ -86,7 +94,7 @@ python3 -B "$installed/szw_core/cli.py" check &&
 
 授权保存在专栏内的 `.zero/szw-config.json`。能改这个文件的人也能改变发送目标和开关。来历不明时先通过 `szw-config show` 和 `szw-config validate` 核对，确认前不要外发。选中材料仍须检查隐私，不要在配置中放密钥。查询、准备、取消和手改重验均不调用外部工具。
 
-仅 `claude` 和 `codex` 可开启自动调用。按下方示例先读回并核对目标，再明确开启。授权对本专栏以后明确执行该阶段的请求持续有效，可能消耗账号额度。改换工具或模型会同时关闭该阶段，其他阶段不变。选回 `current` 同时恢复 `default`。Gemini 仅供手动接续。
+仅 `claude` 和 `codex` 可开启自动调用。先通过 `szw-config` 读回并核对目标，再明确开启。授权对本专栏以后明确执行该阶段的请求持续有效，可能消耗账号额度。改换配置中的工具或模型会同时关闭该阶段，其他阶段不变。选回 `current` 同时恢复 `default`。Gemini 仅供手动接续。
 
 接收端须在可信 PATH 中且能自行登录。本版仅接受 Claude Code 2.1.332 或 Codex CLI 0.162.1 的受限模式。接收端使用专栏外的临时空目录。Codex 若仍会加载个人指引，或无法确认隔离条件，改为手动处理，不修改个人设置。
 
@@ -97,7 +105,7 @@ python3 -B "$installed/szw_core/cli.py" check &&
 结束在途写作，用原包核验，再解压更高版本到新目录，用新版升级并核验。沿用原来的宿主和范围，个人安装将每处 `--project "$target"` 换成 `--user`。
 
 ```sh
-next_archive="/绝对路径/szw-1.0.1.zip"
+next_archive="/绝对路径/szw-1.0.2.zip"
 next_bundle=$(mktemp -d /tmp/szw-package.XXXXXXXX)
 python3 -B "$bundle/install.py" verify --project "$target" --host claude --host codex &&
   python3 -B -m zipfile -e "$next_archive" "$next_bundle" &&
@@ -111,47 +119,3 @@ python3 -B "$bundle/install.py" verify --project "$target" --host claude --host 
 - 11 表示锁、写入或恢复失败。若有 `.szw-install/`，停止使用该处，另存现场和当前安装。按提示核对 `old/`、`new/` 与外部改动，人工恢复完整一版，不覆盖新内容。移走现场后用对应包核验。
 
 升级或整套移位后重开会话，按新路径重新检查、选稿和准备。
-
-<a id="v17"></a>
-
-## V17 · 作者自行试一次查证交接
-
-以下仅供作者在 `/tmp` 另测。沿用已解压的 `$bundle`，复制整段到终端。它只安装、建栏、登记合成稿并放入两条模拟日志，不调用模型。示例网址只标识测试材料，不能作为真实证据。
-
-```sh
-(
-  set -euC
-  target=$(mktemp -d /tmp/szw-v17.XXXXXXXX)
-  python3 -B "$bundle/install.py" install --project "$target" --host claude --host codex
-  python3 -B "$bundle/install.py" verify --project "$target" --host claude --host codex
-  cd "$target"
-  cli="$target/.agents/skills/szw_core/cli.py"
-  python3 -B "$cli" init "$target"
-  python3 -B "$cli" check
-  python3 -B "$cli" new --slug 2026-12-sample --type tech-blog --title "两次构建"
-  cat > .zero/evidence/timings.md <<'LOG'
-### 耗时 (2026-12-16)
-- **URL**: https://example.org/build-time
-- **Quote**: > 首次九秒，第二次五秒。
-- **Confidence**: high
-- **Used in**: `2026-12-sample` (claim C1, added 2026-12-16)
-
-### 命中 (2026-12-16)
-- **URL**: https://example.org/cache
-- **Quote**: > 先未命中后命中。
-- **Confidence**: medium
-- **Used in**: `2026-12-sample` (claim C2, added 2026-12-16)
-LOG
-  printf '在 Codex 打开项目 %s\n' "$target"
-)
-```
-
-在打印出的项目里打开干净的 Codex 会话，隔离无关指令、扩展、钩子与个人技能。只用宿主自己的登录，不复制凭据。先用 `$szw-help` 核对项目技能来源。以下请求逐条发送，核对上一步再继续。
-
-1. `$szw-discuss 2026-12-sample 只比较两次构建，不能据此推断因果。01 只列两条主张，C1 第二次构建快了四秒，C2 两次运行的缓存状态不同。先给我确认。` 确认顺序、原意和摘录对应后才保存 01。
-2. `$szw-config set stages.research.tool claude`，再用 `$szw-config show` 确认查证是 `claude/default` 且三项都关闭。
-3. 同意发送这两条合成主张和对应摘录后，请求 `$szw-config set stages.research.auto true --expect-tool claude --expect-model default`。核对只有查证开启。
-4. `$szw-research 2026-12-sample 用已授权的 Claude Code 交接一次，核对 C1 和 C2，返回候选并在本地复核。先不提交，不重试。`
-5. 成功或失败后均用 `$szw-config set stages.research.auto false` 关闭。用 `$szw-progress 2026-12-sample` 核对仍为 `brief_done`。
-
-只记录两端版本、所选模型、脱敏材料范围、实际发送次数、有效候选和本地核对结果。确认接收端未写专栏，写稿和审稿均未自动调用。版本预检不算发送。未收到真实有效候选时，保留失败原因，V17 仍待验证。

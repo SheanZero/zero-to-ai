@@ -27,7 +27,7 @@ After checking skill structure and any trigger fixture, run the R02 protections 
 
 Test [installation and discovery](tests/writing/README.md#r04) only in isolated projects under `/tmp`. Claude Code uses `.claude/skills/` and `/szw-help`. Codex uses `.agents/skills/` and `$szw-help`. For `--user` tests use a temporary HOME offline. `--host gemini` only selects the shared directory. Leave Gemini client use to the author.
 
-Use [controlled CLIs](tests/writing/README.md#r05) for handoff tests. The user runs the live cross-host checks for R05 V17 and M1 separately. Keep personal files, credentials and settings out of tests and evidence.
+Use [controlled CLIs](tests/writing/README.md#r05) for handoff tests. R05 and M1 use file-based continuity. They require no separate live cross-host trial. Keep personal files, credentials and settings out of tests and evidence.
 
 Exercise writing commands only in disposable Columns under `/tmp`, never in this repository or a real Column. Derive `installed` from the absolute path of the loaded `SKILL.md` by removing the filename and skill directory. Keep the caller's working directory. For new Columns, pass an explicit existing target to `python3 -B "$installed/szw_core/cli.py" init "$target"`.
 
@@ -59,3 +59,15 @@ Run `quick_validate_skill.py` for every changed skill. For script changes, test 
 Recent history favors concise, imperative Conventional Commit subjects such as `feat: add topic-grill skill` and `docs: add design specs`. Use `feat:`, `docs:`, `fix:`, or `chore:` as appropriate and keep each commit focused.
 
 Pull requests should explain the affected workflow, list validation commands run, and call out schema or exit-code changes. Link relevant plans or issues and include representative before/after output when behavior changes. Never commit `.env` files, keys, generated caches, or target-Column content.
+
+<!-- roadmap-dev:start -->
+## Writing suite decisions
+
+Follow the [active decisions](specs/adr/README.md). Let authors choose the tool for each command. In a valid column, use the saved article, stage files and status to prepare the next step. A manual choice always takes precedence over optional automatic handoff.
+
+Mark new managed files with format 2. Use older or unmarked inputs as they are. When the meaning is uncertain, present the affected file, choices and consequences for the author to decide. Do not migrate files or reuse a stale preparation version.
+
+On a tool change, check the column, select the article and prepare again. Keep queries read-only. Return the saved artifact, status, open questions and next action. Only an authorized stage may send a limited request. Commit locally with the original preparation version. If an input uses a newer format, ask the author to upgrade the reader.
+
+M1 covers Claude Code and Codex project discovery and offline personal installation. R06 and M4 retain their own scope.
+<!-- roadmap-dev:end -->

@@ -14,6 +14,15 @@
 
 新建其他编辑决定时可参考 [ADR.md](./ADR.md)。[双指引规则](./guides.md)适用于 [CLAUDE.md](./CLAUDE.md) 和 [AGENTS.md](./AGENTS.md)。生成摘要保存到 `.zero/guides.json`。`.zero/FORMAT` 单独写入 `2` 和一个 LF。两张文章表初始为空。
 
+## 受管文件版本
+
+`check` 先确认专栏边界。仅在最近的 `.zero/FORMAT` 严格为 `2` 加 LF 且标志和配置都是独立普通文件时，才读取专栏内的输入。随后各命令按需核对文件版本。
+
+- 专栏资料、索引、示例决定、01–05、证据、风格档案、写稿快照和历史索引采用 Markdown。核心在首行写入 `<!-- szw-format: 2 -->` 和 LF。读取时也接受 CRLF。[双指引](./guides.md)和 `.gitignore` 在新增内容开头分别用同一注释和 `# szw-format: 2`，保留作者前缀。
+- [文章元数据](../../szw-new-article/references/article-md-schema.md)在前置区用 `format_version: 2`。`.zero/szw-config.json` 和 `.zero/guides.json` 在顶层用整数 `format_version`。版本由核心维护，不放入 `--profile` 或阶段 `content`。
+- 旧版和无标记输入直接使用，不因版本追问、补标或迁移。只有实际生成或改写的输出才用当前格式。单节替换、指引局部刷新和手改重验都保留范围外原字节。原始素材移件不改内容。
+- 版本号必须为正整数。文件版本高于 2 时停止并提示升级工具。格式声明重复、错位或无效时退出 9，保留原件。若有歧义或不确定之处，按[接续规则](../../szw-help/references/commands-catalog.md#跨工具接续)提问。版本号不替代作者确认或 `prepare` 与 `guides` 返回的操作 `version`。
+
 ## 定位字段
 
 查证、写稿与审稿独立设置。三个阶段初始均为 `{"tool":"current","model":"default","auto":false}`。建栏只接受这一组安全默认值。建栏后按[阶段与授权](../../szw-config/references/config-schema.md#阶段与授权)单独配置。

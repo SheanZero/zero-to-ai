@@ -14,6 +14,7 @@ import unittest
 from urllib.parse import unquote, urlsplit
 
 import replay_r01
+from output_fixture import HEADER
 from test_r02_guides import DIRECTORIES, FILES, GUIDES
 from test_r02_scope import ROOT, WRITE, snapshot
 
@@ -103,9 +104,9 @@ class HistoryTests(unittest.TestCase):
             for name in GUIDES:
                 template, = installed.glob(f"*/templates/{name}")
                 expected = template.read_bytes().replace(b"<column_name>", "工程记录".encode())
-                self.assertEqual((column / name).read_bytes(), expected)
+                self.assertEqual((column / name).read_bytes(), HEADER.encode() + expected)
             for example in examples:
                 actual = (column / "editorial-adr" / example.name).read_bytes()
                 dated = re.escape(example.read_bytes()).replace(
                     re.escape(b"<YYYY-MM-DD>"), rb"\d{4}-\d\d-\d\d")
-                self.assertIsNotNone(re.fullmatch(dated, actual), example.name)
+                self.assertIsNotNone(re.fullmatch(re.escape(HEADER.encode()) + dated, actual), example.name)

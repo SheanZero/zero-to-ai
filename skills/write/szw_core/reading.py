@@ -9,7 +9,7 @@ import re
 from artifacts import FILES, headings, read_artifacts
 from column import (HANDOFF_STAGES, PAUSABLE, article_body, next_action, read_column, read_config,
                     resolve_article, stage_settings)
-from common import Problem, checked_directory, safe_path
+from common import Problem, checked_directory, managed_document, read_markdown, safe_path
 from rules import inspect_stages, require_stage
 from versions import issue, validate_scope, verify
 
@@ -121,7 +121,12 @@ def _text(root: Path, relative: str) -> str | None:
     if not path.is_file():
         raise Problem(9, f"{relative} 应为普通文件，请检查专栏目录。")
     try:
-        return path.read_bytes().decode("utf-8")
+        with path.open("rb") as stream:
+            if managed_document(relative):
+                _, data = read_markdown(stream, relative)
+            else:
+                data = stream.read()
+        return data.decode("utf-8")
     except (OSError, UnicodeError) as exc:
         raise Problem(9, f"{relative} 无法读取，请检查访问权限及 UTF-8 编码。") from exc
 

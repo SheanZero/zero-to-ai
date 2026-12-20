@@ -13,6 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from output_fixture import HEADER, stamped
+
 ROOT = Path(__file__).resolve().parents[2]
 WRITE = ROOT / "skills/write"
 BASE = "e0de1d1365944ce7d8cd15737bff7f7b99d02bd8"
@@ -218,7 +220,7 @@ class DiscussionTests(unittest.TestCase):
             ".zero/FORMAT": "2\n",
             ".zero/szw-config.json": json.dumps(config, ensure_ascii=False),
             ".zero/szw-config.local.json": json.dumps({"vault": {"path": str(self.external)}}),
-            STATE: ("## Active Articles\n\n| Slug | Status | Last touched | Next action |\n"
+            STATE: (HEADER + "## Active Articles\n\n| Slug | Status | Last touched | Next action |\n"
                     f"|---|---|---|---|\n| {S} | created | 2026-12-16 | /szw-discuss {S} |\n"
                     f"{self.other}\n\n## Recently Completed\n\n"
                     "| Slug | Completed at | Disposition | Platforms |\n|---|---|---|---|\n"),
@@ -310,7 +312,7 @@ class DiscussionTests(unittest.TestCase):
                 saved = json.loads(self.invoke("commit", *options, data=payload))
                 self.assertEqual(saved["status"], "brief_done")
                 self.assertEqual(saved["next_action"], f"/szw-research {S}")
-                self.assertEqual((self.column / BRIEF).read_bytes(), content.encode())
+                self.assertEqual((self.column / BRIEF).read_bytes(), stamped(content).encode())
                 if rerun:
                     self.assertIn("write", saved["stale"])
                 else:

@@ -75,11 +75,13 @@ tests/
 
 ## 阶段授权与交接
 
-**默认手动。** 在同一专栏换宿主时，从新宿主实际加载的安装位置重新 `check`、选稿和准备。通过 [`szw-config`](../skills/write/szw-config/SKILL.md) 可分别设置 `stages.research`、`stages.write`、`stages.review` 的 `tool`、`model` 和 `auto`。默认 `current/default/false`。只有 `claude` 和 `codex` 能自动调用。`current` 沿用现有模型，`gemini` 仅供手动接续。缺项不继承残缺授权，非法配置拒绝读取。只用过滤后的配置。能修改专栏 `.zero/szw-config.json` 的人也能改变授权，接手不熟悉的专栏先与作者核对。
+**每条指令独立选工具。** 在同一专栏换工具时，重新 `check`、按同一 `slug` 选稿并准备，核对 `article`、`artifacts`、`context`、`changed` 和 `stale`。阶段提交返回 `slug`、`stage`、`status`、`written`、`stale` 和 `next_action`。入口说明实际产物与未决项。查询沿用各自的只读返回。见[跨工具接续](../skills/write/szw-help/references/commands-catalog.md#跨工具接续)。手动选择不受下列适配器限制，也不修改持久配置。
+
+**可选自动调用。** 通过 [`szw-config`](../skills/write/szw-config/SKILL.md) 可分别设置 `stages.research`、`stages.write`、`stages.review` 的 `tool`、`model` 和 `auto`。默认 `current/default/false`。只有 `claude` 和 `codex` 能自动调用。`current` 沿用现有模型，`gemini` 仅供手动接续。缺项不继承残缺授权，非法配置拒绝读取。只用过滤后的配置。能修改专栏 `.zero/szw-config.json` 的人也能改变授权，接手不熟悉的专栏先与作者核对。
 
 **开启单项。** 选择工具和模型后，用 `config get stages.research` 读回。向作者说明后续发送范围与额度消耗。若作者确认查证使用 `codex/default`，执行 `config set stages.research.auto true --expect-tool codex --expect-model default`。锁内核对目标，缺参退出 2，非法组合 3，目标变动 10。授权持续到关闭或改变目标。改动工具或模型时同步关闭该阶段，同值保留。关闭用 `config set stages.research.auto false`。
 
-**执行条件。** 只问、仅准备、取消、手改重验及缺前置时均不发送。普通准备的 `context.execution` 为 `handoff` 时从 `context.settings` 核对目标，还须作者明确要求执行。原宿主用 `handoff research --slug 2026-12-sample` 等命令，stdin JSON 带原 `version`。若有 `--rerun` 或 `--section S2`，准备、交接与提交须一致。[交接核心](../skills/write/szw_core/handoff.py)按普通提交要求验证当前状态和版本，外部调用期间不持写锁。
+**执行条件。** 作者指定本次手动、只问、仅准备、取消、手改重验及缺前置时均不发送。普通准备的 `context.execution` 为 `handoff` 时从 `context.settings` 核对目标，还须作者明确要求执行。原宿主用 `handoff research --slug 2026-12-sample` 等命令，stdin JSON 带原 `version`。若有 `--rerun` 或 `--section S2`，准备、交接与提交须一致。[交接核心](../skills/write/szw_core/handoff.py)按普通提交要求验证当前状态和版本，外部调用期间不持写锁。
 
 | 阶段 | [筛选出的材料](../skills/write/szw_core/materials.py) |
 |---|---|
@@ -94,6 +96,10 @@ tests/
 ## 专栏文件与状态
 
 新建由 `init` 自行检查目标，不能把格式检查失败当成重建许可。已有专栏在读取任何业务资料前先运行 `check`。对话和 CLI 都遵守[格式决定](adr/ADR-20261216-format.md)，从调用者目录向上遇到最近的 `.zero` 或中断现场就地判断。`.zero/FORMAT` 和 `.zero/szw-config.json` 必须是独立普通文件，标志严格为 `2` 加一个 LF。缺失、未知格式、异常链接或有中断记录均停止，不回溯外层。旧项目不读业务资料、不查询、不刷新、不写入或迁移，另选独立目录建栏。新版只用过滤后的配置，不读本机设置，不回显旧字段或私有路径，修改无关项时保留原数据。
+
+**文件格式。** 通过根检查后，核心在解释每份受管输入前核对其[格式号](adr/README.md#output-format)。新文件沿用数字 2。普通 Markdown 以 `<!-- szw-format: 2 -->` 和换行开头，`ARTICLE.md` 在 frontmatter 记录 `format_version: 2`，受管 JSON 在顶层记录同名整数。双指引和忽略规则保留原文，只标记套件生成的部分。作者原始素材逐字保留。阶段提交的 `content`、准备返回的正文与阶段依赖摘要都不含格式行，准备版本仍绑定磁盘原字节。
+
+旧版或无标记的文件按原语义直接使用，不批量升级、不因版本单独追问。文件版本超前时提示升级工具。出现矛盾或不能确定含义时，指出受影响的文件、选项和影响，等作者选择后再继续。格式错误为 9，过期的提交版本仍为 10。配置中的 `version` 和发行包版本分别描述配置和软件，均不决定手动选择哪个工具。
 
 | 位置（相对专栏根目录） | 约定 |
 |---|---|
@@ -165,4 +171,4 @@ python3 -B tests/writing/replay_r01.py
 
 - 脚本测试由 `tempfile` 在 `/tmp` 下创建一次性专栏。断言退出码、约定的标准输出、生成的 Markdown、状态变化及失败时应保持不变的文件。禁止在本仓库或作者真实专栏运行写作流程。
 - 对话测试记录作者原话、已知资料、应追问内容和必须停下的位置。对照分析文章与个人随笔，避免把所有题材套进同一份问题清单。
-- 宿主验收分别记录实际版本、发现方式、调用结果和交接结果。[R05 受控测试](../tests/writing/README.md#r05)核对授权、材料、参数和失败处理。V17 与 M1 的真实切换由作者单独执行，缺实测证据保持待验证。
+- 宿主安装与发现按 R04 记录。[R05](../tests/writing/README.md#r05) 依靠例行回归核对阶段输入、输出、可选授权和失败处理。不要求另做真实 CLI 互调或固定顺序切换。

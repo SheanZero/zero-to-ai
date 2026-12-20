@@ -17,7 +17,9 @@ description: Check article status, recent completions, changed drafts, and next 
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-progress/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读取配置、暂停记录、索引或稿件，不回退外层。旧版须另建专栏。
+已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 ## 选择视图
 
@@ -36,7 +38,7 @@ python3 -B "$installed/szw_core/cli.py" progress validate
 
 ## 呈现进度
 
-依据[索引与结果说明](references/state-schema.md)提炼作者需要的内容。无需回显整篇草稿或无关材料。
+依据[索引与结果说明](references/state-schema.md)，只报告本次查询的结果，不依赖历史会话，不生成交接文件。无需回显整篇草稿或无关材料。
 
 1. 活动稿按返回顺序列出 `slug`、标题、状态、最近触碰日期和 `next_action`。`global_recommendation` 优先返修，其次暂停，同级按最早触碰日期和 `slug` 排序。空表可建议 `/szw-new-article`。排序只用于建议，不构成写入授权。
 2. 单篇详情说明 `changed` 中的文件与旧新摘要，区分手改和 `stale` 中的过期材料。已有手改需按对应阶段重验，旧稿可对照，不沿用失效的审稿结论。缺有效 01–03 不能起稿或润色。返修使用实际节号，例如 `/szw-write 2026-12-sample S2 --mode polish`。
@@ -46,6 +48,6 @@ python3 -B "$installed/szw_core/cli.py" progress validate
 
 退出 0 时 stdout 为 JSON，失败时只看 stderr。先核对根与中断记录，再检查视图、目标、索引及文章记录，按视图核对阶段稿。不要将错误当作空专栏或改选另一篇。
 
-- 1 表示未建栏或缺格式标志的旧版。3 表示索引缺失、不可读或表结构损坏。
+- 1 表示未建栏或缺专栏标志。3 表示索引缺失、不可读或表结构损坏。
 - 9 表示安装、格式、参数、定位、路径、暂停记录、元数据或阶段材料冲突。`validate` 发现尚未核验的文件变化也会退出 9。按提示核对原件，必要时用对应阶段准备重验。
 - 11 表示未完成写入等异常。停止业务操作，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查，保留原件和现场。有冲突不恢复，无冲突也须另获同意后再显式恢复。

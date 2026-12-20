@@ -3,11 +3,24 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 from pathlib import Path, PureWindowsPath
+from typing import BinaryIO
 
 LEGACY_KEYS = frozenset({"wiki", "vault", "assets", "inbox", "model_profile", "subagents"})
 JOURNAL_NAME = ".szw-journal"
+FORMAT_VERSION = 2
+FORMAT_TAG = f"<!-- szw-format: {FORMAT_VERSION} -->".encode()
+FORMAT_HEADER = FORMAT_TAG + b"\n"
+FORMAT_PREFIX = re.compile(rb"<!--\s*szw-format\b", re.I)
+FORMAT_LINE = re.compile(rb"(?:\xef\xbb\xbf)?[ \t]*<!--[ \t]*szw-format\b", re.I)
+DECISIONS = {
+    "0001": "0001-no-benchmark-dumping.md",
+    "0002": "0002-tool-review-needs-action.md",
+    "0003": "0003-no-anxiety-farming.md",
+}
+DOCUMENTS = ("COLUMN.md", "EDITORIAL_CONTEXT.md", "ROADMAP.md", ".zero/STATE.md")
 
 
 class Problem(Exception):
@@ -16,6 +29,92 @@ class Problem(Exception):
     def __init__(self, code: int, message: str) -> None:
         super().__init__(message)
         self.code = code
+
+
+class FormatConflict(Problem):
+    """与内容过期分开报告，保留具体文件和需要确认的问题。"""
+
+    def __init__(self, name: str, reason: str = "格式版本声明无效或重复") -> None:
+        super().__init__(9, f"{name} {reason}，请与作者确认文件格式和要使用的原件。")
+
+
+def check_version(name: str, value: object) -> None:
+    """只检查显式版本。无声明的旧文件仍由原有结构校验判定。"""
+    if type(value) is not int or value < 1:
+        raise FormatConflict(name, "格式版本应为正整数")
+    if value > FORMAT_VERSION:
+        raise FormatConflict(name, f"格式版本高于当前支持的 {FORMAT_VERSION}，请升级写作套件")
+
+
+def check_tag(name: str, tag: bytes) -> None:
+    """校验独立 Markdown 版本注释或系列登记行末的同款注释。"""
+    match = re.fullmatch(rb"<!-- szw-format: ([1-9][0-9]*) -->", tag)
+    if not match:
+        raise FormatConflict(name)
+    check_version(name, int(match[1]))
+
+
+def markdown_prefix(stream: BinaryIO, name: str) -> tuple[bytes, bytes]:
+    """先核对首行，再读取正文开头。只识别连续的版本行，保留稿件内的代码示例。"""
+    line = stream.readline()
+    if not FORMAT_LINE.match(line):
+        return b"", line
+    check_tag(name, line.removesuffix(b"\n").removesuffix(b"\r"))
+    if not line.endswith(b"\n"):
+        raise FormatConflict(name, "格式版本行缺少换行")
+    first = stream.readline()
+    if FORMAT_LINE.match(first):
+        raise FormatConflict(name, "格式版本行重复")
+    return line, first
+
+
+def read_markdown(stream: BinaryIO, name: str) -> tuple[bytes, bytes]:
+    """分开返回原始版本行和纯正文，分节修改时保留原有行尾及无标记的旧稿。"""
+    header, first = markdown_prefix(stream, name)
+    return header, first + stream.read()
+
+
+def markdown_output(name: str, body: bytes, header: bytes = FORMAT_HEADER) -> bytes:
+    """只给新生成的正文加版本。调用者不能把文件标记当正文再次提交。"""
+    if FORMAT_LINE.match(body):
+        raise FormatConflict(name, "正文含格式版本行，请仅提交正文")
+    return header + body
+
+
+def managed_document(name: str) -> bool:
+    """只识别受管的专栏资料。作者另建的术语、编辑决定及附件保持原样。"""
+    return (name in DOCUMENTS or name == ".zero/style-profile.md"
+            or name.startswith((".zero/evidence/", ".zero/writing-history/"))
+            or name in (f"editorial-adr/{file}" for file in DECISIONS.values()))
+
+
+def article_header(stream: BinaryIO) -> bytes:
+    """仅读到元数据结束行，避免在选稿或核对版本时越过正文边界。"""
+    first = stream.readline()
+    lines = [first]
+    if first.rstrip(b"\r\n") == b"---":
+        for line in stream:
+            lines.append(line)
+            if line.rstrip(b"\r\n") == b"---":
+                break
+    return b"".join(lines)
+
+
+def article_version(name: str, data: bytes) -> int | None:
+    """只核对 ARTICLE.md 的 frontmatter，不把原始素材中的字段当作声明。"""
+    if not data.startswith((b"---\n", b"---\r\n")):
+        return None
+    end = data.find(b"\n---", 4)
+    header = data[4:end] if end >= 0 else data[4:]
+    values = re.findall(rb"(?m)^[ \t]*format_version\b([^\n]*)", header)
+    if not values:
+        return None
+    match = re.fullmatch(rb":[ \t]*([1-9][0-9]*)[ \t]*\r?", values[0])
+    if len(values) != 1 or not match:
+        raise FormatConflict(name, "format_version 字段重复或不是正整数")
+    value = int(match[1])
+    check_version(name, value)
+    return value
 
 
 def clean_config(data: dict) -> dict:

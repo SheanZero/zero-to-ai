@@ -101,6 +101,8 @@ class ReadingTests(unittest.TestCase):
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
         subprocess.run([*self.cli, "init", self.root], cwd=self.base, check=True,
                        capture_output=True, input=b"", timeout=10)
+        subprocess.run([*self.cli, "check"], cwd=self.root, check=True,
+                       capture_output=True, input=b"", timeout=10)
         self.article = self.root / "articles" / S
         self.other = self.root / "articles" / T
         self.state = self.root / STATE
@@ -382,17 +384,16 @@ class ReadingTests(unittest.TestCase):
 
     def test_v13_external_edit_while_collecting_context_returns_no_version(self) -> None:
         """读到专栏定位后停住真实进程。锁外改动 04，旧材料不得带版本返回。"""
+        # 只拦住准备上下文的实际读取，不能在签发版本时的首行检查就提前放行。
         pause = """
-from pathlib import Path
-read_file = Path.read_bytes
-def barrier(path):
-    data = read_file(path)
-    if path.name == "COLUMN.md":
-        Path.read_bytes = read_file
+def barrier(frame, event, result):
+    if (event == "return" and frame.f_code.co_name == "_text"
+            and frame.f_globals.get("__name__") == "reading"
+            and frame.f_locals.get("relative") == "COLUMN.md" and result is not None):
+        sys.setprofile(None)
         os.write(2, b"ready\\n")
         os.read(0, 1)
-    return data
-Path.read_bytes = barrier
+sys.setprofile(barrier)
 """
         (self.base / "sitecustomize.py").write_text(PROBE + pause, encoding="utf-8")
         env = dict(os.environ, PYTHONPATH=str(self.base), ACCESS_LOG=str(self.log),

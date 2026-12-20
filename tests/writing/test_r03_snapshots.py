@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import datetime
-from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -12,6 +11,7 @@ import tempfile
 import unittest
 
 from flow import DRAFT, EVIDENCE, FILES, HISTORY, REDRAFT, REPAIR, S, STATE, STYLE, T
+from output_fixture import body_digest, stamped
 from snapshots import (DONE, DRAFT as DRAFT_PATH, FIXTURE, IDEA, OTHER, PENDING, SERIES,
                        Step, expected, replay, tree, verify)
 
@@ -83,7 +83,7 @@ class SnapshotTests(unittest.TestCase):
                 record = json.loads(next(line[8:] for line in meta.splitlines() if line.startswith("stages: ")))
                 self.assertIn(meta.splitlines()[-1][2:12], days)
                 self.assertEqual(record[stage]["sha256"],
-                                 sha256(step.after[f"articles/{S}/{FILES[stage]}"]).hexdigest())
+                                 body_digest(step.after[f"articles/{S}/{FILES[stage]}"]))
                 if stage == "research":
                     self.assertTrue(any(f"`{S}` (claim C1, added {day})".encode() in final[EVIDENCE]
                                         for day in days))
@@ -92,7 +92,7 @@ class SnapshotTests(unittest.TestCase):
 
         history = trace[19].output()["context"]["history"]
         self.assertEqual(history["count"], 3)
-        self.assertEqual(history["index"].encode(), final[f"{HISTORY}/INDEX.md"])
+        self.assertEqual(stamped(history["index"]).encode(), final[f"{HISTORY}/INDEX.md"])
         for i, prefix, content in ((12, "01-draft-full", DRAFT), (14, "02-draft-S2", REDRAFT),
                                    (18, "03-polish-S2", REPAIR)):
             step = trace[i]
@@ -114,7 +114,7 @@ class SnapshotTests(unittest.TestCase):
         dependencies = {}
         for stage, filename in FILES.items():
             self.assertEqual(records[stage]["dependencies"], dependencies)
-            dependencies[stage] = sha256(final[f"articles/{S}/{filename}"]).hexdigest()
+            dependencies[stage] = body_digest(final[f"articles/{S}/{filename}"])
             self.assertEqual(records[stage]["sha256"], dependencies[stage])
         self.assertIs(records["review"]["passed"], True)
 
@@ -146,7 +146,7 @@ class SnapshotTests(unittest.TestCase):
             verify(trace)
 
     def test_v23_changed_newline(self) -> None:
-        self.check_variant("13-commit-write", DRAFT_PATH, DRAFT.encode().replace(b"\r\n", b"\n", 1))
+        self.check_variant("13-commit-write", DRAFT_PATH, stamped(DRAFT).encode().replace(b"\r\n", b"\n", 1))
 
     def test_v23_changed_draft(self) -> None:
         original = self.sample[18].after[DRAFT_PATH]

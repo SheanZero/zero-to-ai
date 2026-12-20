@@ -24,7 +24,7 @@ Run writing workflows only in disposable Columns under `/tmp`. Never use this re
 
 For [project discovery tests](tests/writing/README.md#r04), check Claude Code's `/szw-help` under `.claude/skills/` and Codex's `$szw-help` under `.agents/skills/`. Personal installations use `--user` with a temporary HOME for offline tests only. `--host gemini` selects the shared directory. Leave Gemini client use to the author.
 
-Run [handoff tests](tests/writing/README.md#r05) with controlled CLIs only. The user separately tests live switching for V17 and M1. Never copy personal instructions, settings or credentials.
+Run [handoff tests](tests/writing/README.md#r05) with controlled CLIs only. R05 and M1 use file-based continuity. They require no separate live cross-host trial. Never copy personal instructions, settings or credentials.
 
 ## Writing workflow
 
@@ -96,3 +96,15 @@ All writes share the [recovery rules](specs/adr/ADR-20261216-recovery.md). For i
 - Skill descriptions follow the `[capability]. Use when [contexts]` pattern enforced by `quick_validate_skill.py` — keep the `Use when` trigger phrase or the validator will flag it.
 - Skill names are kebab-case; the `szw-` prefix is the namespace for the writing-pipeline ecosystem and should not be reused for unrelated skills.
 - Default response language for content in `study/`, `work/`, and `SKILL.md` files is Chinese with English technical terms preserved (paths, command names, frontmatter keys). Match the surrounding file when editing.
+
+<!-- roadmap-dev:start -->
+## Writing suite decisions
+
+Follow the [active decisions](specs/adr/README.md). Let authors choose the tool for each command. In a valid column, use the saved article, stage files and status to prepare the next step. A manual choice always takes precedence over optional automatic handoff.
+
+Mark new managed files with format 2. Use older or unmarked inputs as they are. When the meaning is uncertain, present the affected file, choices and consequences for the author to decide. Do not migrate files or reuse a stale preparation version.
+
+On a tool change, check the column, select the article and prepare again. Keep queries read-only. Return the saved artifact, status, open questions and next action. Only an authorized stage may send a limited request. Commit locally with the original preparation version. If an input uses a newer format, ask the author to upgrade the reader.
+
+M1 covers Claude Code and Codex project discovery and offline personal installation. R06 and M4 retain their own scope.
+<!-- roadmap-dev:end -->

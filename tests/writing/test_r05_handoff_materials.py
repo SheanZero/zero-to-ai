@@ -6,6 +6,7 @@ import json
 
 from flow import (BRIEF, DRAFT, EVIDENCE, FILES, HISTORY, OUTLINE, RESEARCH, S,
                   SECTIONS, STYLE, T, new)
+from output_fixture import stamped
 from r05_flow import HandoffCase
 
 CLAIMS = {"C1": "第二次构建快了四秒。", "C2": "两次运行的缓存状态不同。"}
@@ -84,7 +85,7 @@ class MaterialTests(HandoffCase):
             self.handoff(prepared, request=selected, reply=json.dumps({"content": SINGLE}))
             self.compare("research", claims={"C1": CLAIMS["C1"]}, evidence=SOURCES[:1])
             self.handoff(prepared, request=selected, code=9, sent=True)  # C1 请求不能夹带 C2
-        self.assertEqual((self.article / FILES["research"]).read_bytes(), RESEARCH.encode())
+        self.assertEqual((self.article / FILES["research"]).read_bytes(), stamped(RESEARCH).encode())
 
     def test_v13_switch_tools_for_each_stage_whole_and_section(self) -> None:
         self.submit("discuss")

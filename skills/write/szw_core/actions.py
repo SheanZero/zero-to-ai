@@ -10,7 +10,8 @@ import re
 from artifacts import markdown_lines
 import column
 from column import CONFIG, STATE
-from common import LEGACY_KEYS, Problem, clean_config, identifier, safe_path
+from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, LEGACY_KEYS, Problem,
+                    check_tag, clean_config, identifier, read_markdown, safe_path)
 import initialize
 import rules
 import storage
@@ -110,7 +111,8 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
         data = column.read_config(root)
         if operation == "show":
             return data
-        missing = [name for name in _fields(initialize.config_defaults()) if _lookup(data, name) is MISSING]
+        missing = [name for name in _fields(initialize.config_defaults())
+                   if name != "format_version" and _lookup(data, name) is MISSING]
         return {"valid": True, "missing": missing}
     if (path is None or not path.isprintable() or path.partition(".")[0] in LEGACY_KEYS
             or any(mark in path for mark in ("/", "\\", ":"))
@@ -123,6 +125,9 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
         if value is MISSING:
             raise error
         return {"path": path, "value": value}
+
+    if path.partition(".")[0] == "format_version":
+        raise Problem(2, f"{CONFIG} 的 format_version 为只读字段，请仅修改写作设置。")
 
     def build() -> tuple:
         original = safe_path(root, CONFIG).read_bytes()
@@ -150,6 +155,7 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
         changed = previous != json.dumps(parent)
         updates = {}
         if changed:
+            data["format_version"] = FORMAT_VERSION
             updates[CONFIG] = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
 
         def check() -> None:
@@ -189,12 +195,16 @@ def _markdown(root: Path, path: str, code: int) -> bytes:
     if not target.is_file():
         raise Problem(code, f"{path} 不存在或不是文件，请核对名称和位置。")
     try:
+        if path == STATE:
+            with target.open("rb") as stream:
+                header, body = read_markdown(stream, path)
+                return header + body
         data = target.read_bytes()
         data.decode()
     except OSError as exc:
         raise Problem(code, f"{path} 不可读，请核对文件和访问权限。") from exc
     except UnicodeError as exc:
-        raise Problem(8 if path == STATE else 9, f"{path} 无法解码，请核对原件的 UTF-8 编码。") from exc
+        raise Problem(9, f"{path} 无法解码，请核对原件的 UTF-8 编码。") from exc
     return data
 
 
@@ -203,13 +213,22 @@ def _associate(original: bytes, name: str, meta: dict) -> bytes:
     slug = meta["slug"]
     pattern = re.compile(r"^ {0,3}[-*+] +(?:\[[ xX]\] +)?(?:\d{4}-\d\d-\d\d +— +)?`" +
                          re.escape(slug) + r"`(?:\s|$)")
-    matches = sum(bool(pattern.match(line)) for _, _, line in markdown_lines(original.decode()))
+    matches = 0
+    for _, _, line in markdown_lines(original.decode()):
+        raw = line.encode()
+        marker = FORMAT_PREFIX.search(raw)
+        if marker:
+            check_tag(name, raw[marker.start():])
+        if pattern.match(line):
+            matches += 1
     if matches > 1:
         raise Problem(9, f"{name} 中的 {slug} 重复，请先核对系列索引。")
     if matches:
         return original
-    line = f"\n- [ ] {meta['created_at']} — `{slug}` — {meta['title']}\n"
-    return original + line.encode()
+    entry = f"\n- [ ] {meta['created_at']} — `{slug}` — {meta['title']}".encode()
+    if FORMAT_PREFIX.search(entry):
+        raise Problem(9, f"{name} 新登记行含额外版本注释，请与作者确认文章标题。")
+    return original + entry + b" " + FORMAT_TAG + b"\n"
 
 
 def new(root: Path, slug: str, article_type: str, *, title: str | None = None,

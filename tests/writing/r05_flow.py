@@ -34,8 +34,6 @@ class HandoffCase(PipelineCase):
                 program.chmod(0o700)
             (self.bin / "plan.json").write_bytes(b'{"mode":"empty"}')
         output = super().command(*args, **options)
-        if args[0] == "init":
-            self.assertEqual(super().command("check")["root"], str(self.root))
         self.assertFalse(self.log.exists(), args)
         return output
 

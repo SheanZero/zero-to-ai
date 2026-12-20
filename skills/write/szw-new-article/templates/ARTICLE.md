@@ -1,4 +1,5 @@
 ---
+format_version: 2
 slug: <SLUG>
 title: <TITLE>
 type: <TYPE>

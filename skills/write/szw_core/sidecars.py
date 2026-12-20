@@ -9,7 +9,7 @@ import re
 
 from artifacts import _sections, headings, markdown_lines, research_report
 from column import SLUG, read_config
-from common import Problem, safe_path
+from common import Problem, markdown_output, safe_path
 from reading import CONFIRMED_STYLE, _history, _text
 
 PROFILE = ".zero/style-profile.md"
@@ -189,10 +189,14 @@ def outputs(root: Path, slug: str, stage: str, content: str,
     if not isinstance(slug, str) or not SLUG.fullmatch(slug):
         raise Problem(9, "请核对文章标识。")
     if stage == "write":
-        return _snapshot(root, slug, content, request), [".zero/writing-history", f".zero/writing-history/{slug}"]
-    if stage == "research" and request.get("evidence_bank_writes"):
+        updates = _snapshot(root, slug, content, request)
+        dirs = [".zero/writing-history", f".zero/writing-history/{slug}"]
+    elif stage == "research" and request.get("evidence_bank_writes"):
         updates = _evidence(root, slug, content, request["evidence_bank_writes"])
-        return updates, [".zero/evidence"]
-    if stage == "review" and request.get("style_candidates"):
-        return _style(root, slug, request["style_candidates"]), []
-    return {}, []
+        dirs = [".zero/evidence"]
+    elif stage == "review" and request.get("style_candidates"):
+        updates = _style(root, slug, request["style_candidates"])
+        dirs = []
+    else:
+        return {}, []
+    return {path: markdown_output(path, body) for path, body in updates.items()}, dirs

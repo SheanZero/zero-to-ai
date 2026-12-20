@@ -1,6 +1,6 @@
 # 进度表和只读结果
 
-读取前按[进度入口](../SKILL.md)执行 `check`。`.zero/STATE.md` 采用 UTF-8，结构以[建栏模板](../../szw-init/templates/STATE.md)为准。每个 `slug` 对应一篇 [ARTICLE.md](../../szw-new-article/references/article-md-schema.md)。以下示例展示结构，日期与稿件仅供说明。
+读取前按[进度入口](../SKILL.md)执行 `check`。`.zero/STATE.md` 采用 UTF-8。新生成的索引首行为 `<!-- szw-format: 2 -->`，旧版和无标记索引可直接使用。表结构以[建栏模板](../../szw-init/templates/STATE.md)为准。每个 `slug` 对应一篇 [ARTICLE.md](../../szw-new-article/references/article-md-schema.md)。以下示例展示结构，日期与稿件仅供说明。
 
 ## 两张必需表
 
@@ -58,6 +58,6 @@
 ```
 
 - `changed` 按阶段名列出 `file`、`old` 和 `new`，分别为文件名、记录摘要和当前摘要。缺失的摘要为 `null`。`stale` 是动态核对所得的过期阶段名数组。上游手改可能使下游过期，即使索引状态尚未改变。优先解释 `next_action` 提示的重验或补做操作。
-- `progress article` 直接返回单篇摘要和 `article`、`artifacts`。`article` 含基本元数据，不含全部内部记录。`artifacts` 提供 `files`、`claims`、`research_claims`、`outline`、`draft`、`issues`、`repair_section`、`errors`。详情不返回 05 报告全文，手改或过期的 05 不提供返修指令。旧材料的解析诊断仅供核对。
+- `progress article` 直接返回单篇摘要和 `article`、`artifacts`。`article` 含基本元数据，不含全部内部记录。`artifacts` 的 `files` 只含阶段正文，省去版本行。其他字段为 `claims`、`research_claims`、`outline`、`draft`、`issues`、`repair_section`、`errors`。详情不返回 05 报告全文，手改或过期的 05 不提供返修指令。旧材料的解析诊断仅供核对。
 - `progress completed` 返回 `completed_count` 和 `articles`。各记录使用 `slug`、`completed_at`、`disposition`、`platforms`，其中 `platforms` 是表格字符串。保持表内顺序。
 - `progress validate` 成功返回 `valid: true`、`active_count` 和 `completed_count`。表结构损坏用退出码 3。跨文件冲突、未核验的文件变化或有效材料解析错误用 9。仅有已登记的下游过期时验证可成功，须另看活动稿建议。

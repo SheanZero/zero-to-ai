@@ -9,7 +9,7 @@ import re
 import artifacts
 import column
 import commit
-from common import Problem
+from common import FORMAT_LINE, FormatConflict, Problem
 import materials
 import rules
 import transport
@@ -55,7 +55,8 @@ def _candidate(answer: str, stage: str, slug: str, files: dict,
         if not isinstance(response, dict) or response.keys() != {"content"}:
             raise ValueError
         content = response["content"]
-        if not isinstance(content, str) or not content.strip() or "\x00" in content:
+        if (not isinstance(content, str) or not content.strip() or "\x00" in content
+                or FORMAT_LINE.match(content.encode())):
             raise ValueError
         if section:
             content = artifacts.replace_section(files["write"], section, content)
@@ -137,6 +138,8 @@ def execute(root: Path, cwd: Path, stage: str, slug: str, request: dict, *,
         finally:
             verify()
         return _candidate(answer, stage, target, files, section, data["claims"])
+    except FormatConflict:
+        raise
     except (transport.TransportError, Problem) as exc:
         if isinstance(exc, Problem) and exc.code != 9:
             raise

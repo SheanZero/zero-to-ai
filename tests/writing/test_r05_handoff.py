@@ -6,6 +6,7 @@ import json
 import shutil
 
 from flow import DRAFT, FAILED, FILES, REPAIR, RESEARCH, REVIEW, S, SECTIONS, T, new
+from output_fixture import stamped
 from r05_flow import ANSWERS, TARGETS, HandoffCase
 
 
@@ -116,7 +117,7 @@ class SubmissionTests(HandoffCase):
         risk = dict(**candidate, high_risk_claims=["C1"], verdict="passed_with_high_risk")
         self.local(research, code=5, **risk)
         self.assertEqual(self.local(research, user_decision="accept", **risk)["status"], "research_done")
-        self.assertEqual((self.article / FILES["research"]).read_bytes(), high.encode())
+        self.assertEqual((self.article / FILES["research"]).read_bytes(), stamped(high).encode())
         self.submit("outline")
         write = self.prepare("write")
         self.assertEqual(self.local(write, **self.handoff(write))["status"], "draft_done")
@@ -129,11 +130,11 @@ class SubmissionTests(HandoffCase):
         self.assertIn("去掉因果推断", self.received["feedback"][0])
         self.assertEqual(self.local(edit, **replacement)["stale"], ["review"])
         self.assertEqual((self.article / FILES["write"]).read_bytes(),
-                         DRAFT.replace(SECTIONS["S2"], REPAIR).encode())
-        self.assertEqual((self.article / FILES["review"]).read_bytes(), FAILED.encode())
+                         stamped(DRAFT.replace(SECTIONS["S2"], REPAIR)).encode())
+        self.assertEqual((self.article / FILES["review"]).read_bytes(), stamped(FAILED).encode())
         updated = self.prepare("review")
         self.assertEqual(self.local(updated, **self.handoff(updated))["status"], "review_passed")
-        self.assertEqual((self.article / FILES["review"]).read_bytes(), REVIEW.encode())
+        self.assertEqual((self.article / FILES["review"]).read_bytes(), stamped(REVIEW).encode())
         self.command("progress", "validate")
 
 

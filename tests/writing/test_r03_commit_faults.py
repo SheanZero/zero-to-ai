@@ -7,6 +7,7 @@ import signal
 
 from faults import pause
 from flow import (DRAFT, EVIDENCE, HISTORY, REPAIR, S, STATE, STYLE, PipelineCase, snapshot)
+from output_fixture import HEADER, stamped
 from test_r02_guides import approve
 
 ARTICLE = f"articles/{S}/ARTICLE.md"
@@ -52,7 +53,7 @@ class CommitFaultTests(PipelineCase):
         (self.root / EVIDENCE).write_bytes(prefix)
         (self.root / STYLE).write_bytes(prefix)
         self._fail_publish("research", f"before:replace:{EVIDENCE}", f"after:replace:{EVIDENCE}")
-        self.assertTrue((self.root / EVIDENCE).read_bytes().startswith(prefix))
+        self.assertTrue((self.root / EVIDENCE).read_bytes().startswith(HEADER.encode() + prefix))
         self.submit("outline")
         self._fail_publish("write", f"after:link:{HISTORY}/01-draft-full-*.md",
                            f"after:link:{INDEX}", f"after:replace:{STATE}", "before:commit")
@@ -60,7 +61,7 @@ class CommitFaultTests(PipelineCase):
                            f"after:replace:{INDEX}", f"before:replace:{STATE}", section="S2")
         self.assertEqual(len(list((self.root / HISTORY).glob("[0-9]*.md"))), 2)
         self._fail_publish("review", f"before:replace:{STYLE}", f"after:replace:{STYLE}")
-        self.assertTrue((self.root / STYLE).read_bytes().startswith(prefix))
+        self.assertTrue((self.root / STYLE).read_bytes().startswith(HEADER.encode() + prefix))
 
     def test_v21_kill_first_replacement_and_fail_during_rollback(self) -> None:
         args, data = self.request("discuss")
@@ -138,7 +139,7 @@ class CommitFaultTests(PipelineCase):
                 self.assertEqual(snapshot(self.root), {**before, path: ("file", EXTERNAL)})
                 path.rename(self.base / str(code))
         self.submit("write")
-        self.assertEqual(path.read_bytes(), DRAFT.encode())
+        self.assertEqual(path.read_bytes(), stamped(DRAFT).encode())
 
     def test_v30_published_draft_changed_then_index_fails(self) -> None:
         self.through("write")

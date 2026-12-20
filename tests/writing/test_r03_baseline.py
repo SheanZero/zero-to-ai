@@ -36,7 +36,7 @@ class WorkflowTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, code, result)
         after = snapshot(self.base)
-        if code or args[0] == "progress":
+        if code or args[0] in ("check", "progress"):
             self.assertEqual(after, before, args)
         elif args[0] == "new":
             diff = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
@@ -56,6 +56,7 @@ class WorkflowTests(unittest.TestCase):
         root = self.base / name
         root.mkdir()
         self.assertEqual(self.run_cli(root, "init", str(root))["format"], 2)
+        self.assertEqual(self.run_cli(root, "check")["root"], str(root))
         return root
 
     def create(self, root: Path) -> dict:

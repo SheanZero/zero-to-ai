@@ -17,7 +17,9 @@ description: Check a draft for factual, argumentative, and editorial issues and 
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-review/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败立即停止，不读配置、暂停记录、索引或稿件，不回退外层。旧版另建专栏。
+已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
 
@@ -27,14 +29,17 @@ python3 -B "$installed/szw_core/cli.py" prepare review --slug "$slug"
 
 核对 `slug`、`article`、`status`，保留 `version`。先报告 `changed` 的文件及新旧摘要、`stale` 和 `artifacts.errors`。过期稿只能对照。显式重做时在准备、可选交接和提交各步都加 `--rerun`。准备、只看建议或取消都不写文件。
 
-核对本次 `stage`、`action`、`section` 和 `rerun`。换专栏、换工具接续或改变操作范围，都要重新检查和准备，依据新上下文核实内容。仅通过核心更新阶段稿、`ARTICLE.md` 和 `.zero/STATE.md`。
+作者可为本次指令自选工具，不依赖历史会话。按 `prepare` 返回的 `article`、`artifacts`、`context` 核实依据和未决项，核对 `stage`、`action`、`section` 和 `rerun`。换工具、专栏或范围后重新检查、选稿和准备。`artifacts.files` 和提交的 `content` 只含正文，核心负责版本行、`ARTICLE.md` 和 `.zero/STATE.md`。
 
 ## 执行整篇审稿
 
 “帮我审这篇”需要有效 01–04。只问已有结论、只看建议、准备、取消或重验时不外发。05 有手改先核对差异，按下方规则处理原件。
 
-- 默认手动。`context.execution=current_host` 时在当前宿主审稿。如需手动接续，用 `config get stages.review` 核实工具与模型，说明需核对的节、问题级别、依据和修改建议。例如核对 S2 引文与原始日志，带回对应行和出处。Gemini 只由作者手动使用。
-- 作者明确要求执行、普通准备返回 `context.execution=handoff` 时，核对 `context.settings` 与作者已授权目标一致，再按[交接规则](references/review-schema.md#交接与本地复核)核实环境和材料。工具偏好不授权外发。不能确定全文能否外发时，或只问某一节时，留在本地。
+默认在作者选定的工具内手动[审读](#反方审读)，无需配置或互调。明确手动时，即使已开启 `auto` 也跳过 `handoff`。用实际节号说明问题级别、依据和修改建议。例如核对 S2 引文与原始日志，列明对应行和出处。
+
+### 可选的自动调用
+
+仅在作者明确要求执行、普通准备返回 `context.execution=handoff` 时，核对 `context.settings` 与作者已授权目标一致，再按[交接规则](references/review-schema.md#交接与本地复核)核实环境和材料。工具偏好不授权外发。不能确定全文能否外发时，或只问某一节时，留在本地。
 
 使用准备返回的 `slug` 和原 `version`，替换示例占位符后调用。
 
@@ -68,13 +73,13 @@ python3 -B "$installed/szw_core/cli.py" commit review --slug "$slug"
 ```
 
 - 保留手改报告时，在准备和提交两端加 `--action revalidate`，去掉 `--rerun`。重新核对磁盘 05 与当前 04、问题位置和结论。取得明确确认，仅交 `version`、`confirmed: true` 和 `verdict`。原封未动的过期 05 必须重新审稿，不能重验放行。
-- 成功按 `slug`、`written`、`status`、`stale` 和 `next_action` 汇报。`review_failed` 指出第一个能定位到具体节的 HIGH，例为 `/szw-write <slug> S2 --mode polish`。没有具体节时建议全文返修。修改 04 后需复审。
+- 成功报告 `slug`、`status`、`written`、`articles/<slug>/05-review.md`、`stale`、未决项和 `next_action`。`review_failed` 指出第一个能定位到具体节的 HIGH，例为 `/szw-write <slug> S2 --mode polish`。没有具体节时建议全文返修。修改 04 后需复审。
 - `review_passed` 表示本版审稿通过，下一步待作者确认终稿。交付入口仍在规划。重复相同结果不追加风格记录，不自动执行下一步。
 
 ## 出错时
 
-交接未授权、工具不可用、材料不安全或候选无效时退出 9。说明目标、原因和上述手动步骤，不自动重试、换工具或转发原始输入输出。先解决手改和前置问题。版本仍有效时可在原宿主按相同范围继续。
+自动调用未授权、工具不可用、材料不安全或候选无效时退出 9。说明目标、原因和上述手动步骤，不自动重试、换工具或转发原始输入输出。先解决手改和前置问题。版本仍有效时可在原宿主按相同范围继续。
 
-退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或旧版，3 索引或配置值异常，4 请求或配置格式错误，5 结论与正文或 HIGH 冲突，9 定位、结构、确认或状态冲突。按提示核实后再操作。
+退出 0 时从 stdout 取 JSON。失败仅在 stderr 提示。先检查专栏和未恢复现场，再核对输入、版本和当前写入条件。1 未建栏或缺专栏标志，3 索引或配置值异常，4 请求或配置格式错误，5 结论与正文或 HIGH 冲突，9 定位、结构、确认或状态冲突。按提示核实后再操作。
 
-10 表示版本缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。
+10 表示准备 `version` 缺失、过期或范围不符。重新准备，刷新上下文、比对差异，重新取得本次所需的确认，不给旧结果补版本。11 表示锁、写入或恢复异常。停止写入，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查。有冲突保留现场，仅在核实无冲突并获同意后加 `--apply` 显式恢复。

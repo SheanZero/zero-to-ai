@@ -21,7 +21,7 @@ import re
 from typing import NamedTuple
 from unicodedata import category, normalize
 
-from common import Problem, find_root, identifier, safe_path
+from common import Problem, find_root, identifier, read_markdown, safe_path
 
 
 FILES = {
@@ -318,16 +318,21 @@ def parse_artifacts(files: dict[str, str], *, tolerant: bool = False) -> dict:
     return result
 
 
-def read_files(root: Path, slug: str) -> dict[str, str]:
+def read_files(root: Path, slug: str, *, headers: dict[str, bytes] | None = None) -> dict[str, str]:
     """逐字节读取存在的材料，保留换行，拒绝链接、越界、非法编码及未恢复现场。"""
     if find_root(root) != root.absolute():
         raise Problem(9, "请从已核验的专栏根目录读取稿件。")
     directory = f"articles/{identifier(slug)}"
     result = {}
     for stage, name in FILES.items():
-        path = safe_path(root, f"{directory}/{name}")
+        relative = f"{directory}/{name}"
+        path = safe_path(root, relative)
         try:
-            result[stage] = path.read_bytes().decode("utf-8")
+            with path.open("rb") as stream:
+                header, body = read_markdown(stream, relative)
+            result[stage] = body.decode("utf-8")
+            if headers is not None:
+                headers[stage] = header
         except FileNotFoundError:
             continue
         except (OSError, UnicodeError) as exc:

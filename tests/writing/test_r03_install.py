@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 from flow import FILES, STAGES, PipelineCase, new, payload
+from output_fixture import stamped
 from test_r02_guides import DIRECTORIES, FILES as INITIAL, START, approve
 from test_r02_scope import BASE, S, STATE, T, WRITE, baseline, snapshot
 
@@ -85,6 +86,7 @@ class InstallTests(PipelineCase):
         installed = snapshot(self.installed)
         result = self.command("init", str(self.root), "--name", "移动后建栏", readonly=False)
         self.assertEqual(result["root"], str(self.root))
+        self.assertEqual(self.command("check")["root"], str(self.root))
         self.assertEqual(set(snapshot(self.root)), {self.root / p for p in INITIAL | DIRECTORIES})
         self.assertIn("移动后建栏", (self.root / "COLUMN.md").read_text(encoding="utf-8"))
         self.assertEqual(self.command(*new(), readonly=False)["slug"], S)
@@ -125,7 +127,7 @@ class InstallTests(PipelineCase):
             cwd = self.root if i % 2 else self.article
             saved = self.command("commit", stage, "--slug", S, data=data, readonly=False, cwd=cwd)
             self.assertEqual(saved["slug"], S)
-            self.assertEqual((self.article / FILES[stage]).read_bytes(), data["content"].encode())
+            self.assertEqual((self.article / FILES[stage]).read_bytes(), stamped(data["content"]).encode())
             self.assertEqual(snapshot(other), untouched)
             self.assertIn(fixed, self.state.read_bytes().splitlines())
         self.assertEqual(self.command("progress", "article", cwd=self.article)["status"], "review_passed")
@@ -134,6 +136,7 @@ class InstallTests(PipelineCase):
     def test_v17_missing_or_linked_core_cannot_load_foreign_copy(self) -> None:
         """即使环境中另有同名包和模块，缺核心和链接也不能转调替身。"""
         self.command("init", str(self.root), readonly=False)
+        self.assertEqual(self.command("check")["root"], str(self.root))
         self.command(*new(), readonly=False)
         foreign = self.base / "foreign"
         fake = foreign / "szw_core"

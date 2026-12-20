@@ -19,9 +19,11 @@ description: Initialize a writing column or independently preview and refresh it
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-init/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选。
+用作者本次指定的目录、定位和编辑要求建栏，不依赖历史会话。建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选。
 
 对已有专栏的任何读取，先在专栏中运行 `python3 -B "$installed/szw_core/cli.py" check`。它检查最近的 `.zero/FORMAT` 是否为 `2` 加 LF，并检查配置文件类型。失败就地停止，不回退外层，不读取配置、暂停记录、索引、指引或原稿。新建由 `init` 直接检查指定目标及祖先，不能把 `check` 未通过当作允许重建的依据。
+
+核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。新输出遵循[受管文件版本](./templates/README.md#受管文件版本)约定。
 
 ## 新建专栏
 
@@ -35,7 +37,7 @@ description: Initialize a writing column or independently preview and refresh it
 
 按[模板说明](./templates/README.md)展示[专栏定位](./templates/COLUMN.md)、[写作规则](./templates/EDITORIAL_CONTEXT.md)和[选题计划](./templates/ROADMAP.md)，未定内容向作者说明默认值。[示例编辑决定](./templates/adrs/)须逐条确认。取消或定位未定时不落盘。
 
-说明查证、写稿、审稿均为 `current/default/false`，默认手动。建栏不收集凭据，`--profile` 不接受阶段授权。需要自动调用时，在建栏完成并通过 `check` 后，另按 [模板说明](./templates/README.md#定位字段)用 `szw-config` 逐阶段确认目标和范围。
+说明查证、写稿、审稿均为 `current/default/false`，默认手动。作者可为每条指令自选工具，无需互调或更改配置。建栏不收集凭据，`--profile` 不接受阶段授权。需要自动调用时，在建栏完成并通过 `check` 后，另按 [模板说明](./templates/README.md#定位字段)用 `szw-config` 逐阶段确认目标和范围。
 
 ### 确认后一次建栏
 
@@ -53,7 +55,7 @@ python3 -B "$installed/szw_core/cli.py" init "$target" --name "工程记录" --p
 JSON
 ```
 
-接受全部默认值时可省略 `--profile` 及输入，省略 `--name` 时用目录名。成功后核对 JSON 中的 `root`、`format`、`created` 和 `decisions`。两份指引、[索引](./templates/STATE.md)、[配置](./templates/szw-config.json)、[忽略规则](./templates/.gitignore)和全部资料同次写入。已有未标记指引和忽略文件只在原文末尾追加。已有受管标记、同名专栏资料、链接或文件类型冲突则整次停止。
+接受全部默认值时可省略 `--profile` 及输入，省略 `--name` 时用目录名。成功后按 JSON 报告 `root`、`format`、`created` 和 `decisions`。两份指引、[索引](./templates/STATE.md)、[配置](./templates/szw-config.json)、[忽略规则](./templates/.gitignore)和全部资料同次写入。已有未标记指引和忽略文件只在原文末尾追加。已有受管标记、同名专栏资料、链接或文件类型冲突则整次停止。
 
 成功报告 `## COLUMN INIT COMPLETE`、专栏位置、定位、采纳的编辑决定和保留原件，建议用 `/szw-new-article` 创建第一篇文章。失败报告 `## COLUMN INIT BLOCKED`、目标、原因及处理方式，不提交 Git 变更。
 
@@ -91,7 +93,7 @@ JSON
 
 ## 失败和中断
 
-退出 0 在 stdout 返回 JSON，失败仅在 stderr 提示。先核对根与未恢复记录，再看输入和目标。1 表示未建栏、旧版或目录不可用，2 表示已有新版专栏，9 表示格式、输入、目标、标记、选区或逐块确认冲突。刷新先检查可用选区和标记，再核对版本和确认。10 表示建栏内容变化或刷新版本缺失、过期。两份文件、摘要、模板、选区或候选有变均须重新预览确认，不得补签。11 表示写入、锁或恢复异常。
+退出 0 在 stdout 返回 JSON，失败仅在 stderr 提示。先核对根与未恢复记录，再看输入和目标。1 表示未建栏、缺专栏标志或目录不可用，2 表示已有新版专栏，9 表示格式、输入、目标、标记、选区或逐块确认冲突。刷新先检查可用选区和标记，再核对版本和确认。10 表示建栏内容变化或刷新版本缺失、过期。两份文件、摘要、模板、选区或候选有变均须重新预览确认，不得补签。11 表示写入、锁或恢复异常。
 
 普通失败会尝试回滚。中断或回滚受阻时保留现场，停止业务读写。先用实际专栏根 `$target` 只读检查，建栏中断且格式标志缺失时也可核验本工具的建栏记录。只有确认记录匹配该目录、了解 `action` 且 `conflicts` 为空，才按作者要求显式恢复。
 

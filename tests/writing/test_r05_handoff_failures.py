@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from flow import DRAFT, FAILED, FILES, REPAIR, RESEARCH, REVIEW, S, SECTIONS
+from output_fixture import stamped
 from r05_flow import ANSWERS, HandoffCase
 
 
@@ -88,7 +89,7 @@ class FailureTests(HandoffCase):
                         if mode == "timeout":
                             self.assertIn("超时", self.message)
             self.local(prepared)
-            self.assertEqual((self.article / FILES[stage]).read_bytes(), ANSWERS[stage].encode())
+            self.assertEqual((self.article / FILES[stage]).read_bytes(), stamped(ANSWERS[stage]).encode())
         self.command("progress", "validate")
 
     def test_v14_no_extra_fields_or_instructions_and_exact_stage_structure(self) -> None:
