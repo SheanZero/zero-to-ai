@@ -24,13 +24,13 @@ CHECK = ("check",)
 NEXT = ("progress", "active")
 HELP = ("help", "--next")
 SHOW = ("config", "show")
-EDIT = ("config", "set", "model_profile", "budget")
+EDIT = ("config", "set", "writing_lang", "en")
 GUIDES = ("guides",)
 APPLY = ("guides", "--apply")
 FORMAT = ".zero/FORMAT"
 SETTINGS = ".zero/szw-config.json"
 LOCAL = ".zero/szw-config.local.json"
-OLD_KEYS = ("wiki", "vault", "assets", "inbox")
+OLD_KEYS = ("wiki", "vault", "assets", "inbox", "model_profile", "subagents")
 HIDDEN = "external-settings-sentinel"
 
 
@@ -130,8 +130,8 @@ class FormatTests(unittest.TestCase):
         entries = (CHECK, ("init", "."), GUIDES, APPLY, ("recover",), ("recover", "--apply"),
                    NEXT, ("progress", "validate"), ("progress", "completed"),
                    ("progress", "article", "--slug", S), HELP, (*HELP, "--slug", S),
-                   SHOW, ("config", "validate"), ("config", "get", "model_profile"),
-                   EDIT, ("config", "reset", "model_profile"), CREATE, *STAGES, PREPARE_ABORT, ABORT)
+                   SHOW, ("config", "validate"), ("config", "get", "writing_lang"),
+                   EDIT, ("config", "reset", "writing_lang"), CREATE, *STAGES, PREPARE_ABORT, ABORT)
         self.assertEqual({entry[0] for entry in entries}, {
             "check", "init", "guides", "recover", "progress", "help", "config",
             "new", "prepare", "commit", "abort",
@@ -319,7 +319,7 @@ class FormatTests(unittest.TestCase):
 
         visible = config("show")
         self.assertEqual(json.loads(visible), self.visible)
-        for path in ("model_profile", "extra"):
+        for path in ("writing_lang", "extra"):
             self.assertEqual(json.loads(config("get", path)), {"path": path, "value": self.visible[path]})
         self.assertEqual(json.loads(config("validate")), {"valid": True, "missing": []})
         for key in OLD_KEYS:
@@ -329,10 +329,10 @@ class FormatTests(unittest.TestCase):
                 config("set", key + ".enabled", "true", code=2)
                 config("set", key, str(self.external), code=2)
                 config("reset", key, code=2)
-        config("set", "model_profile", "quality", write=True)
+        config("set", "writing_lang", "en", write=True)
         self.assertEqual(json.loads((self.new / SETTINGS).read_bytes()),
-                         {**self.visible, **self.hidden, "model_profile": "quality"})
-        config("reset", "model_profile", write=True)
+                         {**self.visible, **self.hidden, "writing_lang": "en"})
+        config("reset", "writing_lang", write=True)
         self.assertEqual(json.loads((self.new / SETTINGS).read_bytes()), {**self.visible, **self.hidden})
 
     def test_v24_dialogue_instructions(self) -> None:

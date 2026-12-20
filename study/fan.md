@@ -1,10 +1,10 @@
 # 写作工作流 Skills 蓝图
 
-> 初稿于 2026-05-06，现行说明更新于 2026-12-16。§2–5 列出 26 项能力和 11 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
+> 初稿于 2026-05-06，现行说明更新于 2026-12-20。§2–5 列出 26 项能力和 11 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
 
-## R03 可用范围
+## 写作入口与安装
 
-手动安装时一起复制 `skills/write/` 下的 **10 个 Skill 包和同版 `szw_core/`**。共享核心没有 `SKILL.md`。技能负责对话、判断和确认，专栏读写统一走[核心 CLI](../skills/write/szw_core/cli.py)。使用移动后的安装位置也须保持这个布局。旧自动化须按[差异表](../tests/writing/differences.md)改接新版。
+用[离线包](../distribution/README.md)安装 **10 个 Skill 包和同版 `szw_core/`**。可选项目级 `--project "$target"` 或个人级 `--user`。Claude Code 用 `.claude/skills/`，Codex 用 `.agents/skills/`，两处独立核验和升级。共享核心没有 `SKILL.md`。技能负责对话、判断和确认，专栏读写统一走[核心 CLI](../skills/write/szw_core/cli.py)。使用移动后的安装位置也须保持这个布局。旧自动化须按[差异表](../tests/writing/differences.md)改接新版。
 
 | 作者要做什么 | 对话入口 | CLI 操作 |
 |---|---|---|
@@ -17,19 +17,21 @@
 | 查证、编排大纲 | [szw-research](../skills/write/szw-research/SKILL.md)、[szw-outline](../skills/write/szw-outline/SKILL.md) | 分别对 `research`、`outline` 执行 `prepare` 和 `commit` |
 | 写稿、反方审稿、按节返修并复审 | [szw-write](../skills/write/szw-write/SKILL.md)、[szw-review](../skills/write/szw-review/SKILL.md) | 分别对 `write`、`review` 执行 `prepare` 和 `commit` |
 
+查证、写稿和审稿可在普通准备后请求 `handoff` 返回候选。它不新增对话入口或文章状态，授权与执行见 §10–11。
+
 ## 1. 命名规范与使用边界
 
 ### 1.1 命名规则
 
 | 项 | 规则 | 示例 |
 |---|---|---|
-| 对话请求 | `/szw-` 加技能名，选稿时附实际标识 | `/szw-discuss 2026-12-sample` |
+| 对话请求 | Claude Code 用 `/szw-help`，Codex 用 `$szw-help`。选稿时附实际标识 | `/szw-discuss 2026-12-sample` 或 `$szw-discuss 2026-12-sample` |
 | 核心操作 | 命令统一加前缀 `python3 -B "$installed/szw_core/cli.py"` | `prepare discuss --slug 2026-12-sample` |
 | 专栏根 | `Column/` 代表作者指定的已有独立目录 | `Column/.zero/FORMAT` |
 | 阶段产物 | `articles/<slug>/NN-name.md` | `01-brief.md`、`02-research.md` |
 | 编辑决定 | `editorial-adr/NNNN-slug.md` | `0001-no-benchmark-dumping.md` |
 
-`$installed` 是技能包和核心共同的上级目录绝对路径。保持调用者的工作目录。开发和验证只使用 `/tmp` 的隔离安装及合成专栏，不在仓库、安装目录或真实专栏运行写作流程。
+将本次实际加载的 `SKILL.md` 绝对路径去掉文件名和技能目录即得 `$installed`。在专栏根和文章子目录都保留调用者工作目录。开发和验证只使用 `/tmp` 的隔离安装及合成专栏，不在仓库、安装目录或真实专栏运行写作流程。
 
 ### 1.2 首次读取前检查格式
 
@@ -148,7 +150,7 @@ R23 以 §5.7 的同一入口策划主题、读者、篇目、次序及排期。
 
 ### 4.2 `szw-research` 查证与风险判断
 
-用 `prepare research` 从有效 01 取得主张。按 C 编号核对来源、日期、适用范围、反证和安全表述，区分事实与推论。作者只问一条材料时就地答复，不提交。显式重做准备仍保留原报告和证据。
+用 `prepare research` 从有效 01 取得主张。按 C 编号核对来源、日期、适用范围、反证和安全表述，区分事实与推论。作者只问一条材料时就地答复，不提交。明确执行局部查证时按 §11 缩小范围。显式重做准备仍保留原报告和证据。
 
 `commit research` 提交[查证报告](../skills/write/szw-research/references/research-schema.md)，可同时[追加证据](../skills/write/szw-research/references/evidence-bank.md)。高风险清单要与诊断中 H 编号一致。有证据且仍有高风险时，逐项说明局限，只有作者明确接受才传 `passed_with_high_risk` 和 `user_decision=accept`。缺证不能用风险接受代替。调整主张时先回讨论。
 
@@ -207,7 +209,7 @@ R22 在已建专栏内保留作者表达，确认后生成本地短文。超限�
 
 ## 9. 专栏目录布局
 
-空目标采用默认值时[建栏模板](../skills/write/szw-init/templates/README.md)生成 15 个目录和 10 个文件，包含 `.zero/` 本身。采纳示例编辑决定才会多出相应文件。
+项目安装的技能目录独立于建栏内容。空目标采用默认值时[建栏模板](../skills/write/szw-init/templates/README.md)生成 15 个目录和 10 个文件，包含 `.zero/` 本身。采纳示例编辑决定才会多出相应文件。
 
 | 层级 | 初始内容 |
 |---|---|
@@ -248,16 +250,28 @@ Column/
 
 ## 10. 配置与授权
 
-[默认配置](../skills/write/szw-init/templates/szw-config.json)与[字段说明](../skills/write/szw-config/references/config-schema.md)共同定义取值。`version` 默认 `1.1`，`writing_lang` 默认 `zh`，`default_platforms` 默认博客与公众号。配置版本、专栏格式号、阶段准备版本各有用途。钩子和工具配置只保存偏好，不安装钩子或切换模型。
+[默认配置](../skills/write/szw-init/templates/szw-config.json)与[字段说明](../skills/write/szw-config/references/config-schema.md)共同定义取值。`version` 默认 `1.1`，`writing_lang` 默认 `zh`，`default_platforms` 默认博客与公众号。配置版本、专栏格式号、阶段准备版本各有用途。钩子配置不安装钩子。
+
+查证、写稿、审稿分别使用 `stages.research`、`stages.write`、`stages.review`。每组有 `tool`、`model`、`auto`，初始为 `current/default/false`。仅选择工具或模型不授权。当前宿主沿用原模型，Gemini 仅供手动接续。缺项按手动处理，`validate` 列出缺项，`get` 不补写，非法组合先修正。能改专栏配置的人也能更改授权，接手来历不明的专栏须先与作者核对过滤结果。
+
+例如作者想请 Codex 查证，先用 `config set stages.research.tool codex` 并用 `config get stages.research` 读回。说明材料范围、后续调用和可能的额度消耗。作者确认查证使用 `codex/default` 后才用 `config set stages.research.auto true --expect-tool codex --expect-model default`。核对值缺失为 2，非法组合为 3，目标已经变化为 10，均不写。授权对本专栏该阶段持续有效。改换工具、模型或重置为不同目标时同步关闭该阶段，同值保留。改回 `current` 同步恢复 `default`。也可直接用 `config set stages.research.auto false` 关闭。
 
 ## 11. 与其他工具协作
 
-查证和审稿留在当前宿主，不能仅凭配置外发稿件。无法处理时指出缺少哪条资料、手动核对步骤及需带回的结果。换工具接续时重新检查和准备。开发工具、调研副本和外部 Skill 均不参与写作运行。
+**手动接续。** 默认在当前宿主处理。若要换宿主，在同一专栏用另一个宿主的安装路径重新 `check`、选稿和准备，核对标识、状态、主张和未决事项。仅询问、只读准备、取消、手改重验和缺少有效前置时均不自动调用。
+
+**执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，材料范围如下。
+
+- **查证**默认取本稿全部主张，单核时增加 `"claims":["C1"]`。空集、重复或未知编号不发送。只取文章和编号均匹配的公开出处和摘录，编号重排后重新核对。局部建议不替换 02。
+- **写稿**给意图、相应提纲、相关主张与证据、已确认风格及所需原稿和返修意见。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
+- **审稿**给当前正文及对应意图、结构、主张、证据与审稿标准。
+
+**原宿主核对。** 不转发准备结果、配置、版本、路径、凭据、整库、旁稿、历史或候选风格。所选材料含私有信息或不能确认隔离条件时停发。接收端只给 `content` 候选，不能替作者确认或写盘。原宿主核对引用、风险、范围和作者决定后按 §7 提交。交接失败（9）给出待核主张或章节、手动步骤和需带回的结果，不自动重试或改目标。版本失效（10）重新准备，不能给旧结果补签。
 
 ## 12. 实施与复验
 
-按[本批计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。三个宿主的安装与升级、阶段交接、完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。V17 和 M1 的实际切换由用户单独执行，不能用模拟替代。三宿主指引、完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 
-初稿中的命名空间、子代理注册表、钩子和旧命令示例保留在 `git show e0de1d1:study/fan.md`，只供研究。设计背景另见 [GSD 调研](gsd-research.md)、[工作流指南](gsd-workflow-guide.md)、[写作建议](writing-workflow-proposal.md)、[流程草稿](../write-progress/flow.md)、[编辑规则草稿](../write-progress/EDITORIAL_CONTEXT.md)与[决定草稿](../write-progress/ADR.md)。现行约定以[本批需求](../specs/2026-12-16-writing-core/requirements.md)和[项目决定](../specs/adr/README.md)为准。
+初稿中的命名空间、子代理注册表、钩子和旧命令示例保留在 `git show e0de1d1:study/fan.md`，只供研究。设计背景另见 [GSD 调研](gsd-research.md)、[工作流指南](gsd-workflow-guide.md)、[写作建议](writing-workflow-proposal.md)、[流程草稿](../write-progress/flow.md)、[编辑规则草稿](../write-progress/EDITORIAL_CONTEXT.md)与[决定草稿](../write-progress/ADR.md)。现行约定以[写作核心需求](../specs/2026-12-16-writing-core/requirements.md)、[发行需求](../specs/2026-12-20-install-handoff/requirements.md)和[项目决定](../specs/adr/README.md)为准。

@@ -1,15 +1,15 @@
 # 写作 Skills 套件 · 技术栈
 
-当前写作套件有 [10 个主入口](../skills/write/szw-help/references/commands-catalog.md)和同级 [`szw_core/`](../skills/write/szw_core/)。[手动安装](../README.md#quick-start)整套复制同一版本的包、模板及核心。三种宿主的安装器、升级、发现实测和工具交接分别见 [R04](roadmap.md#r04)、[R05](roadmap.md#r05)。验收进度以[路线图](roadmap.md)和[待办清单](../TODO.md)为准。
+当前写作套件有 [10 个主入口](../skills/write/szw-help/references/commands-catalog.md)和同级 [`szw_core/`](../skills/write/szw_core/)。[离线包](../README.md#quick-start)提供同一版本的十包、模板、核心及安装器。安装与发现、工具交接分别见 [R04](roadmap.md#r04)、[R05](roadmap.md#r05)。验收进度以[路线图](roadmap.md)和[待办清单](../TODO.md)为准。
 
 ## 架构决策
 
 | 层次 | 选型 | 责任 |
 |---|---|---|
 | 作者入口 | `skills/write/szw-*/SKILL.md`，中文说明、英文命令与字段 | 理解请求、解释下一步、收集决策。按[范围决定](adr/ADR-20261216-scope.md)追踪 26 项能力，16 项仍在规划 |
-| 宿主与模型 | Claude Code、Codex、Gemini CLI 为目标宿主 | 对话、证据判断、内容生成和审稿。工具偏好不授予转交权限 |
-| 共享核心 | Python 3 标准库、[单一 CLI](../skills/write/szw_core/cli.py) | 定位专栏和稿件、校验输入和版本、读写文件、推进状态、处理失败 |
-| 阶段接口 | `prepare <阶段>` 与 `commit <阶段>`，讨论另有 `abort discuss` | 准备只读，提交从标准输入接收带版本的 JSON。旧脚本路径、参数和别名已停用，自动化须按新接口改接 |
+| 宿主与模型 | 本批按[宿主决定](adr/README.md#hosts)实测 Claude Code、Codex 的项目安装 | 对话、证据判断、内容生成和审稿。工具偏好不授予转交权限 |
+| 共享核心 | Python 3.9+ 标准库、[单一 CLI](../skills/write/szw_core/cli.py) | 定位专栏和稿件、校验输入和版本、读写文件、推进状态、处理失败 |
+| 阶段接口 | `prepare <阶段>` 与 `commit <阶段>`，讨论另有 `abort discuss` | 准备只读，可选交接只返回候选。提交从标准输入接收带版本的 JSON。旧脚本路径、参数和别名已停用，自动化须按新接口改接 |
 | 存储 | UTF-8 Markdown、受约束的 frontmatter、JSON | 正文和审稿意见可编辑，配置可校验，各阶段以本地文件接续 |
 | 辅助与测试 | Shell、`unittest`、`tempfile`、仓库校验脚本 | 业务规则由 Python 实现，测试使用临时专栏 |
 
@@ -26,6 +26,7 @@ skills/
       SKILL.md                   触发、适用边界、对话与停止条件
       templates/                 建栏及建文模板
       references/                字段规范、题材示例和格式要求
+distribution/                    构建器、安装器与包内用法
 reference/
   fetch.py、sources.json         受版本管理的获取脚本与固定来源清单
   skills/                        各开发工作树本地持有，Git 忽略
@@ -39,7 +40,7 @@ tests/
 
 ## 统一命令行入口
 
-[核心](adr/ADR-20261216-core.md)从入口文件定位同版模块和相邻模板。保持调用者工作目录，`$installed` 是安装目录的绝对路径。以下操作均使用前缀 `python3 -B "$installed/szw_core/cli.py"`。缺少核心或模板时补齐同版安装，不能转调环境里的另一份。
+[核心](adr/ADR-20261216-core.md)从入口文件定位同版模块和相邻模板。保持调用者工作目录，从本次加载的 `SKILL.md` 绝对路径去掉文件名和技能目录，得到 `$installed`。以下操作均使用前缀 `python3 -B "$installed/szw_core/cli.py"`。缺少核心或模板时补齐同版安装，不能转调环境里的另一份。
 
 | 操作 | 用途与依据 |
 |---|---|
@@ -49,26 +50,46 @@ tests/
 | `new --slug … --type …` | 按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series` |
 | `progress`、`help` | [进度](../skills/write/szw-progress/references/state-schema.md)有 `active`、`article`、`completed`、`validate` 四个视图。默认帮助只查静态目录，`help --next` 才读取专栏 |
 | `prepare`、`commit` | 依次处理 [discuss](../skills/write/szw-discuss/references/brief-schema.md)、[research](../skills/write/szw-research/references/research-schema.md)、[outline](../skills/write/szw-outline/references/outline-schema.md)、[write](../skills/write/szw-write/references/write-schema.md)、[review](../skills/write/szw-review/references/review-schema.md)。各阶段链接给出 Markdown 与 JSON 输入 |
+| `handoff <阶段> --slug <标识>` | [查证、写稿、审稿](#handoff)可在普通准备后请求已授权的 CLI 返回候选，不写专栏 |
 | `abort discuss` | 用 `prepare discuss --action abort` 单独准备，附确认与理由，移动原稿到 `articles/archived/<slug>/` 并更新两表 |
 | `recover "$target"` | [检查中断写入](../skills/write/szw-init/SKILL.md)，显式指定实际根目录，默认只读 |
 
 单独请 `szw-discuss` [追问选题](../skills/write/szw-discuss/references/topic-grill.md)时，只需本轮对话，不调用 CLI，不读写专栏。作者明确要求参考当前稿件时才检查格式并执行只读准备。
 
-## 三种宿主如何协作
+## 安装、发现与协作
 
-R04 计划先在隔离目录核对整套版本、冲突和入口可用性，升级失败时保留原安装。以下是项目级发现路径的候选，供安装实现和测试使用。路径来自各宿主的官方文档，不能据此认定套件已在本机验证通过。
+从仓库根用 [`distribution/build.py`](../distribution/build.py) 构建离线 ZIP。只分发 [`install.py`](../distribution/install.py) 所列运行文件、安装器、许可、[用法](../distribution/README.md)和 `manifest.json`。清单逐项记录 SHA-256，须从可信来源取包。只运行解压目录里的安装器。用 `--project "$target"` 选已有项目根或用 `--user` 选个人目录，至少指定一个宿主。
 
-| 宿主 | 项目级 Skills 发现目录 | 本套件的适配重点 |
-|---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/` | 发现当前 10 个入口，项目指引只更新受管区块 |
-| [Codex](https://developers.openai.com/codex/skills/) | `.agents/skills/` | 从专栏及其文章子目录验证入口发现和核心加载 |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/` 或 `.agents/skills/` | 与 Codex 共用目录时只注册一次，避免出现同名的不同版本 |
+| 宿主 | `--host` | 相对项目根或个人目录 | 静态帮助 |
+|---|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/skills) | `claude` | `.claude/skills/` | `/szw-help` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `codex` | `.agents/skills/` | `$szw-help` |
 
-**当前由作者手动接续。** 查证与审稿在当前宿主处理，不能根据工具偏好自动外发或调用其他代理。工具不可用时记录缺项和手动核对步骤。作者若换工具，在同一专栏重新检查、选稿和准备，按当前版本复核文章与未决事项。
+按[安装决定](adr/README.md#install)先检查包及目标，已有专栏须通过包内核心的格式检查。`install` 在各目录安装完整十包、核心和 `.szw-manifest.json`。原包 `verify` 核对安装清单、文件集和字节。结束在途写作后用更高版本 `upgrade`，不接管手动副本。按实际目录独立加锁、发布和报告，普通失败尝试回滚。冲突为 9，写入失败为 11，混合失败优先 11。若保留 `.szw-install/`，停用该处并按诊断保护原件、核对现场。只重试失败处。
 
-**规划中的按阶段配置。** W07 将定义工具与模型偏好、单独授权和失败处理。自动调用默认关闭，开启后仅向选定工具提供对应阶段需要的材料。工具不可用、调用失败或结果未通过校验时，保留当前阶段，给出手动接续方法。配置和样例中不存密钥。
+[宿主验收](../tests/writing/README.md#r04)在项目中核实实际来源、根目录调用和升级后从文章目录重新调用。个人安装仅在临时 HOME 离线验证。`--host gemini` 只选择共享目录，同选 Codex 时仅处理一次。`.gemini/skills/` 同名项会阻止共享目录安装。Gemini 客户端由作者手动使用，不作调用或实测。
 
 **可离线工作。** 有本地资料时，记录出处和核验范围。没有依据的外部事实标记为未核验，不生成虚构的检索记录。联网、子代理和特定宿主的钩子均不承担唯一的发布检查。
+
+<a id="handoff"></a>
+
+## 阶段授权与交接
+
+**默认手动。** 在同一专栏换宿主时，从新宿主实际加载的安装位置重新 `check`、选稿和准备。通过 [`szw-config`](../skills/write/szw-config/SKILL.md) 可分别设置 `stages.research`、`stages.write`、`stages.review` 的 `tool`、`model` 和 `auto`。默认 `current/default/false`。只有 `claude` 和 `codex` 能自动调用。`current` 沿用现有模型，`gemini` 仅供手动接续。缺项不继承残缺授权，非法配置拒绝读取。只用过滤后的配置。能修改专栏 `.zero/szw-config.json` 的人也能改变授权，接手不熟悉的专栏先与作者核对。
+
+**开启单项。** 选择工具和模型后，用 `config get stages.research` 读回。向作者说明后续发送范围与额度消耗。若作者确认查证使用 `codex/default`，执行 `config set stages.research.auto true --expect-tool codex --expect-model default`。锁内核对目标，缺参退出 2，非法组合 3，目标变动 10。授权持续到关闭或改变目标。改动工具或模型时同步关闭该阶段，同值保留。关闭用 `config set stages.research.auto false`。
+
+**执行条件。** 只问、仅准备、取消、手改重验及缺前置时均不发送。普通准备的 `context.execution` 为 `handoff` 时从 `context.settings` 核对目标，还须作者明确要求执行。原宿主用 `handoff research --slug 2026-12-sample` 等命令，stdin JSON 带原 `version`。若有 `--rerun` 或 `--section S2`，准备、交接与提交须一致。[交接核心](../skills/write/szw_core/handoff.py)按普通提交要求验证当前状态和版本，外部调用期间不持写锁。
+
+| 阶段 | [筛选出的材料](../skills/write/szw_core/materials.py) |
+|---|---|
+| `research` | 01 的主张与编号，按文章及编号同时匹配的公开出处和摘录。可在 stdin JSON 增加 `"claims":["C1"]`，省略取全部，空集、重复或未知编号拒绝。局部结果仅供参考。重排主张后重新核实旧证据 |
+| `write` | 意图、对应提纲、主张与证据、已确认风格及必要的原稿、返修意见。分节按 `Core claim` 筛选，合并证据卡无法拆分时转手动 |
+| `review` | 当前正文、意图、结构与相关主张和证据，附审稿标准 |
+
+**隔离条件。** 作者须确认所选文本可公开。核心检查私有路径、敏感参数和凭据等迹象，仅选简单公开 HTTP(S) 出处。发送材料、任务和语言走标准输入，不传整个准备结果、版本、配置、旁稿、历史或风格候选。[传输模块](../skills/write/szw_core/transport.py)从可信 PATH 定位 CLI，在专栏外的临时空目录用固定受限参数和精简环境启动，由 CLI 自行使用本机登录。空输入预检限 10 秒，只接受 Claude Code 2.1.332 或 Codex CLI 0.162.1。Codex 检出个人全局指引、版本不符或隔离无法确认时不发。正式请求限 120 秒，只取一次候选。此限制仅针对接收端的自动交接。
+
+**本地复核。** 接收端只能返回 `{"content":"阶段 Markdown"}`。核心检查结构、范围和返回字段，发送前、返回后及原宿主提交时分别复核原版本。原宿主核对内容和作者决定，组装已有提交请求。未获作者接受的 H 风险或仍含 HIGH 的通过结论不能放行。失败保留原件，说明需要人工核对的编号、章节和应带回的结果，不自动重试、换工具或换模型。
 
 ## 专栏文件与状态
 
@@ -118,7 +139,7 @@ draft_done → review_passed → 改稿后回到 draft_done
 |---|---|
 | 1、2、8 | 建文遇未建栏或旧版、重名、索引损坏。分别核对目标、已有登记、索引 |
 | 4、5、6 | 如写稿推进值非法、审稿通过与 HIGH 冲突、现状态不允许显式推进。核对输入与当前稿件 |
-| 9 | 定位、格式、结构、确认或状态冲突。按诊断核对目标，不改选或降级 |
+| 9 | 定位、格式、结构、确认或状态冲突。交接未获授权、工具不可用、材料或候选不合规时按提示转手动 |
 | 10 | 版本缺失、过期或错用。重新准备或预览，重新核对并确认，禁止给旧结果补签 |
 | 11 | 锁、写入或恢复异常。停止操作，先只读检查现场 |
 
@@ -144,4 +165,4 @@ python3 -B tests/writing/replay_r01.py
 
 - 脚本测试由 `tempfile` 在 `/tmp` 下创建一次性专栏。断言退出码、约定的标准输出、生成的 Markdown、状态变化及失败时应保持不变的文件。禁止在本仓库或作者真实专栏运行写作流程。
 - 对话测试记录作者原话、已知资料、应追问内容和必须停下的位置。对照分析文章与个人随笔，避免把所有题材套进同一份问题清单。
-- 宿主验收分别记录实际版本、发现方式、调用结果和交接结果。模拟调用可验证参数与失败处理，真实工具没有运行时明确记为未验证。
+- 宿主验收分别记录实际版本、发现方式、调用结果和交接结果。[R05 受控测试](../tests/writing/README.md#r05)核对授权、材料、参数和失败处理。V17 与 M1 的真实切换由作者单独执行，缺实测证据保持待验证。

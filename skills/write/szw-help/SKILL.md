@@ -15,13 +15,17 @@ description: List writing skills offline and recommend a next step on request. U
 
 ## 静态帮助
 
-`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。保持调用者工作目录，不定位专栏，不读取配置、暂停记录、索引、指引或稿件。
+从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-help/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
+
+对话示例中 Claude Code 用 `/szw-help`，Codex 用 `$szw-help`，其他入口同样替换前缀。仅查用法时不定位专栏，不读取配置、暂停记录、索引、指引或稿件。
 
 ```sh
 python3 -B "$installed/szw_core/cli.py" help
 ```
 
 按 `commands` 和 `planned` 分开介绍 [10 个可用入口及 16 项规划](references/commands-catalog.md)。作者只问某一项时，查安装副本中相应的 `SKILL.md`，说明适用时机、必要输入和后续步骤。规划项只说明用途，不生成调用命令。可单独请求 `/szw-init` 预览或刷新双指引，也可请 `/szw-discuss` 只追问选题。
+
+作者询问工具切换或调用方式时，按[常见请求](references/commands-catalog.md#常见请求)说明。`handoff` 是查证、写稿和审稿共用的核心操作。默认手动，工具偏好不授权外发。查看帮助或推荐下一步都不发送材料。要查实际目标和自动开关，走 `szw-config` 的只读流程。
 
 ## 按需推荐下一步
 
@@ -36,6 +40,6 @@ python3 -B "$installed/szw_core/cli.py" help --next --slug 2026-12-sample
 
 1. 未指定稿件时，按 `progress active` 的全局排序推荐，即使当前在文章子目录中。返修优先，其次暂停，同级按 `last_touched` 从最早到最近，再按 `slug` 排序。没有活动稿时返回 `slug: null`，建议 `/szw-new-article`。
 2. 明确指定时只查该活动稿。保留返回的 `slug`、`title`、`status`、`last_touched`、`changed`、`stale` 和 `next_action`。直接解释核心给出的建议，保留真实节号和重验意图，不按表内旧提示自行推断。
-3. 手改或材料过期时先说明原因。已审稿件改变后须重新核对，不能凭旧审核建议交付。暂停稿只提示等待恢复入口。推荐不授权写入，多稿不能据排序猜选。
+3. 手改或材料过期时先说明原因。已审稿件改变后须重新核对，不能凭旧审核建议交付。暂停稿只提示等待恢复入口。推荐不授权写入或交接，多稿不能据排序猜选。
 
 退出 0 时 stdout 为 JSON。失败只报告 stderr 的原因、目标和处理方式。推荐先检查最近的根和中断现场，再核对选项、索引、元数据与阶段材料。1 表示未建栏或旧版，3 表示索引缺失或损坏，9 表示参数、安装、格式、定位或内容冲突。11 时停止业务操作，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查，保留原件和记录。

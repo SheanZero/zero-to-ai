@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from datetime import date
-import json
 from pathlib import Path
 import re
 
+import column
 from common import Problem, clean_config, find_root, nearest_root, safe_path
 import guides
 import storage
@@ -60,6 +60,15 @@ def read_template(name: str) -> str:
         raise Problem(9, f"无法读取建栏模板 {name}，请检查同版安装。") from exc
 
 
+def config_defaults() -> dict:
+    """建栏和重置共用同版模板，不能通过模板预先授予自动调用权限。"""
+    settings = clean_config(column.parse_config(read_template("szw-config.json").encode()))
+    column.validate_config(settings)
+    if settings.get("stages") != dict.fromkeys(column.HANDOFF_STAGES, column.STAGE_DEFAULTS):
+        raise Problem(9, "建栏模板 szw-config.json 缺少安全的阶段默认值，请核对同版安装。")
+    return settings
+
+
 def fields(title: str, profile: dict) -> tuple[dict, list[str]]:
     """展示字段只允许单行文字，文件名始终来自固定表。"""
     choices = profile.pop("decisions", [])
@@ -100,7 +109,7 @@ def render(root: Path, values: dict, choices: list[str]) -> dict[str, bytes]:
         text = read_template(Path(name).name)
         updates[name] = re.sub(r"<([a-z_]+)>", lambda m: context[m[1]], text).encode()
 
-    config = clean_config(json.loads(read_template("szw-config.json")))
+    config = config_defaults()
     config["writing_lang"] = values["writing_lang"]
     updates[".zero/szw-config.json"] = guides.encode(config)
     updates.update(guides.initial(root, values["column_name"]))

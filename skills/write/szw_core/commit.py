@@ -55,8 +55,8 @@ def _fields(text: str, name: str) -> list[str]:
     return [match[1].strip() for _, _, line in markdown_lines(text) if (match := pattern.fullmatch(line))]
 
 
-def _research(slug: str, content: str, request: dict) -> None:
-    """每个录入的主张都要有诊断。证据卡可分区，合并诊断对所列编号同时生效。"""
+def research_risks(slug: str, content: str) -> tuple[dict[str, str], list[str] | None]:
+    """候选与提交共用诊断检查。合并诊断对所列编号同时生效，不在这里代作者接受风险。"""
     claims, entries, summary = artifacts.research_report(content)
     diagnoses = {}
     for ids, body in entries:
@@ -73,6 +73,12 @@ def _research(slug: str, content: str, request: dict) -> None:
     missing = set(claims) - diagnoses.keys()
     if missing:
         raise Problem(5, f"{slug} 的 {', '.join(sorted(missing))} 缺少证据和诊断，请补充后重新查证。")
+    return diagnoses, summary
+
+
+def _research(slug: str, content: str, request: dict) -> None:
+    """提交时再核对本地结论和作者决定。"""
+    diagnoses, summary = research_risks(slug, content)
     high = {cid for cid, risk in diagnoses.items() if risk == "H"}
     if high != set(request["high_risk_claims"]) or (summary is not None and high != set(summary)):
         raise Problem(4, f"{slug} 请使 high_risk_claims、02 的高风险清单和 Risk 为 H 的编号一致。")

@@ -339,6 +339,8 @@ class PipelineTests(PipelineCase):
         settings = json.loads(config.read_bytes())
         settings["subagents"] = {agent: "codex" for agent in
                                  ("evidence_researcher", "claim_diagnoser", "skeptical_reviewer")}
+        for stage in ("research", "write", "review"):
+            settings["stages"][stage].update(tool="codex", auto=False)
         config.write_bytes(json.dumps(settings).encode())
         fake, trace, audit = self.base / "codex", self.base / "called", self.base / "audit"
         fake.write_bytes(b'#!/bin/sh\necho invoked >> "$TRACE"\n')

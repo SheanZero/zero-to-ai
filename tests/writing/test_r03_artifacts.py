@@ -120,6 +120,41 @@ class ArtifactTests(unittest.TestCase):
         self.assertIsNone(report["repair_section"])
         self.assertEqual(parse_artifacts({"write": "Keep this draft"})["draft"], {})
 
+    def test_v10_review_issue_structure_and_examples(self) -> None:
+        examples = """### HIGH issues
+本次没有 HIGH 问题。示例中的 I1 · HIGH · `fact` · `S2` 已解决。
+- HIGH、MEDIUM 和 LOW 是问题级别。
+分级：HIGH、MEDIUM、LOW。
+### 🔴️ __High__ issues
+- 无 HIGH 遗留，S2 已复核。
+| 问题级别 | 说明 |
+| HIGH | 事实错误 |
+> ### I1 · HIGH · `fact` · `S2`
+> | I1 | HIGH | fact | S2 |
+~~~
+* **I1 · HIGH · `fact` · `S2`**
+~~~
+    - I1 · HIGH · `fact` · `S2`
+- **Verdict**：review_passed
+"""
+        self.assertEqual(parse_artifacts({"review": examples})["issues"], [])
+        for entry in ("# I1 · HIGH · `fact` · `S2`", "###### I1 · HIGH · `fact` · `S2`",
+                      "+ **I1** · 🔴 **HIGH** · `fact` · `overall`",
+                      "I1：HIGH：fact：S2", "1) I1 | HIGH | fact | S2",
+                      "- [x] **I1** · ~~high~~ · `fact` · `S2第三段`",
+                      "* [ ] I1 · [High](#high) · fact · S2",
+                      "| I1 | 🔴\ufe0f __HiGh__ | fact | S2 |",
+                      "- I1 · __🔴\ufe0f HiGh__ · fact · S2",
+                      "Ｉ１｜ＨＩＧＨ｜ｆａｃｔ｜Ｓ２",
+                      "- I-1 ⋅ High ⋅ fact ⋅ 第 2 节",
+                      "- [x] I1 / HIGH / fact / S2",
+                      "#### I1 · <strong>H&#73;GH</strong> · fact · §2",
+                      "- I1 · H\u200bIGH · fact · S2、S3",
+                      "- L2 · _low_ · style · `Overall`",
+                      "1. M1 · 🟡\ufe0f Medium · claim · s2"):
+            with self.subTest(entry=entry), self.assertRaisesRegex(Problem, "四级"):
+                parse_artifacts({"review": entry})
+
     def test_v10_unknown_ambiguous_and_duplicate(self) -> None:
         for stage, before, after, reason in (
             ("discuss", "## Evidence Needed", "## Supporting Claims", "唯一"),

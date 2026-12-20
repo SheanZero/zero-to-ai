@@ -13,8 +13,9 @@ import sys
 if __name__ == "__main__":
     core = Path(__file__).resolve().parent
     sys.path.insert(0, str(core))
-    for module in ("common", "actions", "artifacts", "column", "commit", "guides", "initialize",
-                   "moves", "reading", "rules", "sidecars", "storage", "versions"):
+    for module in ("common", "actions", "artifacts", "column", "commit", "guides", "handoff",
+                   "initialize", "materials", "moves", "reading", "rules", "sidecars", "storage",
+                   "transport", "versions"):
         expected = core / f"{module}.py"
         try:
             spec = find_spec(module) if expected.is_file() and not expected.is_symlink() else None
@@ -27,9 +28,10 @@ if __name__ == "__main__":
 
 from common import Problem, find_root, nearest_root
 import actions
-from column import parse_json
+from column import HANDOFF_STAGES, parse_json
 import commit
 import guides
+import handoff
 import initialize
 import reading
 import storage
@@ -40,7 +42,7 @@ class Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> None:
         command = sys.argv[1] if len(sys.argv) > 1 else ""
-        if command in ("check", "guides", "config", "new", "progress", "prepare", "abort", "commit"):
+        if command in ("check", "guides", "config", "new", "progress", "prepare", "abort", "commit", "handoff"):
             find_root(Path.cwd())
         raise Problem(2 if command == "config" else 9,
                       f"{self.prog} 参数无效，请运行 {self.prog} --help 核对命令和必需字段。")
@@ -72,6 +74,8 @@ def arguments() -> argparse.Namespace:
                         default="show")
     config.add_argument("path", nargs="?", help="字段名，子字段用点分隔")
     config.add_argument("value", nargs="?", help="仅 set 需要，平台用逗号分隔")
+    config.add_argument("--expect-tool", action="append", default=[], help="开启自动调用前核对的工具")
+    config.add_argument("--expect-model", action="append", default=[], help="开启自动调用前核对的模型")
     new = commands.add_parser("new", allow_abbrev=False, help="新建并登记文章，可转入素材和关联已有系列")
     new.add_argument("--slug", required=True, help="文章标识，小写字母、数字和连字符")
     new.add_argument("--type", required=True, dest="article_type", help="文章类型，例如 tech-blog")
@@ -83,16 +87,25 @@ def arguments() -> argparse.Namespace:
     abort.add_argument("stage", choices=("discuss",))
     abort.add_argument("--slug", help="与 prepare discuss --action abort 相同的目标稿")
     for command, description in (("prepare", "只读准备阶段材料和操作版本"),
+                                 ("handoff", "按原版本调用已授权阶段，仅返回候选，不写入专栏"),
                                  ("commit", "从标准输入读取 JSON，提交阶段结果或重验现有原件")):
         phase = commands.add_parser(command, allow_abbrev=False, help=description)
-        phase.add_argument("stage", choices=reading.STAGES)
-        phase.add_argument("--slug", help="指定活动稿，多篇候选时请明确选择")
+        transfer = command == "handoff"
+        phase.add_argument("stage", choices=HANDOFF_STAGES if transfer else reading.STAGES)
+        phase.add_argument("--slug", required=transfer, help="指定活动稿，多篇候选时请明确选择")
+        phase.add_argument("--section", help="只改已有章节，例如 S2")
+        phase.add_argument("--rerun", action="store_true", help="显式重做，准备、交接与提交须一致")
+        if transfer:
+            continue
         choices = ("commit", "revalidate", "abort") if command == "prepare" else ("commit", "revalidate")
         phase.add_argument("--action", choices=choices, default="commit",
                            help="选择操作，版本不能互用。重验仅确认并核对磁盘原件")
-        phase.add_argument("--section", help="只改已有章节，例如 S2")
-        phase.add_argument("--rerun", action="store_true", help="显式重做，准备与提交须一致")
-    return parser.parse_args()
+    argv = sys.argv[1:]
+    # 模型位置上的开关是非法值，不能被解析成帮助请求等 CLI 选项。
+    if (len(argv) == 4 and argv[:2] == ["config", "set"]
+            and argv[2] in (f"stages.{stage}.model" for stage in HANDOFF_STAGES)):
+        argv.insert(3, "--")
+    return parser.parse_args(argv)
 
 
 def target(value: str) -> Path:
@@ -116,8 +129,11 @@ def payload(operation: str) -> dict:
     code = 4 if operation.startswith(("abort ", "commit ")) else 9
     try:
         data = sys.stdin.buffer.read()
-        if operation == "guides" and not data.strip():
-            raise Problem(10, "双指引缺少版本，请重新运行 guides 预览并确认。")
+        if not data.strip():
+            if operation == "guides":
+                raise Problem(10, "双指引缺少版本，请重新运行 guides 预览并确认。")
+            if operation.startswith("handoff "):
+                return {}
         result = parse_json(data.decode())
     except (ValueError, RecursionError) as exc:
         raise Problem(code, f"{operation} 输入无效，请通过标准输入提供有效 JSON 对象。") from exc
@@ -150,12 +166,19 @@ def run(args: argparse.Namespace) -> dict:
     if args.command == "progress":
         return reading.progress(root, cwd, args.view, args.slug)
     if args.command == "config":
-        return actions.config(root, args.operation, args.path, args.value)
+        if len(args.expect_tool) > 1 or len(args.expect_model) > 1:
+            raise Problem(2, "请重新核对阶段目标，--expect-tool 和 --expect-model 只能各给一次。")
+        expected = (args.expect_tool[0] if args.expect_tool else None,
+                    args.expect_model[0] if args.expect_model else None)
+        return actions.config(root, args.operation, args.path, args.value, expected=expected)
     if args.command == "new":
         return actions.new(root, args.slug, args.article_type, title=args.title,
                            platforms=args.platforms, source=args.from_inbox, series=args.series)
     if args.command == "abort":
         return actions.abort(root, cwd, args.slug, payload("abort discuss"))
+    if args.command == "handoff":
+        return handoff.execute(root, cwd, args.stage, args.slug, payload(f"handoff {args.stage}"),
+                               section=args.section, rerun=args.rerun)
     if args.command == "commit":
         return commit.submit(root, cwd, args.stage, args.slug, payload(f"commit {args.stage}"),
                              action=args.action, section=args.section, rerun=args.rerun)

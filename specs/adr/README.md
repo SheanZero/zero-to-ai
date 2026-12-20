@@ -18,6 +18,10 @@
 | <a id="recovery"></a>[ADR-20261216-recovery](ADR-20261216-recovery.md) | R02 的成对指引及 R03 起所有专栏写入 | 短锁下暂存变更，失败逆序回滚，中断留证并显式恢复。 |
 | <a id="exit"></a>[ADR-20261216-exit](ADR-20261216-exit.md) | R02、R03 及所有新版命令消费者 | 沿用同义错误码，增加 9 定位或状态、10 版本、11 写入或恢复。 |
 | <a id="inbox"></a>[ADR-20261216-inbox](ADR-20261216-inbox.md) | R03、R21、R23 的素材转文和既有系列关联 | 建文登记成功后才从 pending 移至 done，失败保留原件，重试不重复。 |
+| <a id="install"></a>[ADR-20261220-install](ADR-20261220-install.md) | R04、M1 及发行 | 首发离线包默认按项目安装，个人级显式选择，按目录独立升级和报告。 |
+| <a id="stages"></a>[ADR-20261220-stages](ADR-20261220-stages.md) | R05、建栏及写作入口 | 三阶段独立选择工具、模型和开关。默认手动，换目标关闭自动调用。 |
+| <a id="handoff"></a>[ADR-20261220-handoff](ADR-20261220-handoff.md) | R05、M1 及阶段执行 | 获准执行才调用指定 CLI，仅给必要材料。原宿主复核候选并用原版本提交。 |
+| <a id="hosts"></a>[ADR-20261220-hosts](ADR-20261220-hosts.md) | R04、R05、M1 | 项目实测 Claude Code 和 Codex，个人安装只做离线验证。Gemini 仅共享路径与手动交接。 |
 
 ## 替代关系
 

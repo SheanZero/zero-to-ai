@@ -19,10 +19,10 @@
 | `project-role` | 专栏的用途 |
 | `directory-layout` | 写作资料和目录 |
 | `core-abstractions` | 文章、索引和长期资料的关系 |
-| `red-lines` | 作者原件和操作边界 |
-| `skill-routing` | 可用命令 |
+| `red-lines` | 作者原件、阶段授权和外发边界 |
+| `skill-routing` | 宿主对话入口。Claude Code 用 `/szw-help`，Codex 用 `$szw-help` |
 | `style-prefs` | 语言、术语和风格依据 |
-| `startup-check` | 开始工作前的检查 |
+| `startup-check` | 选稿、只读准备、按授权交接、原宿主复核和恢复 |
 
 ## 维护约定
 

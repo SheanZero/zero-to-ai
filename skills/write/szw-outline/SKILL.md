@@ -15,7 +15,9 @@ description: Turn an article brief and verified claims into a section plan with 
 
 ## 只读准备
 
-保持调用者工作目录，`$installed` 是本技能和同版 `szw_core` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败立即停止，不读配置、暂停记录、索引或稿件，不回退外层。旧版另建专栏。
+从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-outline/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
+
+先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败立即停止，不读配置、暂停记录、索引或稿件，不回退外层。旧版另建专栏。
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
 

@@ -60,6 +60,8 @@ def _instrument() -> None:
         observe(Path, event, event, 0)
     elif event == "lock":
         observe(storage, "_lock", event)
+    elif event == "snapshot":
+        observe(storage, "_snapshot", event)
     elif event == "move-check":
         observe(storage._Journal, "publish_move", event)
     elif event == "move":

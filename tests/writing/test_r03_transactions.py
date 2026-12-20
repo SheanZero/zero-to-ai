@@ -17,7 +17,7 @@ from test_r02_scope import S, STATE, T, WRITE, snapshot
 from test_r03_reading import ACTIVE, BRIEF, OUTLINE, RESEARCH, ROW_T, metadata
 
 CONFIG = ".zero/szw-config.json"
-SET = ("config", "set", "model_profile", "budget")
+SET = ("config", "set", "writing_lang", "en")
 NEW = ("new", "--slug", S, "--type", "tech-blog", "--title", "一条想法")
 ABORT = ("abort", "discuss", "--slug", S)
 SERIES = "series/practice/INDEX.md"

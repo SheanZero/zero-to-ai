@@ -4,9 +4,9 @@
 
 This repository authors reusable Claude Code/Codex skills. Skill packages live under `skills/basic/` (skill-authoring utilities) and `skills/write/` (the `szw-*` writing workflow). Each skill starts with `SKILL.md` and may include `scripts/`, `templates/`, `references/`, or `evals/`.
 
-Read the current section of `work/HANDOFF.md` before continuing in-flight work. Use the current section of `study/fan.md` for command names, article states, and directory layout. Check the [approved requirements](specs/2026-12-16-writing-core/requirements.md) and [decisions](specs/adr/README.md) for the R02 and R03 boundaries. Older study notes, handoff entries, and `write-progress/` provide historical context.
+Read the current section of `work/HANDOFF.md` before continuing in-flight work. Use the current section of `study/fan.md` for command names, article states, and directory layout. Check the [writing core](specs/2026-12-16-writing-core/requirements.md), [installation and handoff](specs/2026-12-20-install-handoff/requirements.md) and [decisions](specs/adr/README.md) for R02–R05 boundaries. Older study notes, handoff entries, and `write-progress/` provide historical context.
 
-The [10 writing skills](skills/write/szw-help/references/commands-catalog.md) use a single [Python CLI](skills/write/szw_core/cli.py). [Install the complete set](README.md#quick-start) from one checkout. The sibling `szw_core/` has no `SKILL.md`. `szw-init` handles guide updates and `szw-discuss` handles standalone topic interviews. Both can be requested separately. Keep retired script paths, arguments and aliases out of the current workflow.
+The [10 writing skills](skills/write/szw-help/references/commands-catalog.md) use a single [Python CLI](skills/write/szw_core/cli.py). Build the [offline ZIP](README.md#quick-start) with `distribution/build.py`. Use the extracted `install.py` for `install`, `verify` and `upgrade`. The sibling `szw_core/` has no `SKILL.md`. `szw-init` handles guide updates and `szw-discuss` handles standalone topic interviews. Both can be requested separately. Keep retired script paths, arguments and aliases out of the current workflow.
 
 ## Build, Test, and Development Commands
 
@@ -25,7 +25,11 @@ python3 -B tests/writing/replay_r01.py
 
 After checking skill structure and any trigger fixture, run the R02 protections and the full [writing suite](tests/writing/README.md) against the current CLI. Check discovery counts and investigate skips. Replay the 32 frozen R01 steps separately from local commit `e0de1d1`. Leave the baseline and its instructions unchanged.
 
-Exercise writing commands only in disposable Columns under `/tmp`, never in this repository or a real Column. Keep the caller's working directory and use absolute paths to the installed copy. For new Columns, pass an explicit existing target to `python3 -B "$installed/szw_core/cli.py" init "$target"`.
+Test [installation and discovery](tests/writing/README.md#r04) only in isolated projects under `/tmp`. Claude Code uses `.claude/skills/` and `/szw-help`. Codex uses `.agents/skills/` and `$szw-help`. For `--user` tests use a temporary HOME offline. `--host gemini` only selects the shared directory. Leave Gemini client use to the author.
+
+Use [controlled CLIs](tests/writing/README.md#r05) for handoff tests. The user runs the live cross-host checks for R05 V17 and M1 separately. Keep personal files, credentials and settings out of tests and evidence.
+
+Exercise writing commands only in disposable Columns under `/tmp`, never in this repository or a real Column. Derive `installed` from the absolute path of the loaded `SKILL.md` by removing the filename and skill directory. Keep the caller's working directory. For new Columns, pass an explicit existing target to `python3 -B "$installed/szw_core/cli.py" init "$target"`.
 
 Before reading Column data, run `python3 -B "$installed/szw_core/cli.py" check`. The nearest `.zero/` must contain two independent regular files, `FORMAT` (exactly `2` and LF) and `szw-config.json`. On failure stop there, including for queries and guide updates. Leave old projects untouched and start elsewhere. Never fall back to an outer Column or add the marker by hand. Static help and standalone interviews need no Column data.
 
@@ -35,7 +39,9 @@ Use the CLI's filtered configuration. Never open local settings or echo retired 
 
 - Resolve the target by explicit slug, current article directory, unique valid pause record, then sole active article. Stop on an invalid explicit target, ambiguity or index conflict. Progress recommendations do not authorize writes.
 - Keep `prepare <stage>` read-only, including `--rerun`. Pass the original `version` in stdin JSON to `commit <stage>` with matching slug and scope. For a confirmed abandonment use `prepare discuss --action abort` and `abort discuss`. Never attach a new version to an old result.
-- Respect author confirmation of intent and outline. Drafting needs valid 01–03. For manual edits, show differences, use `--action revalidate` on both calls and confirm the current original. Preserve downstream files and invalidate stale approvals. Re-review changed drafts. Research and review stay in the current host. Only author-confirmed style rules guide writing.
+- Respect author confirmation of intent and outline. Drafting needs valid 01–03. For manual edits, show differences, use `--action revalidate` on both calls and confirm the current original. Preserve downstream files and invalidate stale approvals. Re-review changed drafts. Only author-confirmed style rules guide writing.
+- Research, writing and review default to manual. Verify [stage settings](skills/write/szw-config/SKILL.md) with the author before enabling one stage for a specific CLI and model. Only Claude Code and Codex support automatic handoff. Changing the target disables that stage. Queries, preparation, cancellation and revalidation never trigger a handoff.
+- Only on an explicit execution request for an authorized stage may the original host call `handoff <stage> --slug <slug>`. Use the ordinary prepare version on stdin and match the scope through commit. Never forward the full context. Review the returned `content` locally, reserve decisions for the author and commit only with that original version. On failure offer manual steps. On switching hosts run `check`, select the article and prepare again.
 - On interrupted writes, preserve the journal and originals. Inspect with `recover "$target"`. Follow [recovery instructions](skills/write/szw-init/SKILL.md) and use `--apply` only after verifying the operation, resolving conflicts and obtaining approval. Recovery handles interrupted writes. Pause and resume remain planned.
 
 ## Coding Style & Naming Conventions

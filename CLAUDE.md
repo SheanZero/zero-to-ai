@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `zero-to-ai` is the source workspace for Claude Code and Codex skills. Authors run the writing suite in separate projects called Columns.
 
-There is no top-level package manager or build. The [manual installation](README.md#quick-start) copies all 10 writing skills and `szw_core/` from the same checkout into one skills directory. The shared Python package has no `SKILL.md`.
+There is no top-level package manager. The [offline installer](README.md#quick-start) puts all 10 writing skills, `szw_core/` and `.szw-manifest.json` in each selected skills directory. The shared Python package has no `SKILL.md`.
 
 Run writing workflows only in disposable Columns under `/tmp`. Never use this repo or an author's Column as a test project.
 
@@ -16,14 +16,19 @@ Run writing workflows only in disposable Columns under `/tmp`. Never use this re
 |---|---|
 | `skills/basic/` | Meta-skills for authoring skills: `new-skills`, `update-skills`. `update-skills/scripts/` contains the validators used across the repo. |
 | `skills/write/` | Ten main skills for setup, help, configuration, progress, article creation, discussion, research, outlining, writing, and review. The shared core sits alongside the skills. |
+| `distribution/` | Build the ZIP with `build.py`. Run `install.py` from the unpacked bundle to install, verify or upgrade. See the [R04 and R05 requirements](specs/2026-12-20-install-handoff/requirements.md). |
 | `specs/` | [Approved requirements](specs/2026-12-16-writing-core/requirements.md) and [decisions](specs/adr/README.md) define the staged R02 and R03 changes. |
 | `study/` | Use the current section of `fan.md` for the command inventory, status model, and directory layout. Older designs are historical. |
 | `work/` | Open the current section of `HANDOFF.md` first to resume work. Earlier handoffs, `PLAN-*.md` files and `REVIEW-*.md` reports record past work. |
 | `write-progress/` | Historical proposals for editorial decisions, `EDITORIAL_CONTEXT.md`, and article flow. |
 
+For [project discovery tests](tests/writing/README.md#r04), check Claude Code's `/szw-help` under `.claude/skills/` and Codex's `$szw-help` under `.agents/skills/`. Personal installations use `--user` with a temporary HOME for offline tests only. `--host gemini` selects the shared directory. Leave Gemini client use to the author.
+
+Run [handoff tests](tests/writing/README.md#r05) with controlled CLIs only. The user separately tests live switching for V17 and M1. Never copy personal instructions, settings or credentials.
+
 ## Writing workflow
 
-The [command catalog](skills/write/szw-help/references/commands-catalog.md) distinguishes 10 available skills and 16 planned capabilities. Use `python3 -B "$installed/szw_core/cli.py"` from the caller's directory for all Column operations. The [CLI](skills/write/szw_core/cli.py) loads modules and templates from the same installation. Retired per-skill scripts, parameters and aliases have no forwarding layer.
+The [command catalog](skills/write/szw-help/references/commands-catalog.md) distinguishes 10 available skills and 16 planned capabilities. Remove the filename and skill directory from the absolute path of the loaded `SKILL.md` to get `installed`. Use `python3 -B "$installed/szw_core/cli.py"` from the caller's directory for all Column operations. The [CLI](skills/write/szw_core/cli.py) loads modules and templates from the same installation. Retired per-skill scripts, parameters and aliases have no forwarding layer.
 
 - `init "$target"` checks an explicitly chosen existing directory and its ancestors. Never infer permission to initialize from a failed check.
 - Run `check` before reading configuration, pause records, indexes, guides or drafts. It requires independent regular files at the nearest `.zero/FORMAT` (exactly `2` and LF) and `.zero/szw-config.json`. On failure stop there, even for queries or refreshes. Leave older projects untouched, without consulting their contents, falling back to an outer Column, adding a marker or migrating them.
@@ -35,8 +40,10 @@ The [command catalog](skills/write/szw-help/references/commands-catalog.md) dist
 Keep the following conventions when editing the `szw-*` skills.
 
 - **`SKILL.md`** with frontmatter `name` + `description` (must contain a `Use when ...` trigger) and an explicit "When to use / When not to use" section. Validators enforce this.
-- **Five stages** use `discuss`, `research`, `outline`, `write` and `review` in that order. Require confirmation of intent and outline. Drafting and polishing need current 01–03. Research and review stay in the current host. Only confirmed style preferences guide writing.
+- **Five stages** use `discuss`, `research`, `outline`, `write` and `review` in that order. Require confirmation of intent and outline. Drafting and polishing need current 01–03. Only confirmed style preferences guide writing.
   - `prepare <stage>` returns read-only JSON context, including a `version`. Keep the target, action and scope such as `--section S2` or `--rerun` consistent through submission.
+  - Research, writing and review default to manual. Before [enabling one stage](skills/write/szw-config/SKILL.md), confirm the CLI, model and material with the author. Only Claude Code and Codex support automatic calls. Changing targets disables that stage. Queries, preparation, cancellation and revalidation never send material.
+  - Only on an explicit execution request for an authorized stage, call `handoff <stage> --slug <slug>` with the original ordinary preparation version on stdin and the same scope. Let the core select materials. Review the returned `content` locally and retain all author decisions. On failure explain manual steps. On changing hosts, repeat `check`, article selection and preparation.
   - `commit <stage>` receives stdin JSON including that version. For hand edits, show changes and recheck the original via `--action revalidate` on both calls with author confirmation. Preserve stale downstream files and re-review changed drafts.
   - To archive an abandoned draft, use `prepare discuss --action abort` and `abort discuss` with explicit confirmation and a reason. Versions for other actions are invalid.
 - **Templates in `templates/`**, references in `references/`, longer flows split out per the progressive-disclosure rule in `skills/basic/new-skills/SKILL.md`.

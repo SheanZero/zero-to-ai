@@ -9,12 +9,14 @@
 | [ROADMAP.md](./ROADMAP.md) | `ROADMAP.md` | 当前和备选选题 |
 | [.gitignore](./.gitignore) | `.gitignore` | 排除本机设置和写入现场，保留原有规则 |
 | [STATE.md](./STATE.md) | `.zero/STATE.md` | 进行中和最近完成的文章索引 |
-| [szw-config.json](./szw-config.json) | `.zero/szw-config.json` | 语言、平台和流程偏好 |
+| [szw-config.json](./szw-config.json) | `.zero/szw-config.json` | 语言、平台、流程偏好和分阶段授权 |
 | [adrs/](./adrs/) | `editorial-adr/` | 作者采纳的示例编辑决定 |
 
 新建其他编辑决定时可参考 [ADR.md](./ADR.md)。[双指引规则](./guides.md)适用于 [CLAUDE.md](./CLAUDE.md) 和 [AGENTS.md](./AGENTS.md)。生成摘要保存到 `.zero/guides.json`。`.zero/FORMAT` 单独写入 `2` 和一个 LF。两张文章表初始为空。
 
 ## 定位字段
+
+查证、写稿与审稿独立设置。三个阶段初始均为 `{"tool":"current","model":"default","auto":false}`。建栏只接受这一组安全默认值。建栏后按[阶段与授权](../../szw-config/references/config-schema.md#阶段与授权)单独配置。
 
 `--profile` 接受 JSON 对象。专栏名由 `--name` 指定，日期自动填写。除编辑决定外，各字段用单行纯文本，不传控制字符、尖括号或受管标记。未提供的字段采用以下初始值，展示给作者确认后再创建。
 

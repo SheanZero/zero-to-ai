@@ -28,7 +28,7 @@ REASON = "证据不足，今后再议"
 MATERIAL = "一手资料\r\n## 访谈\n<CREATED_AT>\r\n作者原话".encode()
 
 
-class ActionTests(unittest.TestCase):
+class ActionCase(unittest.TestCase):
     """每次进程调用核实输出渠道和允许的文件差异，拒绝时也要检查临时写入。"""
 
     def setUp(self) -> None:
@@ -42,6 +42,8 @@ class ActionTests(unittest.TestCase):
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
         subprocess.run([*self.cli, "init", self.root], check=True, capture_output=True,
                        input=b"", cwd=self.base, timeout=10)
+        subprocess.run([*self.cli, "check"], check=True, capture_output=True,
+                       input=b"", cwd=self.root, timeout=10)
         self.config = self.root / CONFIG
         self.state = self.root / STATE
         self.pending = self.root / PENDING
@@ -82,6 +84,8 @@ class ActionTests(unittest.TestCase):
         self.assertIsInstance(parsed, dict)
         return parsed
 
+
+class ActionTests(ActionCase):
     def other(self) -> tuple[Path]:
         """旁行、旁稿可由另一工具维护。不能打开旁稿正文。"""
         directory = self.root / "articles" / T
@@ -110,11 +114,11 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(self.invoke("config", "validate"), {"valid": True, "missing": []})
         for args in (("get", "vault"), ("get", "wiki.info"), ("set", "vault.path", "text"),
                      ("reset", "vault"), ("set", "hooks", "{}"), ("get", "extra"),
-                     ("reset", "extra"), ("set", "model_profile.extra", "x"), ("set", "a..b", "x")):
+                     ("reset", "extra"), ("set", "writing_lang.extra", "x"), ("set", "a..b", "x")):
             message = self.invoke("config", *args, code=2)
             for key in ("vault", "wiki"):
                 self.assertNotIn(key, message)
-        cases = [("model_profile", "budget", "budget"), ("hooks.stop", "off", False),
+        cases = [("writing_lang", "en", "en"), ("hooks.stop", "off", False),
                  ("limits.review_revision_max", "5", 5), ("default_platforms", "blog,x", ["blog", "x"]),
                  ("extension.values", '["保留", 1]', ["保留", 1])]
         for path, raw, expected in cases:
@@ -129,17 +133,17 @@ class ActionTests(unittest.TestCase):
                          {**current, **hidden, "extension": {"values": ["保留", 1]}})
 
     def test_v14_config_rejects_malformed_input_without_writes(self) -> None:
-        for path, raw in (("model_profile", "other"), ("hooks.stop", "later"),
+        for path, raw in (("writing_lang", "other"), ("hooks.stop", "later"),
                           ("default_platforms", ""), ("default_platforms", "blog,blog"),
                           ("limits.quick_word_limit", "true"), ("limits.review_revision_max", "6")):
             self.invoke("config", "set", path, raw, code=3)
         for raw in (b"{", b"[]", b'{"a":0,"a":1}', b'{"a":NaN}', b"\xff"):
             self.config.write_bytes(raw)
             self.invoke("config", "set", "hooks.stop", "true", code=4)
-        self.config.write_bytes(b'{"model_profile":"invalid"}')
+        self.config.write_bytes(b'{"writing_lang":"invalid"}')
         self.invoke("config", "validate", code=3)
-        self.invoke("config", "set", "writing_lang", "zh", code=3)
-        self.invoke("config", "reset", "model_profile", changed=(CONFIG,))
+        self.invoke("config", "set", "hooks.stop", "true", code=3)
+        self.invoke("config", "reset", "writing_lang", changed=(CONFIG,))
         self.assertIn("hooks.stop", self.invoke("config", "validate")["missing"])
 
     def test_v04_v15_new_rejects_unsafe_paths_and_preserves_error_codes(self) -> None:

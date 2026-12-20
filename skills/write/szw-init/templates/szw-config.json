@@ -1,6 +1,5 @@
 {
   "version": "1.1",
-  "model_profile": "balanced",
   "writing_lang": "zh",
   "default_platforms": ["blog", "wechat"],
   "hooks": {
@@ -8,10 +7,10 @@
     "post_tool_use": true,
     "stop": true
   },
-  "subagents": {
-    "evidence_researcher": "codex",
-    "claim_diagnoser": "codex",
-    "skeptical_reviewer": "codex"
+  "stages": {
+    "research": {"tool": "current", "model": "default", "auto": false},
+    "write": {"tool": "current", "model": "default", "auto": false},
+    "review": {"tool": "current", "model": "default", "auto": false}
   },
   "limits": {
     "review_revision_max": 2,

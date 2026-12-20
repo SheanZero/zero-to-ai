@@ -15,9 +15,11 @@ tolerant 仅供展示过期材料，调用方必须显示 errors，不能据此�
 from __future__ import annotations
 
 from collections.abc import Iterator
+from html import unescape
 from pathlib import Path
 import re
 from typing import NamedTuple
+from unicodedata import category, normalize
 
 from common import Problem, find_root, identifier, safe_path
 
@@ -231,17 +233,40 @@ def _draft(text: str, outline: dict) -> dict:
     return result
 
 
+def _review_fields(line: str) -> list[str]:
+    """仅用于识别错位问题和通过声明，不用规范化后的字段建立返修关系。"""
+    item = normalize("NFKC", unescape(line)).upper()
+    item = "".join(c for c in item if category(c) not in ("Cf", "Mn"))
+    item = re.sub(r"</?[A-Z][^<>]*>|\]\([^()]*\)", "", item)
+    item = re.sub(r"^\s*(?:(?:#+|[-+*]|\d+[.)]|\[[ X-]?\])\s+)+", "", item)
+    # 标点或符号隔开列。保留词间空格，避免将正文中提到的编号拆成单独一列。
+    parts = re.findall(r"\w+(?:-\d+)?(?:\s+\w+)*", item)
+    return [field for part in parts if (field := part.strip("_"))]
+
+
 def _issues(text: str, draft: dict) -> list[dict]:
     issues = []
     seen = set()
-    for h in headings(text, 4):
-        if h.title.count("·") < 2 and not re.search(r"\b(HIGH|MEDIUM|LOW)\b.*`S[0-9]", h.title):
-            continue
+    titles = {h.start: h.title for h in headings(text, 4)}
+    misplaced = set()
+    passed = False
+    for start, _, line in markdown_lines(text):
+        title = titles.get(start, "")
         match = re.fullmatch(
             r"([^·\s]+)\s*·\s*(?:[🔴🟡🟢]\s*)?(HIGH|MEDIUM|LOW)\s*·\s*"
-            r"`([^`]+)`\s*·\s*`([^`]+)`", h.title)
+            r"`([^`]+)`\s*·\s*`([^`]+)`", title)
         if not match:
-            raise Problem(9, "问题标题格式无效，请核对编号、级别、类别和位置。")
+            fields = _review_fields(line)
+            if fields == ["VERDICT", "REVIEW_PASSED"]:
+                passed = True
+            # 数字编号或节号表明是问题行。级别说明（如“分级：HIGH、MEDIUM、LOW”）不参与。
+            elif (len(fields) >= 4 and re.fullmatch(r"\S+", fields[0])
+                  and fields[1] in ("HIGH", "MEDIUM", "LOW")
+                  and (re.search(r"\d", fields[0]) or re.match(r"S\d|OVERALL", fields[3]))):
+                misplaced.add(fields[1])
+            elif title.count("·") >= 2 or re.search(r"\b(HIGH|MEDIUM|LOW)\b.*`S[0-9]", title):
+                raise Problem(9, "问题标题格式无效，请核对编号、级别、类别和位置。")
+            continue
         iid, severity, category, location = match.groups()
         if iid in seen:
             raise Problem(9, f"重复定义问题 {iid}。")
@@ -256,6 +281,10 @@ def _issues(text: str, draft: dict) -> list[dict]:
                 raise Problem(9, f"{iid} 定位到未知章节 {section}，请核对 04。")
         issues.append({"id": iid, "severity": severity, "category": category,
                        "location": location, "section": section})
+    if passed and ("HIGH" in misplaced or any(issue["severity"] == "HIGH" for issue in issues)):
+        raise Problem(5, "仍有 HIGH 问题，请改为退回或解决后复审。")
+    if misplaced:
+        raise Problem(9, "问题请用四级标题，按编号、级别、类别和位置用中点分隔。")
     return issues
 
 

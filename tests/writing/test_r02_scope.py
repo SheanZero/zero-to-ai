@@ -87,8 +87,8 @@ class ScopeTests(unittest.TestCase):
                     self.assertNotRegex(line, LEGACY, f"{path}:{number}")
         templates = WRITE / "szw-init/templates"
         config = json.loads((templates / "szw-config.json").read_bytes())
-        self.assertFalse(config.keys() & {"wiki", "vault", "inbox", "assets"})
-        self.assertTrue({"model_profile", "writing_lang", "default_platforms", "hooks",
+        self.assertFalse(config.keys() & {"wiki", "vault", "inbox", "assets", "model_profile", "subagents"})
+        self.assertTrue({"stages", "writing_lang", "default_platforms", "hooks",
                          "limits", "style_capture", "gates"} <= config.keys())
         self.assertIn(".zero/szw-config.local.json",
                       (templates / ".gitignore").read_text(encoding="utf-8").splitlines())

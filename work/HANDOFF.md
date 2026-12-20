@@ -1,17 +1,19 @@
 # szw 写作套件交接记录
 
-> 2026-12-16 · R03 统一入口。[本批需求](../specs/2026-12-16-writing-core/requirements.md) · [实施与接续](../specs/2026-12-16-writing-core/plan.md) · [验收记录](../specs/2026-12-16-writing-core/validation.md) · [项目决定](../specs/adr/README.md)
+> 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
 ## 1. 接续位置
 
 先核对工作树、基线、批准摘要和最近一条实施记录，再看对应阶段的独立验收结果。[R02](../specs/2026-12-16-writing-core/validation.md#r02) 的 12 包记录属于合并辅助能力前的历史阶段。[R03](../specs/2026-12-16-writing-core/validation.md#r03) 须在最终入口重测全部保护。完成状态以验收记录和[路线图](../specs/roadmap.md)为准。
+
+[R04 第二轮](../specs/2026-12-20-install-handoff/validation.md#r04)已登记。R05 增加交接模块，须在最终包复验 R04。[V17](../distribution/README.md#v17) 及 M1 的真实切换由用户单独执行，未取得真实有效证据前不能登记通过。
 
 [写作蓝图](../study/fan.md) §2–5 按 9 类列出 26 项能力，原分组分别为 12、6、8 项。**当前可用 10 个 Skill，另 16 项仍在规划**。[差异表](../tests/writing/differences.md)逐项列出历史名称、15 个脚本及原 32 步的新去向。旧脚本和旧参数无转接层。冻结证据保留原样。
 
 | 对话入口 | 现行能力 |
 |---|---|
 | [szw-init](../skills/write/szw-init/SKILL.md) | 建栏，也可单独预览与刷新双指引 |
-| [szw-config](../skills/write/szw-config/SKILL.md) | 查看、校验、设置与恢复单项默认值 |
+| [szw-config](../skills/write/szw-config/SKILL.md) | 查看、校验、设置与恢复单项默认值，按阶段核对和授权目标 |
 | [szw-new-article](../skills/write/szw-new-article/SKILL.md) | 建文、登记，可关联已有系列并转入一份待处理素材 |
 | [szw-progress](../skills/write/szw-progress/SKILL.md)、[szw-help](../skills/write/szw-help/SKILL.md) | 四种只读进度视图、静态目录及按需推荐 |
 | [szw-discuss](../skills/write/szw-discuss/SKILL.md) | 独立追问、首次或再次讨论、保存 01、明确弃稿 |
@@ -20,7 +22,9 @@
 
 ## 2. 安装与原件保护
 
-[手动安装](../README.md#quick-start)需一起复制十包及同级 `szw_core/`，保留模板与参考说明。核心没有 `SKILL.md`。`$installed` 代表复制后共同的上级目录绝对路径。移动后使用新的安装路径，保持调用者工作目录。缺件停止，补齐同一版本。开发、复验只在 `/tmp` 的独立安装和合成专栏进行，严禁在仓库或真实专栏运行写作流程。
+按[快速开始](../README.md#quick-start)构建 ZIP，从专栏外的干净解压目录运行 [`install.py`](../distribution/README.md)。用 `--project "$target"` 选已有项目或 `--user` 选个人目录。Claude Code 从 `.claude/skills/` 请求 `/szw-help`，Codex 从 `.agents/skills/` 请求 `$szw-help`。每处包含十包、同级 `szw_core/` 和 `.szw-manifest.json`。结束在途操作，原包 `verify` 后用更高版本 `upgrade` 再 `verify`。只重试失败目录。保留手改与中断现场。
+
+从本次加载的 `SKILL.md` 绝对路径去掉文件名和技能目录即得 `$installed`。核心没有 `SKILL.md`。整套移位或升级后重开会话，重新定位、检查、选稿和准备。保持调用者工作目录，缺件时停止。开发、复验只在 `/tmp` 的独立安装和合成专栏进行，严禁在仓库或真实专栏运行写作流程。
 
 所有操作共用 `python3 -B "$installed/szw_core/cli.py"` 前缀。[蓝图](../study/fan.md) §1、§9 分别说明首次读取和目录布局。
 
@@ -36,16 +40,26 @@
 
 正常流程从 `created` 经 `brief_done`、`research_done`、`outline_done` 到 `draft_done`，审稿可退回 `review_failed` 或通过 `review_passed`。加上 `paused` 和 `published` 共 9 个活动态。终态 `completed` 与 `archived` 在最近完成表分别记作 `published` 和 `archived`。仅讨论明确弃稿可以直接转到 `archived`。其余规划状态的约束见蓝图 §3.0。
 
-1. 用 `prepare <阶段> --slug <标识>` 只读核实 `changed`、`stale`、`artifacts`、`context`。按照 [01](../skills/write/szw-discuss/references/brief-schema.md)、[02](../skills/write/szw-research/references/research-schema.md)、[03](../skills/write/szw-outline/references/outline-schema.md)、[04](../skills/write/szw-write/references/write-schema.md)、[05](../skills/write/szw-review/references/review-schema.md) 的字段说明生成正文。只在确认意图和大纲后分别提交 01、03。查证与审稿留在当前宿主，工具偏好不授权外发。只有作者确认的[风格规则](../skills/write/szw-review/references/style-profile-schema.md)进入写稿上下文。
+1. 用 `prepare <阶段> --slug <标识>` 只读核实 `changed`、`stale`、`artifacts`、`context`。按照 [01](../skills/write/szw-discuss/references/brief-schema.md)、[02](../skills/write/szw-research/references/research-schema.md)、[03](../skills/write/szw-outline/references/outline-schema.md)、[04](../skills/write/szw-write/references/write-schema.md)、[05](../skills/write/szw-review/references/review-schema.md) 的字段说明生成正文。只在确认意图和大纲后分别提交 01、03。只有作者确认的[风格规则](../skills/write/szw-review/references/style-profile-schema.md)进入写稿上下文。
 2. 01 的主张按顺序编号 C1…Cn，02、03 可用子集和组合。03 的 `### §n.` 定义 S 编号，04 的 `## §n.` 与 05 的返修位置依此回查。缺有效 01–03 不得起稿或润色。已有有效全文时可只改 S2，准备和提交两端都加 `--section S2`，其他字节不变。
 3. `commit <阶段> --slug <标识>` 从标准输入接收带原 `version` 的 JSON。显式重做在两端都加 `--rerun`。弃稿单独用 `prepare discuss --action abort`，核实版本、作者确认和理由，再用 `abort discuss`。保留整篇至 `articles/archived/<slug>/`。取消追问不等于弃稿。
 4. 上游内容改变时同步退回状态并标明下游过期，保留旧文件。已审 04 改变后回到 `draft_done`，过期 05 不再放行。准备识别手改后若作者希望保留，按该阶段原文复核并确认，准备与提交都用 `--action revalidate`，不用 `--section` 或 `--rerun`，不传替代正文。重验 01 后从查证继续，重验 04 后复审。
+
+### 按阶段交接
+
+查证、写稿、审稿分别读取 `stages.research`、`stages.write`、`stages.review`。每组默认 `current/default/false`，工具偏好不授权。能改专栏配置的人也能改授权。接手不熟悉的专栏先用 `config show` 和 `config validate` 与作者核对。作者自行换宿主时重新 `check`、选稿和准备。
+
+如果作者只想开启查证，先指定工具和模型，读回该组。说明后续发送范围和可能的额度消耗。作者确认使用 `claude/default` 后才执行 `config set stages.research.auto true --expect-tool claude --expect-model default`。改换工具或模型时同步关闭该阶段。直接关闭用 `config set stages.research.auto false`。只有 Claude Code 和 Codex 支持[受限交接](../specs/tech-stack.md#handoff)。
+
+只在作者请求执行且普通准备结果为 `context.execution=handoff` 时，核对 `context.settings`，按原范围用 `handoff <阶段> --slug <标识>` 回传原 `version`。查询、仅准备、取消、手改重验和缺前置时均不发送。查证可用 `"claims":["C1"]` 单核，局部建议不替换 02。仅改 S2 时按本节主张筛选。审稿使用当版正文和依据。不外发整个准备结果、配置、版本或私有材料。
+
+候选只含 `content`。原宿主核对证据、作者决定及范围后用原版本提交。H 风险须作者接受，HIGH 未解不能通过。交接失败时保留原件，给出待核内容及应带回的结果，不自动重试或切换目标。
 
 ## 4. 出错与恢复
 
 成功退出 0，stdout 为 JSON。失败时 stdout 为空，stderr 指明目标、原因和处理办法。先检查专栏与中断现场，再检查请求、版本和状态。建文 1、2、8 分别对应未建栏或旧版、重名、坏索引。非法推进值为 4，HIGH 与审稿通过并存为 5，已审稿显式非法回退为 6。其他同义码见各入口和[错误分类](../specs/adr/ADR-20261216-exit.md)。
 
-- 9 常见于定位、格式、状态或确认冲突。核实目标与材料，不猜写、不修表。
+- 9 常见于定位、格式、状态或确认冲突。交接未授权、材料不安全、工具或候选不合规时按提示转手动。
 - 10 表示缺失、过期或错用版本。重新准备并核对差异。换工具、目录根、动作或范围时重新检查。不能为旧结果补签。
 - 11 表示锁、写入或恢复失败。先停止写入，用 `recover "$target"` 只读检查。普通失败自动尝试逆序还原。中断或冲突会保留现场。核实记录和路径、无冲突且作者同意后才用 `recover "$target" --apply`。未提交撤销，已提交只清理。即使建栏时尚无 FORMAT，也须有与目标相符的合法记录。外部改动受保护。
 
@@ -61,8 +75,10 @@ python3 -B -m unittest discover -s tests/writing -v
 python3 -B tests/writing/replay_r01.py
 ```
 
-复核 V01–V31 时分开记录纸面对话、真实 CLI 进程与宿主实测。本次不登记三宿主安装、模型交接、完整导入、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
+按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)的受控进程与真实切换分开记录。R06、M4 的三宿主范围仍按路线图留待后续。
 
-后续修改时先对照蓝图、[需求](../specs/2026-12-16-writing-core/requirements.md)和 ADR。保持 `SKILL.md` 负责流程，`templates/` 管理模板，`references/` 管理字段说明，确定性操作集中在 `szw_core/`。同步变更读取方、写入方、模板、帮助和测试。模板变化逐项复核[新版快照](../tests/writing/fixtures/r03.json)，禁止自动接受差异。只提交合成样例，不提交作者原件、恢复记录或密钥。
+R02、R03 的 V01–V31 不覆盖模型交接、完整导入、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
+
+后续修改时先对照蓝图、[核心需求](../specs/2026-12-16-writing-core/requirements.md)、[发行需求](../specs/2026-12-20-install-handoff/requirements.md)和 ADR。保持 `SKILL.md` 负责流程，`templates/` 管理模板，`references/` 管理字段说明，确定性操作集中在 `szw_core/`。同步变更读取方、写入方、模板、帮助和测试。模板变化逐项复核[新版快照](../tests/writing/fixtures/r03.json)，禁止自动接受差异。只提交合成样例，不提交作者原件、恢复记录或密钥。
 
 [旧审计](REVIEW-2026-05-06.md)、[发布草案](PLAN-szw-publish.md)、早期研究和 `write-progress/` 只供追溯。原交接可通过 `git show e0de1d1:work/HANDOFF.md` 查阅。

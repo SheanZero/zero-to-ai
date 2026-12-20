@@ -1,8 +1,8 @@
-# R02、R03 写作回归
+# 写作与安装回归
 
-[验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
+[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
 
-在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
+在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3.9+ 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
 
 ```sh
 git rev-parse HEAD
@@ -15,9 +15,50 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 ```
 
-第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29。第二组包含第一组和其余 R03 测试。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项和 R05 的 7 项配置、17 项交接，预期 242 项。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
 
-## V01–V31 测试索引
+<a id="r04"></a>
+
+## R04 安装与调用
+
+从仓库根复跑离线用例。按[发行验收](../../specs/2026-12-20-install-handoff/validation.md)核对实际发现数，区分本批编号与下方 R02、R03 同号用例。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r04*.py' -v
+```
+
+- [V01、V02](test_r04_package.py) 在隔离源码构建 ZIP，对照审核过的运行文件及许可，验证缺件、篡改、夹带和链接。
+- [V03–V07、V20、V21](test_r04_install.py) 在临时项目和临时 HOME 验证安装、同版重试、移位、核验、升级、共享目录去重和冲突。用[故障探针](r04_faults.py)检查目录竞争、回滚、中断和部分成功。`--host gemini` 仅映射目录，不调用 Gemini。
+- **V08 单独实测**。只在 `/tmp` 合成项目中运行 Claude Code 和 Codex。记录实际版本和可用登录状态，隔离无关指令、扩展、钩子和个人技能，不读取或复制个人设置与凭据。个人安装仅离线核验。
+
+按[包内说明](../../distribution/README.md)在隔离项目安装 A，核验两个目录。各开新会话，记录宿主实际列出的十个技能和来源，每项应只出现一次。分别从项目根请求 `/szw-help`、`$szw-help`，核对技能激活、绝对 CLI 路径和输出。用安装版核心在该项目建合成专栏，先 `check` 再登记 `2026-12-sample`。结束会话后按原范围升级至带帮助标记的 B，再核验。
+
+从 `articles/2026-12-sample/` 分别重启，核对新版帮助标记，再请求 `/szw-progress 2026-12-sample` 或 `$szw-progress 2026-12-sample`。确认先 `check`，路径来自项目内对应的 `.claude/skills/` 或 `.agents/skills/`。只建文时应查到 `created`。若复用下方五阶段复审通过的夹具，主稿为 `review_passed`，旁稿仍为 `created`。只留脱敏证据。仅有 CLI 输出、模拟或清单不能判定宿主发现和调用通过。
+
+<a id="r05"></a>
+
+## R05 阶段交接
+
+从仓库根执行受控测试。以[本批验收](../../specs/2026-12-20-install-handoff/validation.md)为准。受控测试与作者实测分开记录。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r05*.py' -v
+```
+
+| 用例 | 文件 | 核对内容 |
+|---|---|---|
+| V09、V10、V22、V23 | [配置](test_r05_config.py) | 三组独立开关，读取缺项不补写。改目标同步关停。授权时两个期望参数都须匹配，非法组合和并发改动拒绝 |
+| V11、V14、V16、V23 | [交接](test_r05_handoff.py) | 手动、取消、重验、缺前置、手改和阶段隔离。跨根、稿件、动作、节号、重做及中途变动保护。原宿主负责提交，保留风险、HIGH 和历史约束 |
+| V12、V13、V24–V26 | [材料](test_r05_handoff_materials.py) | 同文件按稿和编号筛选。单核 C1 不能覆盖 02，S2 不带其他节。合并卡、旧编号、路径、凭据及不安全链接不外发 |
+| V13–V15 | [故障](test_r05_handoff_failures.py) | 隔离能力、超时、工具替换、无效回答与越权字段。拒绝时保留原件，手动可继续 |
+
+[受控环境](r05_flow.py)只在临时 PATH 放[探针](r05_probe.py)，不接入真实账号。核对调用目标、空工作目录、参数、可见环境变量、实际标准输入、输出渠道和专栏全树。空输入版本预检和一次正式发送分别计数。未授权不得尝试调用。有效候选只含 `content`，原宿主核对后使用同一 `version` 和范围提交。
+
+- **V17 由作者单独实测。** 按[包内步骤](../../distribution/README.md#v17)在全新临时项目只开启查证，Codex 向 Claude Code 发送一次合成主张和摘录。记录版本、模型、脱敏范围、调用、候选、本地核对、接收端零写入及另外两阶段零自动调用。缺真实返回保留待验。M1 按合并条件另测双宿主往返。
+- **V18 走查。** 对照模板、双指引、帮助和技能，分别请求只看配置、只核 C1、开启查证、换模型、换宿主接续、仅改 S2。核对配置不触发发送，换模型关停，换宿主重新 `check`、选稿和准备，范围与原版本贯穿交接和提交。
+- **V19 最终回归。** 复验 R02、全量发现、R01 独立重放与[22 步样例](#v23)。逐文件核对配置与模板差异。重建 A、B 后由新验收者完整重跑 R04，含 V08 项目实测。
+
+## R02、R03 V01–V31 测试索引
 
 每行链接可定位测试代码。单独复跑一个文件时把第一组的 `-p` 参数换成文件名。复跑某个编号可按方法名筛选，例如 `python3 -B -m unittest discover -s tests/writing -k v26 -v`。关联场景还要核对表中的其他文件。V07、V17、V22、V24、V27 另做下方走查。
 
@@ -41,7 +82,7 @@ python3 -B -m unittest discover -s tests/writing -v
 | V21、V30 | [commit_faults](test_r03_commit_faults.py)、[storage](test_r03_storage.py)、[transactions](test_r03_transactions.py) | 普通失败逆序还原。提交标志前后强杀，锁外改稿、同名抢建、撤销及再次中断保留第三方内容 |
 | V22 | [baseline](test_r03_baseline.py)、[差异表](differences.md)、[install](test_r03_install.py)及全套 R02 | 对照冻结清单与 32 步。真实执行原 workflow 的 21 步新版对应调用，另查五反例的 11 步 |
 | V23 | [snapshots](test_r03_snapshots.py) | 两个固定时钟环境及一次实时时钟，五个反例分别定位，预期不变 |
-| V27 | [pipeline](test_r03_pipeline.py)、[reading](test_r03_reading.py) | 即使偏好指定 Codex，查证和审稿仍使用当前宿主。假外部程序调用为零 |
+| V27 | [pipeline](test_r03_pipeline.py)、[reading](test_r03_reading.py) | 即使偏好指定 Codex，未开启时查证和审稿仍使用当前宿主。假外部程序调用为零 |
 | V28 | [pipeline](test_r03_pipeline.py)、[sidecars](test_r03_sidecars.py)、[reading](test_r03_reading.py) | 比对有无重复候选的写稿上下文，仅明确确认的偏好可生效 |
 | V31 | [pipeline](test_r03_pipeline.py) | 手改 01 和已审 04，旧版本或再次变化拒绝。重新准备并确认，重验保留原文，继续查证或复审 |
 
@@ -176,4 +217,4 @@ python3 -B "$cli" progress validate
 
 - **V07、V17、V22** 对照[安装说明](../../README.md)、[AGENTS.md](../../AGENTS.md)、[CLAUDE.md](../../CLAUDE.md)、[蓝图](../../study/fan.md)、[交接](../../work/HANDOFF.md)和[能力目录](../../skills/write/szw-help/references/commands-catalog.md)。在临时 HOME 下复验安装、重复保护和整体移位，核实十包与同版核心、模板、相对链接与锚点，确认规划项未作为可执行命令。R02 当时的 12 包仅见历史验收记录。
 - **V17、V24** 逐条请求静态帮助、下一步、建文、独立选题追问、指引预览。前者和仅凭对话的追问不读专栏。其余动作首读前先检查最近的格式标志和配置类型。遇旧版、损坏或嵌套旧根立即停止，不读取业务材料。只看预览或取消不写入。
-- **V27、V28** 用“在这里核对这条材料”“帮我审这篇”走查查证和审稿。偏好不能触发转交，无法处理时说明手动接续。检查写稿只取作者明确确认的偏好。纸面结论、CLI 实测和三宿主运行分列，本批不登记三宿主实测。
+- **V27、V28** 用“在这里核对这条材料”“帮我审这篇”走查查证和审稿。偏好不能触发转交，无法处理时说明手动接续。检查写稿只取作者明确确认的偏好。分开记录纸面结论与 CLI 实测，宿主运行另按 R04 的范围验证。

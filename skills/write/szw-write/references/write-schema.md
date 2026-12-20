@@ -1,5 +1,13 @@
 # 04-draft.md、写稿请求与历史快照
 
+## 交接与本地复核
+
+遵守[交接前检查](../../szw-config/references/config-schema.md#交接前检查)。仅使用本版支持的受限环境，不能确定目标、材料公开性或隔离条件时转手动。
+
+[按请求执行写稿](../SKILL.md#执行写稿)时，`handoff write --slug <slug>` 的标准输入仅为 `{"version":"<version>"}`。若准备指定了 `--section S2` 或 `--rerun`，交接和提交都带相同参数。外部只返回 `{"content":"…"}`。全文须符合 03 的全部节号，单节只能是[指定节的完整标题与正文](section-naming.md#全文与单节)。
+
+原宿主复核后确定修改范围、`mode` 和 `diff_summary`。这些字段、`sections_changed`、状态、确认以及历史快照都不能由外部回答指定。重验只检查整篇原件，全程不交接。
+
 ## 标准输入
 
 `commit write` 接收一个 JSON 对象。用对应 `prepare write` 返回的 `version` 替换占位。根目录、稿件、阶段、动作、范围或实际依赖变动时，重新准备并核对原文。用全文版本提交单节或跨节使用版本都会失败。

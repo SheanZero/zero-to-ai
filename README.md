@@ -2,7 +2,7 @@
 
 **AI writing skills for independent authors.** Use the `szw-*` skills to choose an angle, check sources, outline an article, and revise it in your own voice. Your brief, evidence, draft, and review live together as Markdown files you can open in any editor.
 
-[Quick start](#quick-start) · [Article workflow](#article-workflow) · [Writing skills](skills/write/) · [Roadmap](specs/roadmap.md)
+[Quick start](#quick-start) · [Article workflow](#article-workflow) · [Stage handoffs](#stage-handoffs) · [Upgrades](#verify-and-upgrade) · [Roadmap](specs/roadmap.md)
 
 ## What it looks like
 
@@ -16,61 +16,69 @@ Each step leaves a record. If a reviewer questions the headline, you can go back
 
 ## Quick start
 
-The example below uses Claude Code and Python 3.9 or later on macOS. The Python CLI uses only the standard library. Keep a column on one local filesystem that supports file locks, hard links and exclusive renames. The [technical notes](specs/tech-stack.md) describe the filesystem requirements and planned host tests.
+Use Python 3.9+ and its standard library on a local filesystem with directory locks, hard links and exclusive renames. See the [technical notes](specs/tech-stack.md) for requirements.
 
-### 1. Install the writing skills
+### 1. Install and verify the offline bundle
 
-Run this once at the root of a clean checkout. It copies the **10 writing skills and the matching `szw_core/`** into your [personal Claude Code skills directory](https://code.claude.com/docs/en/skills). Keep the folders together when moving the installation. The core loads its modules and the adjacent templates from that location.
-
-If a writing package already exists, the example stops before copying anything. Keep the original installation and try a separate clean profile. This is a manual installation. Automated upgrades and verification across all three hosts are [planned](specs/roadmap.md#r04).
+Use a ZIP from a trusted source. If you have one, set `archive` to its absolute path and skip the build. To build a test ZIP from the repository root, run these commands in a shell.
 
 ```bash
-python3 -B - <<'PY'
-from pathlib import Path
-from shutil import copytree, ignore_patterns
-
-source = Path("skills/write")
-names = "init config new-article progress help discuss research outline write review"
-skills = [source / f"szw-{name}" for name in names.split()]
-core = source / "szw_core"
-if not all((p / "SKILL.md").is_file() for p in skills):
-    raise SystemExit("Start in the root of a complete checkout.")
-if not (core / "cli.py").is_file():
-    raise SystemExit("Missing the matching szw_core.")
-
-dest = Path.home() / ".claude/skills"
-if dest.is_symlink() or dest.parent.is_symlink():
-    raise SystemExit("Choose a profile with a regular skills directory.")
-dest.mkdir(parents=True, exist_ok=True)
-for path in dest.iterdir():
-    if path.name.lower().startswith("szw-") or path.name.lower() == "szw_core":
-        raise SystemExit(f"Existing installation at {path}. No packages copied.")
-skip = ignore_patterns("__pycache__", "*.pyc", ".DS_Store", ".env*", ".szw-*")
-for package in [*skills, core]:
-    copytree(package, dest / package.name, ignore=skip)
-PY
+release=$(mktemp -d /tmp/szw-release.XXXXXXXX)
+archive="$release/szw-1.0.0.zip"
+python3 -B distribution/build.py --version 1.0.0 --output "$archive"
 ```
 
-### 2. Start a column
-
-A **column** is a folder for articles that share an audience and editorial guidelines. Use a new directory outside this repository and any existing column. Leave older projects intact. The tools stop at an unsupported format before reading private material or writing anything, even for progress checks and guide updates. Never add a marker by hand, scan for old drafts or initialize inside an older column.
-
-Choose one setup method.
-
-- **Guided setup.** Open Claude Code in a new folder and run [`/szw-init`](skills/write/szw-init/SKILL.md). Confirm the directory, audience, topics, language and editorial rules. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`. Any personal notes in the folder stay in place.
-- **Shell trial.** Run the following from a shell to use the [default templates](skills/write/szw-init/templates/README.md). This creates the directory and leaves you there.
+Extract into an empty folder outside the project. Keep the ZIP for future checks. The manifest checks file integrity. Always run the installer from the extracted bundle.
 
 ```bash
-installed="$HOME/.claude/skills"
-target="$HOME/trial-column"
-mkdir "$target" && cd "$target" &&
+bundle=$(mktemp -d /tmp/szw-package.XXXXXXXX)
+python3 -B -m zipfile -e "$archive" "$bundle"
+```
+
+**Project install.** A column is a project folder for articles that share an audience and editorial guidelines. This example creates a disposable folder. For your own project, replace the first line with `target="/absolute/path/to/project"` pointing to an existing directory outside this repository. Keep at least one `--host` option.
+
+```bash
+target=$(mktemp -d /tmp/szw-column.XXXXXXXX)
+python3 -B "$bundle/install.py" install --project "$target" --host claude --host codex &&
+  python3 -B "$bundle/install.py" verify --project "$target" --host claude --host codex
+```
+
+Check for `verified` in each result and note the project path printed under `directory`. Claude Code uses `.claude/skills/` and Codex uses `.agents/skills/` under the project root. Each directory gets ten skills, the matching `szw_core/` and `.szw-manifest.json`. Installation leaves drafts and guides alone. For existing columns the installer first checks the format. Leave older projects intact and choose a separate folder if the format is unsupported.
+
+**Personal install (optional).** To use the corresponding directories under `$HOME`, choose `--user` in place of `--project "$target"`. Set `target` to a separate project folder for writing.
+
+```bash
+python3 -B "$bundle/install.py" install --user --host claude --host codex &&
+  python3 -B "$bundle/install.py" verify --user --host claude --host codex
+```
+
+### 2. Open the project and start a column
+
+Start a new session in the project root. Enter these requests in chat. Begin with help and check that the skills come from the intended installation. The [host checks](tests/writing/README.md#r04) cover project discovery and invocation for Claude Code and Codex. Personal installs have offline checks only. `--host gemini` selects the same directory as Codex. The installer processes it once. Gemini use is manual, with no discovery or execution test.
+
+| Task | Claude Code | Codex |
+| --- | --- | --- |
+| List the ten available skills offline | `/szw-help` | `$szw-help` |
+| Set up a **new** column here | `/szw-init` | `$szw-init` |
+| Inspect settings | `/szw-config show` | `$szw-config show` |
+| Check a registered article | `/szw-progress 2026-12-build-cache` | `$szw-progress 2026-12-build-cache` |
+
+Choose one setup method for a new column. Skip setup for existing columns.
+
+- **Guided setup.** Ask [`szw-init`](skills/write/szw-init/SKILL.md) to initialize the project. Confirm the directory, audience, topics, language and editorial rules. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`.
+- **Shell trial.** Use the [default templates](skills/write/szw-init/templates/README.md) from the installed copy. In the same shell, set `skill` to the absolute path of the `SKILL.md` the host loaded. The example uses the Codex project copy. For Claude Code substitute `.claude` for `.agents`. For a personal install use `$HOME` in place of `$target` on the first line only. Removing the filename and skill directory gives `installed`.
+
+```bash
+skill="$target/.agents/skills/szw-help/SKILL.md"
+installed="${skill%/*/*}"
+cd "$target" &&
+  python3 -B "$installed/szw_core/cli.py" help &&
   python3 -B "$installed/szw_core/cli.py" init "$target" --name "Build notes"
 ```
 
-From the column or an article subdirectory, keep your working directory and use the absolute path to the installed CLI. Run `check` before accessing any column material. The following commands are read-only.
+From the column root or an article subdirectory, keep your working directory. Always use the absolute CLI path from that installation. Run `check` before accessing column material. The following commands are read-only.
 
 ```bash
-installed="$HOME/.claude/skills"
 python3 -B "$installed/szw_core/cli.py" check &&
   python3 -B "$installed/szw_core/cli.py" guides
 ```
@@ -83,11 +91,7 @@ To refresh just `CLAUDE.md` and `AGENTS.md`, ask `/szw-init` for a [guide previe
 
 For a conversation only, ask [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) to interview you about the idea using only what you tell it. This needs no column and saves nothing.
 
-To register the example, open Claude Code in your column and run the following.
-
-```text
-/szw-new-article Did caching cut our build time in half?
-```
+In chat, use `/szw-new-article Did caching cut our build time in half?` in Claude Code or `$szw-new-article Did caching cut our build time in half?` in Codex.
 
 Choose `tech-blog` and confirm the proposed identifier, also called a slug. It names the article folder. For the shell trial, use the equivalent CLI command below instead. The last command prepares a discussion without saving a brief.
 
@@ -99,26 +103,53 @@ python3 -B "$installed/szw_core/cli.py" check &&
   python3 -B "$installed/szw_core/cli.py" prepare discuss --slug "$slug"
 ```
 
+To check the same article from its directory, keep `installed` from the shell trial and run the following.
+
+```bash
+(
+  cd "$target/articles/$slug" &&
+    python3 -B "$installed/szw_core/cli.py" check &&
+    python3 -B "$installed/szw_core/cli.py" progress article --slug "$slug"
+)
+```
+
 You can also start from an existing note. Add `--from-inbox idea` to `new` for `inbox/pending/idea.md` and optionally `--series engineering` for an existing `series/engineering/INDEX.md`. The note moves intact to `inbox/done/` only after the article, index and requested series link are registered. A name conflict or duplicate source stops the operation.
 
 ## Article workflow
 
-If you just created the example article, continue with `/szw-discuss`. Run one command at a time in your column. With several articles in progress, run `/szw-progress` first and specify the slug, for example `/szw-discuss 2026-12-build-cache`.
+After registering an article, continue with `szw-discuss`. Use one request at a time. With several drafts open, check progress and include the slug, for example `/szw-discuss 2026-12-build-cache` or `$szw-discuss 2026-12-build-cache`. In other examples, replace the leading `/` with `$` for Codex.
 
-| Command | What to check before continuing | Saved in the article folder |
-| --- | --- | --- |
-| [`/szw-new-article`](skills/write/szw-new-article/SKILL.md) | Title, article type, source material, and target platforms | `ARTICLE.md` |
-| [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) | Who the piece is for, what it argues, and what falls outside its scope | `01-brief.md` |
-| [`/szw-research`](skills/write/szw-research/SKILL.md) | Sources for each claim, counterevidence, and gaps that need more work | `02-research.md` |
-| [`/szw-outline`](skills/write/szw-outline/SKILL.md) | What each section contributes and which evidence supports it | `03-outline.md` |
-| [`/szw-write`](skills/write/szw-write/SKILL.md) | The draft, its wording, and whether it still sounds like you | `04-draft.md` |
-| [`/szw-review`](skills/write/szw-review/SKILL.md) | Factual errors, weak arguments, and sections to revise | `05-review.md` |
+| Claude Code | Codex | What to check before continuing | Saved in the article folder |
+| --- | --- | --- | --- |
+| [`/szw-new-article`](skills/write/szw-new-article/SKILL.md) | `$szw-new-article` | Title, article type, source material, and target platforms | `ARTICLE.md` |
+| [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) | `$szw-discuss` | Who the piece is for, what it argues, and what falls outside its scope | `01-brief.md` |
+| [`/szw-research`](skills/write/szw-research/SKILL.md) | `$szw-research` | Sources for each claim, counterevidence, and gaps that need more work | `02-research.md` |
+| [`/szw-outline`](skills/write/szw-outline/SKILL.md) | `$szw-outline` | What each section contributes and which evidence supports it | `03-outline.md` |
+| [`/szw-write`](skills/write/szw-write/SKILL.md) | `$szw-write` | The draft, its wording, and whether it still sounds like you | `04-draft.md` |
+| [`/szw-review`](skills/write/szw-review/SKILL.md) | `$szw-review` | Factual errors, weak arguments, and sections to revise | `05-review.md` |
 
-Confirm the brief and outline before saving each one. Drafting and polishing require a current brief, research report and outline. Research and review stay in the current host. Tool preferences alone never authorize sending your work elsewhere.
+Confirm the brief and outline before saving each one. Drafting and polishing require a current brief, research report and outline. By default, the host where you started each stage does the work.
 
 To polish an existing second section, ask `/szw-write 2026-12-build-cache S2 --mode polish`, then run `/szw-review 2026-12-build-cache`. A changed draft needs a fresh review. A HIGH issue blocks a passing verdict. The current workflow ends with a reviewed draft.
 
 Ask `/szw-discuss` to archive a draft only if you have decided to abandon it. Confirm the slug and reason. The entire article folder moves to `articles/archived/<slug>/`.
+
+### Stage handoffs
+
+**To continue in another host**, open the same project or article folder there. Ask for progress by slug, for example `$szw-progress 2026-12-build-cache` in Codex. Verify that the new host uses its own installed CLI to run `check`, select that article and prepare the stage again. You can do this with all automatic calls off.
+
+**To request a second opinion from another CLI**, use [`szw-config`](skills/write/szw-config/SKILL.md). Research, writing and review each start with `tool=current`, `model=default` and `auto=false`. Anyone who can edit `.zero/szw-config.json` can change these permissions. For a shared or unfamiliar column, inspect the filtered settings and validate them with the author before sending anything.
+
+For example, in Codex, make these requests separately. In Claude Code use `/` instead of `$` and choose `codex` as the destination.
+
+1. `$szw-config show` displays settings. Ask `$szw-config set stages.research.tool claude` to select Claude Code for research. Check `$szw-config get stages.research`. Selecting a tool alone sends nothing.
+2. If you approve sending research material to `claude/default`, ask `$szw-config set stages.research.auto true --expect-tool claude --expect-model default`. This permission persists across articles in the column and can use your account quota. It applies only when you ask to execute research.
+3. After confirming the brief, ask `$szw-research 2026-12-build-cache Check only C1 and bring back a suggestion`. The receiving CLI gets that claim and any matching public source excerpts. A partial check leaves the full research report intact.
+4. To stop future calls, use `$szw-config set stages.research.auto false`. Changing the tool or model also switches off that stage. Check the new target before enabling it again.
+
+For writing, `stages.write` covers the intent, relevant outline, claims, evidence, confirmed style and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the current draft and its supporting material. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
+
+The receiver must support [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. There is no automatic retry or fallback. The [optional synthetic trial](distribution/README.md#v17) is for the author to run separately. Project discovery tests do not establish that a live handoff succeeded.
 
 ### Editing and recovery
 
@@ -138,13 +169,28 @@ Ask `/szw-discuss` to archive a draft only if you have decided to abandon it. Co
 
 Use [`/szw-config`](skills/write/szw-config/SKILL.md) to inspect or change settings. [`/szw-help`](skills/write/szw-help/SKILL.md) lists the [10 available skills and 16 planned capabilities](skills/write/szw-help/references/commands-catalog.md) offline. Ask for a next step to consult the column.
 
+## Verify and upgrade
+
+Finish pending work first. Run `verify` with the original bundle. Then extract a trusted higher version to a fresh directory, upgrade and verify with that bundle. Keep the original scope and hosts. For personal installations replace `--project "$target"` with `--user` throughout.
+
+```bash
+next_archive="/absolute/path/to/szw-1.0.1.zip"
+next_bundle=$(mktemp -d /tmp/szw-package.XXXXXXXX)
+python3 -B "$bundle/install.py" verify --project "$target" --host claude --host codex &&
+  python3 -B -m zipfile -e "$next_archive" "$next_bundle" &&
+  python3 -B "$next_bundle/install.py" upgrade --project "$target" --host claude --host codex &&
+  python3 -B "$next_bundle/install.py" verify --project "$target" --host claude --host codex
+```
+
+Each directory upgrades independently. Read the per-directory results on stderr after a failure. Keep any manual copies, edits and `.szw-install/` recovery files intact. Follow the [bundle instructions](distribution/README.md) and retry only the affected directory. Repeating a complete, identical installation leaves it unchanged. After upgrading or moving the whole set, reopen the project, confirm the loaded path, run `check` and prepare again before saving.
+
 ## Project status
 
 All ten skills share [one CLI](skills/write/szw_core/cli.py). Update existing automation to use the new actions and JSON requests. The old script paths, arguments and aliases are retired.
 
 For example, to polish S2, run `prepare write --slug "$slug" --section S2` with the CLI prefix shown above. Review the result and send the [write request](skills/write/szw-write/references/write-schema.md) as JSON on stdin to `commit write --slug "$slug" --section S2`. Include the original `version` and `"mode": "polish"`. If the version expires, prepare again and review the new text. [Integration details](specs/tech-stack.md) cover preparation versions, hand edits and [exit codes](specs/adr/ADR-20261216-exit.md).
 
-Future work includes multi-host installation and handoffs, broader article types, draft import, idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.
+Future work includes broader article types, draft import, idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.
 
 The [roadmap](specs/roadmap.md) lists dependencies, reference skills, and acceptance criteria. The [task tracker](TODO.md) records progress. The [mission](specs/mission.md) and [technical design](specs/tech-stack.md) explain the design decisions. These planning documents are in Chinese.
 

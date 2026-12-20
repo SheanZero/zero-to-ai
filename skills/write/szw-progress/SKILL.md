@@ -15,7 +15,9 @@ description: Check article status, recent completions, changed drafts, and next 
 
 ## 读取专栏前
 
-保持调用者工作目录。`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读取配置、暂停记录、索引或稿件，不回退外层。旧版须另建专栏。
+从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-progress/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
+
+先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读取配置、暂停记录、索引或稿件，不回退外层。旧版须另建专栏。
 
 ## 选择视图
 

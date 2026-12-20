@@ -17,7 +17,9 @@ description: Initialize a writing column or independently preview and refresh it
 
 ## 开始前
 
-`$installed` 是包含本技能和同版 `szw_core/` 的安装目录绝对路径。缺少核心或模板时停止，补齐同版安装。不要在安装目录中运行写作命令。建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选。
+从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-init/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
+
+建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选。
 
 对已有专栏的任何读取，先在专栏中运行 `python3 -B "$installed/szw_core/cli.py" check`。它检查最近的 `.zero/FORMAT` 是否为 `2` 加 LF，并检查配置文件类型。失败就地停止，不回退外层，不读取配置、暂停记录、索引、指引或原稿。新建由 `init` 直接检查指定目标及祖先，不能把 `check` 未通过当作允许重建的依据。
 
@@ -32,6 +34,8 @@ description: Initialize a writing column or independently preview and refresh it
 5. 哪些主题不写？论点需要什么证据？希望保留哪些表达习惯？
 
 按[模板说明](./templates/README.md)展示[专栏定位](./templates/COLUMN.md)、[写作规则](./templates/EDITORIAL_CONTEXT.md)和[选题计划](./templates/ROADMAP.md)，未定内容向作者说明默认值。[示例编辑决定](./templates/adrs/)须逐条确认。取消或定位未定时不落盘。
+
+说明查证、写稿、审稿均为 `current/default/false`，默认手动。建栏不收集凭据，`--profile` 不接受阶段授权。需要自动调用时，在建栏完成并通过 `check` 后，另按 [模板说明](./templates/README.md#定位字段)用 `szw-config` 逐阶段确认目标和范围。
 
 ### 确认后一次建栏
 
@@ -56,6 +60,8 @@ JSON
 ## 独立刷新双指引
 
 先在原工作目录运行 `python3 -B "$installed/szw_core/cli.py" check`。通过后仅检查指引和摘要，不扫描原稿或其他设置。
+
+Claude Code 对话用 `/szw-help`，Codex 用 `$szw-help`。刷新只影响选中的指引块及其摘要，不改索引里的 `next_action`、工具偏好或授权，也不外发稿件。
 
 ```sh
 python3 -B "$installed/szw_core/cli.py" guides

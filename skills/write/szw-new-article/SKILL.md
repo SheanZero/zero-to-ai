@@ -15,7 +15,9 @@ description: Create and register one article in a writing column. Use when start
 
 ## 读取专栏前
 
-保持调用者工作目录。`$installed` 是本技能和同版 `szw_core/` 的共同安装目录绝对路径。先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和配置须为独立普通文件。失败就地停止，不读配置、暂停记录、索引、素材或稿件，不回退外层。旧版请另建专栏。
+从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-new-article/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
+
+先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和配置须为独立普通文件。失败就地停止，不读配置、暂停记录、索引、素材或稿件，不回退外层。旧版请另建专栏。
 
 通过后只在返回的 `root` 内操作。配置仅用核心过滤后的结果，不直接打开配置或本机设置。已有明确选择时直接采用，作者只要建议或取消时不写文件。
 

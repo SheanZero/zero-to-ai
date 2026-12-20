@@ -30,7 +30,7 @@ class CommitFaultTests(PipelineCase):
         self.assertTrue((self.root / JOURNAL).is_file())
         self.assertIn(conflict, self.command("recover")["conflicts"])
         self.command("recover", "--apply", code=11)
-        self.command("config", "set", "model_profile", "budget", code=11)
+        self.command("config", "set", "writing_lang", "en", code=11)
         self.command("progress", code=11)
 
     def _fail_publish(self, stage: str, *points: str, **scope) -> None:

@@ -41,13 +41,6 @@ def _lookup(data: dict, path: str) -> object:
     return current
 
 
-def _defaults() -> dict:
-    """字段及默认值取同版建栏模板，范围和类型统一由 column 校验。"""
-    defaults = clean_config(column.parse_config(initialize.read_template("szw-config.json").encode()))
-    column.validate_config(defaults)
-    return defaults
-
-
 def _fields(data: dict, prefix: str = "") -> list[str]:
     paths = []
     for key, value in data.items():
@@ -81,16 +74,43 @@ def _coerce(path: str, raw: str, default: object) -> object:
         raise Problem(3, f"{CONFIG} 的 {path} 无效，请核对字段类型和取值。") from exc
 
 
-def config(root: Path, operation: str, path: str | None, raw: str | None) -> dict:
-    """查看、取值与校验全程只读。设置和重置只修改单个字段，保留停用及未知数据。"""
+def _set_stage(fields: dict, stage: str, key: str, value: object,
+               expected: tuple[str | None, str | None]) -> None:
+    """在配置锁内核对作者已确认的目标，换目标和撤销授权同一次写入。"""
+    if key == "auto" and value is True:
+        path = f"stages.{stage}"
+        if not all(expected):
+            raise Problem(2, f"开启 {path}.auto 前请核对 {path}，并提供 --expect-tool 和 --expect-model。")
+        target = {**column.STAGE_DEFAULTS, **fields}
+        if expected != (target["tool"], target["model"]):
+            raise Problem(10, f"{path} 的目标已变化，请用 config get {path} 重新核对工具和模型。")
+        if target["tool"] not in ("claude", "codex"):
+            raise Problem(3, f"{path}.auto 仅支持 claude 和 codex，请保留手动处理。")
+        # 缺模型时，只有明确核对了 default 才能补成完整授权。
+        fields.setdefault("model", target["model"])
+    elif key == "model" and fields.get("tool", "current") == "current" and value != "default":
+        raise Problem(3, f"stages.{stage}.model 无效，请先选择其他工具或保留 default。")
+    elif key in ("tool", "model") and fields.get(key) != value:
+        fields["auto"] = False
+        if key == "tool" and value == "current":
+            fields["model"] = "default"
+    fields[key] = value
+
+
+def config(root: Path, operation: str, path: str | None, raw: str | None, *,
+           expected: tuple[str | None, str | None] = (None, None)) -> dict:
+    """查看、取值与校验全程只读。按叶字段修改，保留停用及未知数据。"""
     error = Problem(2, "配置字段不可用，请用 config show 核对字段名，子字段用点分隔。")
+    if expected != (None, None) and (operation != "set" or path not in
+                                    (f"stages.{stage}.auto" for stage in column.HANDOFF_STAGES)):
+        raise error
     if operation in ("show", "validate"):
         if path is not None or raw is not None:
             raise error
         data = column.read_config(root)
         if operation == "show":
             return data
-        missing = [name for name in _fields(_defaults()) if _lookup(data, name) is MISSING]
+        missing = [name for name in _fields(initialize.config_defaults()) if _lookup(data, name) is MISSING]
         return {"valid": True, "missing": missing}
     if (path is None or not path.isprintable() or path.partition(".")[0] in LEGACY_KEYS
             or any(mark in path for mark in ("/", "\\", ":"))
@@ -107,12 +127,12 @@ def config(root: Path, operation: str, path: str | None, raw: str | None) -> dic
     def build() -> tuple:
         original = safe_path(root, CONFIG).read_bytes()
         data = column.parse_config(original)
-        defaults = _defaults()
+        defaults = initialize.config_defaults()
         default = _lookup(defaults, path)
-        if isinstance(default, dict) or (operation == "reset" and default is MISSING):
+        keys = path.split(".")
+        if isinstance(default, dict) or (default is MISSING and (operation == "reset" or keys[0] == "stages")):
             raise error
         value = default if raw is None else _coerce(path, raw, default)
-        keys = path.split(".")
         parent = data
         for i, key in enumerate(keys[:-1], 1):
             field = _lookup(defaults, ".".join(keys[:i]))
@@ -121,16 +141,19 @@ def config(root: Path, operation: str, path: str | None, raw: str | None) -> dic
             parent = parent.setdefault(key, {})
             if not isinstance(parent, dict):
                 raise error
-        previous = parent.get(keys[-1], MISSING)
-        parent[keys[-1]] = value
+        previous = json.dumps(parent)
+        if keys[0] == "stages":
+            _set_stage(parent, keys[1], keys[2], value, expected)
+        else:
+            parent[keys[-1]] = value
         column.validate_config(clean_config(data))
-        changed = previous is MISSING or json.dumps(previous) != json.dumps(value)
+        changed = previous != json.dumps(parent)
         updates = {}
         if changed:
             updates[CONFIG] = (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
 
         def check() -> None:
-            _unchanged(root, {CONFIG: original})
+            _unchanged(root, {CONFIG: original}, code=10)
 
         result = {"path": path, "value": value, "changed": changed, "custom": default is MISSING}
         return updates, (), None, check, result
@@ -212,7 +235,7 @@ def new(root: Path, slug: str, article_type: str, *, title: str | None = None,
         if platforms is None:
             originals[CONFIG] = safe_path(root, CONFIG).read_bytes()
             config = clean_config(column.parse_config(originals[CONFIG]))
-            targets = config.get("default_platforms", _defaults()["default_platforms"])
+            targets = config.get("default_platforms", initialize.config_defaults()["default_platforms"])
         else:
             targets = [p.strip() for p in platforms.split(",")]
         if not column.valid_platforms(targets):

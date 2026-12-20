@@ -18,6 +18,8 @@ PAUSE = ".zero/.continue-here"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 ARTICLE_TYPES = ("industry-analysis", "programmer-advice", "product-analysis", "tech-blog")
 PLATFORMS = ("blog", "wechat", "x", "xhs")
+HANDOFF_STAGES = ("research", "write", "review")
+STAGE_DEFAULTS = {"tool": "current", "model": "default", "auto": False}
 STEPS = {"created": "discuss", "brief_done": "research", "research_done": "outline",
          "outline_done": "write", "draft_done": "review"}
 PAUSABLE = frozenset(STEPS) | {"review_failed", "review_passed"}
@@ -59,10 +61,37 @@ def valid_platforms(values: object) -> bool:
             and all(item in PLATFORMS for item in values) and len(set(values)) == len(values))
 
 
+def stage_settings(config: dict, stage: str) -> dict:
+    """核对单阶段的有效目标。缺项只在内存取默认值，不沿用残缺授权。"""
+    stages = config.get("stages", {})
+    if (stage not in HANDOFF_STAGES or not isinstance(stages, dict)
+            or stages.keys() - HANDOFF_STAGES):
+        raise Problem(3, f"{CONFIG} 的 stages 无效，请核对 research、write 和 review。")
+    values = stages.get(stage, {})
+    path = f"{CONFIG} 的 stages.{stage}"
+    if not isinstance(values, dict) or values.keys() - STAGE_DEFAULTS.keys():
+        raise Problem(3, f"{path} 无效，请核对 tool、model 和 auto。")
+    result = {**STAGE_DEFAULTS, **values}
+    tool, model = result["tool"], result["model"]
+    if tool not in ("current", "claude", "codex", "gemini"):
+        raise Problem(3, f"{path}.tool 无效，请核对工具名。")
+    if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", model):
+        raise Problem(3, f"{path}.model 无效，请使用 default 或最多 64 字符的模型标识。")
+    if type(result["auto"]) is not bool:
+        raise Problem(3, f"{path}.auto 无效，请核对布尔值。")
+    if "tool" not in values:
+        return STAGE_DEFAULTS.copy()
+    if tool == "current" and model != "default":
+        raise Problem(3, f"{path}.model 无效，current 只能沿用默认模型，请重置模型。")
+    if result["auto"] and tool not in ("claude", "codex"):
+        raise Problem(3, f"{path}.auto 无效，只有 claude、codex 支持自动调用，请关闭后手动处理。")
+    if "model" not in values:
+        result["auto"] = False
+    return result
+
+
 def validate_config(config: dict) -> None:
-    """校验已提供的已知配置项，未知字段原样保留，缺省项由使用者按模板取值。"""
-    choices = {"model_profile": ("quality", "balanced", "budget", "inherit"),
-               "writing_lang": ("zh", "en", "mixed")}
+    """校验已有的已知字段。阶段设置限定字段名，其他自定义设置原样保留。"""
     groups = {
         "hooks": {"pre_tool_use": bool, "post_tool_use": bool, "stop": bool},
         "gates": {"block_draft_on_missing_brief": bool, "block_publish_on_missing_review": bool,
@@ -71,8 +100,6 @@ def validate_config(config: dict) -> None:
                    "quick_word_limit": (200, 3000)},
         "style_capture": {"enabled": bool, "diff_threshold_pct": (0, 100),
                           "merge_after_n_reviews": (1, 100), "min_pattern_frequency": (1, 50)},
-        "subagents": {"evidence_researcher": str, "claim_diagnoser": str,
-                      "skeptical_reviewer": str},
     }
 
     def invalid(field: str) -> Problem:
@@ -82,9 +109,10 @@ def validate_config(config: dict) -> None:
         raise invalid("version")
     if "default_platforms" in config and not valid_platforms(config["default_platforms"]):
         raise invalid("default_platforms")
-    for key, options in choices.items():
-        if key in config and config[key] not in options:
-            raise invalid(key)
+    if config.get("writing_lang", "zh") not in ("zh", "en", "mixed"):
+        raise invalid("writing_lang")
+    for stage in HANDOFF_STAGES:
+        stage_settings(config, stage)
     for group, rules in groups.items():
         fields = config.get(group, {})
         if not isinstance(fields, dict):
@@ -93,8 +121,6 @@ def validate_config(config: dict) -> None:
             value, rule = fields[key], rules[key]
             if isinstance(rule, tuple):
                 ok = type(value) is int and rule[0] <= value <= rule[1]
-            elif rule is str:
-                ok = value in ("claude", "codex", "gemini")
             else:
                 ok = type(value) is bool
             if not ok:

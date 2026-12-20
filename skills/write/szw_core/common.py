@@ -6,7 +6,7 @@ import os
 import stat
 from pathlib import Path, PureWindowsPath
 
-LEGACY_KEYS = frozenset({"wiki", "vault", "assets", "inbox"})
+LEGACY_KEYS = frozenset({"wiki", "vault", "assets", "inbox", "model_profile", "subagents"})
 JOURNAL_NAME = ".szw-journal"
 
 

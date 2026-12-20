@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 
 from artifacts import FILES, headings, read_artifacts
-from column import PAUSABLE, article_body, next_action, read_column, read_config, resolve_article
+from column import (HANDOFF_STAGES, PAUSABLE, article_body, next_action, read_column, read_config,
+                    resolve_article, stage_settings)
 from common import Problem, checked_directory, safe_path
 from rules import inspect_stages, require_stage
 from versions import issue, validate_scope, verify
@@ -209,7 +210,7 @@ def _comparison(root: Path, slug: str, history: dict, materials: dict, config: d
     }
 
 
-def _context(root: Path, stage: str, slug: str, materials: dict) -> dict:
+def _context(root: Path, stage: str, slug: str, materials: dict, *, can_handoff: bool) -> dict:
     """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。"""
     config = read_config(root)
     context = {
@@ -221,6 +222,10 @@ def _context(root: Path, stage: str, slug: str, materials: dict) -> dict:
     if stage in ("research", "review"):
         context["execution"] = "current_host"
         context["evidence"] = _documents(root, ".zero/evidence")
+    if can_handoff and stage in HANDOFF_STAGES:
+        settings = stage_settings(config, stage)
+        if settings["auto"]:
+            context.update(execution="handoff", settings=settings)
     if stage in ("write", "review"):
         context["glossary"] = _documents(root, "glossary")
         history = _history(root, slug)
@@ -251,7 +256,9 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
     if stage == "discuss":
         repeat = rerun or detail["status"] != "created" or "write" in files
         detail["mode"] = "multi_round" if repeat else "first_round"
-    detail["context"] = _context(root, stage, slug, materials) if action != "abort" else {}
+    can_handoff = action == "commit" and stage not in detail["changed"]
+    detail["context"] = (_context(root, stage, slug, materials, can_handoff=can_handoff)
+                         if action != "abort" else {})
     if stage == "write" and "review" in files:
         # 返修仅带回第一部分审稿意见及解析出的结构化定位。
         report = files.pop("review")

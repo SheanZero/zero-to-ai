@@ -389,7 +389,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_v14_v21_f08_journal_creation_and_first_write_failure(self) -> None:
         """两种写入均能回到原树，恢复无待办，随后可直接重试。"""
-        for args in (("init", "."), ("config", "set", "model_profile", "quality")):
+        for args in (("init", "."), ("config", "set", "writing_lang", "en")):
             before = snapshot(self.root)
             for fault in ("fchmod", "fstat", "close", "empty", "short", "partial", "full"):
                 with self.subTest(command=args[0], fault=fault):
@@ -425,7 +425,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_v14_v21_f09_close_error_removes_only_our_initial_plan(self) -> None:
         """实际关闭后报错，不重试描述符，清除本次完整记录，允许原命令直接重试。"""
-        for args in (("init", "."), ("config", "set", "model_profile", "quality")):
+        for args in (("init", "."), ("config", "set", "writing_lang", "en")):
             with self.subTest(command=args[0]):
                 before = snapshot(self.root)
                 self.start_failure("fdclose", *args)

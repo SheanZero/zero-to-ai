@@ -6,7 +6,7 @@
 
 | 编号 | 完成时间 | 关键阶段 | 功能单元 | 已验收 | 对应待办 |
 |---|---|---|---|---|---|
-| [M1](specs/roadmap.md#m1) | — | <a id="m1"></a>套件基础 | R01–R05 | 3/5 | W01–W07 |
+| [M1](specs/roadmap.md#m1) | — | <a id="m1"></a>套件基础 | R01–R05 | 4/5 | W01–W07 |
 | [M2](specs/roadmap.md#m2) | — | <a id="m2"></a>从建栏到大纲 | R06–R12 | 0/7 | W08–W14 |
 | [M3](specs/roadmap.md#m3) | — | <a id="m3"></a>长文完整交付 | R13–R20 | 0/8 | W15–W21 |
 | [M4](specs/roadmap.md#m4) | — | <a id="m4"></a>套件发布验收 | R21–R27 | 0/7 | W22–W29 |
@@ -60,8 +60,8 @@ R01 统一核对六份来源，以下六项跟踪实际融入功能的进度。[
 
 - [x] **W04** · 2026-12-16 13:50 · [R03](specs/roadmap.md#r03)　<a id="w04"></a>统一十个入口的专栏定位、文章元数据、进度表和阶段产物解析。采用新版 CLI 和同义退出码，旧项目停止访问。
 - [x] **W05** · 2026-12-16 13:50 · [R03](specs/roadmap.md#r03)　<a id="w05"></a>统一 11 种状态与带文章标识的下一步。校验提交版本、过期材料和跨工具冲突，验证多文件写入恢复及素材成功登记后移动。
-- [ ] **W06** · — · [R04](specs/roadmap.md#r04)　<a id="w06"></a>整套分发 Skills 与 Python 核心，验证 Claude Code、Codex、Gemini CLI 的发现、升级和调用。排除调研副本和外部入口。
-- [ ] **W07** · — · [R05](specs/roadmap.md#r05)　<a id="w07"></a>升级 `szw-config`，支持按阶段选择工具与模型，默认手动交接，显式启用后才允许自动调用。
+- [x] **W06** · 2026-12-20 19:30 · [R04](specs/roadmap.md#r04)　<a id="w06"></a>整套分发 Skills 与 Python 核心，在项目中实测 Claude Code 与 Codex 发现、升级和调用，个人安装离线验证。Gemini 仅保留共享目录。排除调研副本和外部入口。
+- [ ] **W07** · — · [R05](specs/roadmap.md#r05)　<a id="w07"></a>升级 `szw-config`，支持按阶段选择工具与模型，默认手动交接，显式启用后才允许调用 Claude Code 或 Codex。Gemini 仅手动交接。
 
 ## C · 建立专栏并开始一篇长文
 

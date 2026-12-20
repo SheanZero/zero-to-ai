@@ -2,6 +2,8 @@
 
 ## 如何解释差异
 
+快照、差异和待确认观察只在原宿主处理。即使开启审稿交接，也不能外发这些内容或从外部回答直接生成 `style_candidates`。
+
 `prepare review` 的 `context.history.latest` 来自序号最大的快照。`context.comparison` 去掉快照开头的元信息，再和当前 04 的相同范围比较。`target` 是 `full` 或 S 编号。`diff` 用 `-` 表示快照行，`+` 表示现稿行。`diff_pct` 是按字符序列相似度计算的差异百分比，保留两位小数。
 
 采集关闭、没有快照、无法定位对应章节、零差异或低于 `style_capture.diff_threshold_pct` 时，`skip_reason` 给出原因。部分情况只有这个字段。此时不提交候选。阈值只决定是否值得查看差异，不能使任何偏好生效。
