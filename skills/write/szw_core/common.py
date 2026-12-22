@@ -7,6 +7,7 @@ import re
 import stat
 from pathlib import Path, PureWindowsPath
 from typing import BinaryIO
+from unicodedata import category
 
 LEGACY_KEYS = frozenset({"wiki", "vault", "assets", "inbox", "model_profile", "subagents"})
 JOURNAL_NAME = ".szw-journal"
@@ -23,6 +24,7 @@ DECISIONS = {
     "0003": "0003-no-fear-appeal.md",
 }
 DOCUMENTS = ("COLUMN.md", "EDITORIAL_CONTEXT.md", "ROADMAP.md", ".zero/STATE.md")
+ORIGINAL = "00-original.md"  # 导入的作者原稿，不属于五个阶段的产物。
 
 
 class Problem(Exception):
@@ -125,6 +127,12 @@ def plain_line(value: object) -> bool:
             and "<" not in value and ">" not in value and not RESERVED.search(value.encode()))
 
 
+def visible_line(value: object) -> bool:
+    """作者原稿的标题和文件名。可含全角等空格和组合表情的连接符，不含换行、控制和隐藏字符。"""
+    return (isinstance(value, str) and bool(value.strip())
+            and all(c.isprintable() or c == "\u200d" or category(c) == "Zs" for c in value))
+
+
 def clean_config(data: dict) -> dict:
     """过滤退役的顶层设置。保留原始对象供无关字段更新时写回。"""
     if not isinstance(data, dict):
@@ -169,6 +177,48 @@ def safe_path(root: Path, relative: str, *, staged: Path | None = None) -> Path:
         elif not stat.S_ISREG(mode):
             raise Problem(9, f"{path} 是链接或特殊文件，请改用专栏内的普通文件或目录。")
     return path
+
+
+def _managed_place(root: Path, path: Path) -> bool:
+    """按目录身份判断，大小写不同的写法和链接都不能绕过。path 须已解析。"""
+    def same(folder: Path, other: Path) -> bool:
+        try:
+            return os.path.samestat(folder.stat(), other.stat())
+        except OSError:
+            return False
+
+    places = [root / name for name in ("articles", "inbox/done", "published")]
+    return any(same(folder, other) for folder in path.parents for other in (*places, folder.parent / ".zero"))
+
+
+def read_external(root: Path, cwd: Path, value: str) -> tuple[str, bytes]:
+    """读取作者点名的专栏外文件。只读普通文件，诊断只用文件名，不带目录。"""
+    path = cwd / value
+    name = path.name
+    usable = visible_line(name) and "\\" not in name
+    label = name if usable else "来源文件"
+    try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise Problem(6, f"{label} 不是普通文件，请点名一份初稿文件。")
+        resolved = Path(os.path.realpath(path))
+        if _managed_place(root, resolved):
+            raise Problem(9, f"{label} 位于专栏的受管目录，请改用作者自己保存的初稿。")
+        if not usable:
+            raise Problem(9, "来源文件名含不可用的字符，请先改名再导入。")
+        # 检查之后若被换成管道，非阻塞打开也不会挂起。
+        with open(os.open(resolved, os.O_RDONLY | os.O_NONBLOCK), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise Problem(6, f"{label} 不是普通文件，请点名一份初稿文件。")
+            data = stream.read()
+    except OSError as exc:
+        raise Problem(6, f"{label} 不存在或不可读，请核对初稿的路径和访问权限。") from exc
+    try:
+        text = data.decode()
+    except UnicodeError as exc:
+        raise Problem(9, f"{label} 无法解码，请另存为 UTF-8 后再导入。") from exc
+    if "\x00" in text or not text.removeprefix("\ufeff").strip():
+        raise Problem(9, f"{label} 为空或含 NUL，请核对是否点错了文件。")
+    return name, data
 
 
 def has_journal(root: Path) -> bool:

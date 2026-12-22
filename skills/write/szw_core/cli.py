@@ -82,6 +82,11 @@ def arguments() -> argparse.Namespace:
     new.add_argument("--title", help="暂定标题，默认从 slug 推断")
     new.add_argument("--platforms", help="用逗号分隔，默认取专栏配置")
     new.add_argument("--from-inbox", help="inbox/pending/ 内的素材名，省略 .md")
+    new.add_argument("--from-file", help="作者点名的初稿路径，原件只读，按原字节存入文章目录")
+    new.add_argument("--approach", help="导入初稿时必选：from_scratch、keep_stance 或 partial_edit")
+    new.add_argument("--scope", action="append", default=[],
+                     help="partial_edit 要改的原稿标题，可重复，写作 --scope='标题'")
+    new.add_argument("--scope-whole", action="store_true", help="原稿没有标题时，partial_edit 以整篇为范围")
     new.add_argument("--series", help="已有系列目录名")
     abort = commands.add_parser("abort", allow_abbrev=False, help="确认弃稿，从标准输入读取版本、理由和确认")
     abort.add_argument("stage", choices=("discuss",))
@@ -173,7 +178,9 @@ def run(args: argparse.Namespace) -> dict:
         return actions.config(root, args.operation, args.path, args.value, expected=expected)
     if args.command == "new":
         return actions.new(root, args.slug, args.article_type, title=args.title,
-                           platforms=args.platforms, source=args.from_inbox, series=args.series)
+                           platforms=args.platforms, source=args.from_inbox, series=args.series,
+                           draft=args.from_file, approach=args.approach, scope=args.scope,
+                           whole=args.scope_whole, cwd=cwd)
     if args.command == "abort":
         return actions.abort(root, cwd, args.slug, payload("abort discuss"))
     if args.command == "handoff":

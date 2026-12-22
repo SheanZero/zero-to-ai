@@ -44,6 +44,7 @@ class PackageTests(unittest.TestCase):
                            .decode().splitlines())
         self.runtime.update({"szw_core/handoff.py", "szw_core/materials.py", "szw_core/transport.py"})
         self.runtime.update({"szw-init/references/article-types.md", "szw-init/references/sample-style.md"})
+        self.runtime.add("szw-new-article/references/draft-import.md")
         for old, new in RENAMED.items():
             self.runtime.remove(ADRS + old)
             self.runtime.add(ADRS + new)

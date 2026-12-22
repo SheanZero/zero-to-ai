@@ -13,7 +13,7 @@ import unicodedata
 from artifacts import markdown_lines
 from common import (FORMAT_VERSION, FormatConflict, Problem, article_header, article_version,
                     check_version, clean_config, find_root, identifier, markdown_output,
-                    markdown_prefix, plain_line, read_markdown, safe_path)
+                    markdown_prefix, plain_line, read_markdown, safe_path, visible_line)
 
 CONFIG = ".zero/szw-config.json"
 STATE = ".zero/STATE.md"
@@ -29,6 +29,10 @@ STEPS = {"created": "discuss", "brief_done": "research", "research_done": "outli
 PAUSABLE = frozenset(STEPS) | {"review_failed", "review_passed"}
 ACTIVE = PAUSABLE | {"paused", "published"}
 DISPOSITIONS = {"completed": "published", "archived": "archived"}
+APPROACHES = ("from_scratch", "keep_stance", "partial_edit")
+SCOPED = "partial_edit"
+WHOLE = "whole"
+IMPORTED = ("approach", "edit_scope", "original_source", "original_sha256")
 
 
 def _check_root(root: Path) -> None:
@@ -200,6 +204,30 @@ def _slug(value: object) -> bool:
     return isinstance(value, str) and bool(SLUG.fullmatch(value)) and value not in ("archived", "quick")
 
 
+def source_name(value: object) -> bool:
+    """来源只记文件名。目录部分不进入专栏，也不进入诊断。"""
+    return visible_line(value) and "/" not in value and "\\" not in value
+
+
+def _check_import(meta: dict) -> None:
+    """导入字段要么都没有，要么成组有效。只有局部修改带范围。"""
+    if not any(key in meta for key in IMPORTED):
+        return
+    scope = meta.get("edit_scope")
+    listed = isinstance(scope, list) and bool(scope) and all(map(visible_line, scope))
+    checks = {
+        "approach": meta.get("approach") in APPROACHES,
+        "edit_scope": (listed or scope == WHOLE if meta.get("approach") == SCOPED
+                       else "edit_scope" not in meta),
+        "original_source": source_name(meta.get("original_source")),
+        "original_sha256": (isinstance(meta.get("original_sha256"), str)
+                            and bool(re.fullmatch(r"[0-9a-f]{64}", meta["original_sha256"]))),
+    }
+    for key, valid in checks.items():
+        if not valid:
+            raise ValueError(f"{key} 缺失或无效")
+
+
 def _fields(lines: list[str]) -> dict:
     """单行 key: value，支持字符串、null、模板平台列表及内联 JSON 摘要。"""
     result = {}
@@ -253,6 +281,7 @@ def _frontmatter(data: bytes) -> tuple[list[str], int, dict]:
             if not isinstance(value, str) or not value.isprintable():
                 raise ValueError(f"{key} 无效")
             identifier(value)
+    _check_import(meta)
     return lines, end, meta
 
 
@@ -298,7 +327,7 @@ def _eol(line: str) -> str:
 def update_article(data: bytes, changes: dict) -> bytes:
     """只替换变化字段或在末尾追加新字段，保留原文、注释和逐行换行符。"""
     lines, end, meta = _article(data)
-    for key in ("format_version", "slug", "created_at", "linked_inbox"):
+    for key in ("format_version", "slug", "created_at", "linked_inbox", *IMPORTED):
         if key in changes and changes[key] != meta.get(key):
             raise Problem(9, f"ARTICLE.md 的 {key} 不可修改，请核对目标文章。")
     if all(key in meta and meta[key] == value for key, value in changes.items()):

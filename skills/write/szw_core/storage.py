@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import BinaryIO, Callable, Iterator, Optional
 
 import moves
-from common import (JOURNAL_NAME, Problem, has_journal as pending, nearest_root,
+from common import (JOURNAL_NAME, ORIGINAL, Problem, has_journal as pending, nearest_root,
                     require_format, safe_path)
 
 
@@ -85,7 +85,7 @@ def _allowed(name: str, *, directory: bool = False) -> bool:
 
     parent, _, filename = name.rpartition("/")
     if re.fullmatch(r"articles/[a-z0-9][a-z0-9-]*", parent):
-        return filename == "ARTICLE.md" or filename in FILES.values()
+        return filename in ("ARTICLE.md", ORIGINAL) or filename in FILES.values()
     if re.fullmatch(r"series/[^/\\]+", parent):
         return filename == "INDEX.md"
     return bool((parent == ".zero/evidence" or re.fullmatch(

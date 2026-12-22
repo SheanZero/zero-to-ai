@@ -55,6 +55,7 @@ szw-init/templates/guides.md
 szw-init/templates/szw-config.json
 szw-new-article/SKILL.md
 szw-new-article/references/article-md-schema.md
+szw-new-article/references/draft-import.md
 szw-new-article/templates/ARTICLE.md
 szw-outline/SKILL.md
 szw-outline/references/outline-schema.md

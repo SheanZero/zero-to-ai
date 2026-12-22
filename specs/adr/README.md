@@ -30,6 +30,9 @@
 | <a id="handoff-type"></a>[ADR-20261222-handoff-type](ADR-20261222-handoff-type.md) | 三个阶段的自动交接材料 | 材料增加当前题材的名称和说明，其他题材和编辑规则仍不发送。 |
 | <a id="rule-refs"></a>[ADR-20261222-rule-refs](ADR-20261222-rule-refs.md) | 编辑规则、阶段上下文和示例决定 | 规则按条目编号，引用写作 `§N.M`。核心解析成索引随准备提供，建栏校验示例决定的引用。 |
 | <a id="sample-style"></a>[ADR-20261222-sample-style](ADR-20261222-sample-style.md) | 建栏样稿与风格档案 | 只从指定样稿提取，至少两处原句支撑并逐条确认。接受的写入已确认区并在每条后标注来源名和日期，来源不是路径，拒绝的不落盘。 |
+| <a id="draft-import"></a>[ADR-20261222-draft-import](ADR-20261222-draft-import.md) | R07 的建文及以后读取专栏外文件的入口 | `new --from-file` 只读作者点名的文件，跟随链接后须为 UTF-8 普通文件。只记文件名和校验值。`--from-inbox` 仍按想法素材转文，两个方向都不重复导入进行中的同稿。 |
+| <a id="original"></a>[ADR-20261222-original](ADR-20261222-original.md) | R07 的建文、五阶段准备与提交、进度校验、弃稿及 R10–R14、R16、R17、R19、R20 | 原件按原字节存为文章目录的 `00-original.md`，不嵌入元数据。失配或缺失时准备以 9 停下，弃稿放行。不生成 04，不进交接材料，各入口只当材料读。 |
+| <a id="approach"></a>[ADR-20261222-approach](ADR-20261222-approach.md) | R07 的元数据、五阶段准备结果及 R10–R14、R16、R17、R19、R20 | `approach` 三选一，导入时必选且不可改。只有局部修改带 `edit_scope`，为原稿标题列表，无标题时为整篇。 |
 
 ## 替代关系
 

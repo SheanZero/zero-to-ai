@@ -119,6 +119,15 @@ To check the same article from its directory, keep `installed` from the shell tr
 
 You can also start from an existing note. Add `--from-inbox idea` to `new` for `inbox/pending/idea.md` and optionally `--series engineering` for an existing `series/engineering/INDEX.md`. The note moves intact to `inbox/done/` only after the article, index and requested series link are registered. A name conflict or duplicate source stops the operation.
 
+To bring in a Markdown draft you have already written, ask `szw-new-article` to import it and name the file. The skill suggests how much of it to keep, and you choose.
+
+```bash
+python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-river --type build-notes \
+  --from-file='/path/to/draft.md' --approach partial_edit --scope='Walking home'
+```
+
+`--approach` is required: `from_scratch` treats the draft as raw material, `keep_stance` keeps your argument, and `partial_edit` limits changes to the headings you name with `--scope`. Use `--scope-whole` only when the draft has no headings. Your file stays where it is. An exact copy is saved as `articles/<slug>/00-original.md` with its checksum, and later stages stop if that copy changes. An imported draft still needs a confirmed brief, research and outline before drafting, polishing or review.
+
 ## Article workflow
 
 After registering an article, continue with `szw-discuss`. Use one request at a time. With several drafts open, check progress and include the slug, for example `/szw-discuss 2026-12-build-cache` or `$szw-discuss 2026-12-build-cache`. In other examples, replace the leading `/` with `$` for Codex.
@@ -198,7 +207,15 @@ All ten skills share [one CLI](skills/write/szw_core/cli.py). Update existing au
 
 For example, to polish S2, run `prepare write --slug "$slug" --section S2` with the CLI prefix shown above. Review the result and send the [write request](skills/write/szw-write/references/write-schema.md) as JSON on stdin to `commit write --slug "$slug" --section S2`. Include the original `version` and `"mode": "polish"`. If the version expires, prepare again and review the new text. [Integration details](specs/tech-stack.md) cover preparation versions, hand edits and [exit codes](specs/adr/ADR-20261216-exit.md).
 
-Future work includes broader article types, draft import, idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.
+Draft import (R07) covers saving the original, recording its source and approach, carrying it into the discussion, and holding back drafting and review until the earlier stages are done. Later units still own five parts of it:
+
+- using the original according to its approach and scope in research, outlining, writing and review (R11–R14, R17)
+- mapping the scope to section numbers (R12, R13)
+- keeping everything outside the scope word for word (R13, R14)
+- changing the approach or scope after import (R10)
+- sending the original in a handoff, which needs a separate decision
+
+Other future work includes idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.
 
 The [roadmap](specs/roadmap.md) lists dependencies, reference skills, and acceptance criteria. The [task tracker](TODO.md) records progress. The [mission](specs/mission.md) and [technical design](specs/tech-stack.md) explain the design decisions. These planning documents are in Chinese.
 

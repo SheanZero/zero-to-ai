@@ -85,6 +85,25 @@ def headings(text: str, level: int = 2) -> list[Heading]:
     return result
 
 
+def draft_titles(text: str) -> list[str]:
+    """列出作者原稿的 ATX 标题。原稿不是受管文件，未闭合的围栏到文末都算代码，不报错。"""
+    titles = []
+    close = None
+    for raw in re.split(r"\r\n?|\n", text.removeprefix("\ufeff")):
+        if close:
+            close = None if close.fullmatch(raw) else close
+            continue
+        fence = _FENCE.fullmatch(raw)
+        if fence and (fence[1][0] == "~" or "`" not in fence[2]):
+            close = re.compile(r" {0,3}" + fence[1][0] + "{" + str(len(fence[1])) + r",}[ \t]*")
+            continue
+        match = _HEADING.fullmatch(raw)
+        if match:
+            title = re.sub(r"[ \t]+#+[ \t]*$", "", f" {match[2] or ''}").strip()
+            titles.extend([title] if title else [])
+    return titles
+
+
 def rule_index(text: str) -> list[dict[str, str]]:
     """列出 ## N. 标题 下顶格的 M. 条目，引用写作 §N.M。紧随条目的缩进行并入同一条。"""
     rules = []

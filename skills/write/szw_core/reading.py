@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import difflib
+from hashlib import sha256
 from pathlib import Path
 import re
 
 from artifacts import FILES, headings, read_artifacts, rule_index
-from column import (HANDOFF_STAGES, PAUSABLE, article_body, article_type, next_action, read_column, read_config,
+from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_type, next_action, read_column, read_config,
                     resolve_article, stage_settings)
-from common import Problem, checked_directory, managed_document, read_markdown, safe_path
+from common import ORIGINAL, Problem, checked_directory, managed_document, read_markdown, safe_path
 from rules import inspect_stages, require_stage
 from versions import issue, validate_scope, verify
 
@@ -23,7 +24,7 @@ def catalog() -> dict:
         "commands": {
             "/szw-init": "建栏，或单独预览和刷新专栏指引",
             "/szw-config": "查看、校验、修改或重置配置",
-            "/szw-new-article": "新建文章，可关联已有系列",
+            "/szw-new-article": "新建文章，可导入已有初稿、关联已有系列",
             "/szw-progress": "查看进度与下一步建议",
             "/szw-help": "查看入口和规划",
             "/szw-discuss": "讨论选题、确认意图或弃稿，也可单独追问选题",
@@ -55,6 +56,35 @@ def _inspect(root: Path, row: dict, article: dict, *, revalidate: str | None = N
     return summary, materials
 
 
+def _original(root: Path, article: dict) -> tuple[dict, bytes | None, str]:
+    """核对导入原件与建文时的记录。返回来源说明、原字节和供诊断使用的实际情况。"""
+    name = f"articles/{article['slug']}/{ORIGINAL}"
+    recorded = article["original_sha256"]
+    data = None
+    try:
+        path = safe_path(root, name)
+        if path.is_file():
+            data = path.read_bytes()
+            found = f"校验值为 {sha256(data).hexdigest()}"
+        else:
+            found = "是目录" if path.exists() else "缺失"
+    except (Problem, OSError):
+        found = "是链接、特殊文件或不可读"
+    intact = data is not None and sha256(data).hexdigest() == recorded
+    return {"path": name, "source": article["original_source"], "sha256": recorded, "intact": intact}, data, found
+
+
+def _require_original(root: Path, article: dict) -> dict | None:
+    """准备和校验共用。没有导入记录的文章返回 None，失配时停下请作者还原。"""
+    if "original_sha256" not in article:
+        return None
+    original, data, found = _original(root, article)
+    if not original["intact"]:
+        raise Problem(9, f"{original['path']} 与导入时不一致：记录的校验值为 {original['sha256']}，实际{found}。"
+                         "请还原该文件的原始字节后重试，重验不能代替还原。")
+    return {**original, "content": data.decode()}
+
+
 def _detail(root: Path, cwd: Path, slug: str | None, *, stage: str | None = None,
             action: str = "commit", section: str | None = None) -> dict:
     """只有明确线索或唯一候选能选出一篇稿件，不使用进度排序消除歧义。"""
@@ -74,8 +104,11 @@ def _detail(root: Path, cwd: Path, slug: str | None, *, stage: str | None = None
             materials["files"].pop("review", None)
     # 不把未知扩展或旧的可选字段透传给对话。
     keys = ("slug", "title", "status", "type", "target_platforms", "created_at",
-            "linked_series", "linked_inbox", "paused_from")
+            "linked_series", "linked_inbox", "paused_from", "edit_scope")
     metadata = {key: article[key] for key in keys if key in article}
+    metadata["approach"] = article.get("approach", APPROACHES[0])
+    if "original_sha256" in article:
+        metadata["original"] = _original(root, article)[0]
     return {**summary, "article": metadata, "artifacts": materials}
 
 
@@ -95,6 +128,8 @@ def progress(root: Path, cwd: Path, view: str | None, slug: str | None) -> dict:
             if row["changed"]:
                 names = "、".join(FILES[stage] for stage in row["changed"])
                 raise Problem(9, f"{row['slug']} 的 {names} 有未核验的手改。{row['next_action']}")
+        for article in articles.values():
+            _require_original(root, article)
         return {"valid": True, "active_count": len(rows), "completed_count": len(completed)}
     priority = {"review_failed": 0, "paused": 1}
     rows.sort(key=lambda r: (priority.get(r["status"], 2), r["last_touched"], r["slug"]))
@@ -106,8 +141,11 @@ def recommend(root: Path, cwd: Path, slug: str | None) -> dict:
     """按需查询的帮助与进度共用同一条建议，避免返回稿件正文。"""
     if slug is not None:
         row = progress(root, cwd, "article", slug)
-        return {key: row[key] for key in ("slug", "title", "status", "last_touched", "next_action",
-                                          "changed", "stale")}
+        result = {key: row[key] for key in ("slug", "title", "status", "last_touched", "next_action",
+                                            "changed", "stale")}
+        # 导入稿另报原件是否完好，不带正文。
+        original = row["article"].get("original")
+        return {**result, "article": {"original": original}} if original else result
     return progress(root, cwd, "active", None)["global_recommendation"] or {
         "slug": None, "next_action": "/szw-new-article",
     }
@@ -260,9 +298,14 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
     """只读展示现有材料和请求范围。禁止用推荐稿件代替选稿或在重做前清除旧稿。"""
     validate_scope(stage, action, section, rerun)
     # 暂停或已发布时只引导下一步，不打开阶段稿。签发后重读索引和元数据。
-    slug, row, _ = resolve_article(root, cwd, slug)
+    slug, row, article = resolve_article(root, cwd, slug)
     if row["status"] not in PAUSABLE:
         raise Problem(9, f"{slug} 当前为 {row['status']}。{next_action(row['status'], slug)}")
+    if action != "abort":
+        _require_original(root, article)
+    elif "original_sha256" in article and safe_path(root, f"articles/{slug}/{ORIGINAL}").is_dir():
+        # 内容失配不拦弃稿，但不把顶替原件的目录一起归档。
+        raise Problem(9, f"articles/{slug}/{ORIGINAL} 是目录而不是原件，请先移走再弃稿。")
     scope = {"action": action, "section": section, "rerun": rerun}
     version = issue(root, slug, stage, **scope)
     detail = _detail(root, cwd, slug, stage=stage, action=action, section=section)
@@ -270,6 +313,9 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
     files = materials["files"]
     detail.update(stage=stage, version=version, **scope)
     detail["article"]["source_material"] = _source(root, slug)
+    if action != "abort" and "original" in detail["article"]:
+        # 签发版本后重读，正文与版本绑定的字节由末尾的 verify 保证一致。
+        detail["article"]["original"] = _require_original(root, article)
     if stage == "discuss":
         repeat = rerun or detail["status"] != "created" or "write" in files
         detail["mode"] = "multi_round" if repeat else "first_round"

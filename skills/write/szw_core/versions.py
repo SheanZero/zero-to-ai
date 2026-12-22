@@ -7,10 +7,11 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 
 from artifacts import FILES
 from column import CONFIG, SLUG, STATE, index_row, parse_config
-from common import (FormatConflict, Problem, article_header, article_version, checked_directory,
+from common import (ORIGINAL, FormatConflict, Problem, article_header, article_version, checked_directory,
                     find_root, managed_document, markdown_prefix, read_markdown, safe_path)
 
 
@@ -38,6 +39,17 @@ def _file(root: Path, name: str) -> str | None:
             return digest.hexdigest()
     except FileNotFoundError:
         return None
+
+
+def _original(root: Path, slug: str) -> str | None:
+    """绑定导入原件的原字节。是否与记录相符由准备判断，这里只保证变化后旧版本失效。"""
+    path = root / "articles" / slug / ORIGINAL
+    try:
+        return sha256(path.read_bytes()).hexdigest() if stat.S_ISREG(path.lstat().st_mode) else "special"
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return "unreadable"
 
 
 def _documents(root: Path, folder: str, *, history: bool = False) -> dict[str, str | None]:
@@ -91,6 +103,7 @@ def _inputs(root: Path, slug: str, stage: str, action: str) -> dict[str, str | N
     names = [f"articles/{slug}/{file}" for file in ("ARTICLE.md", *FILES.values())]
     names.extend((CONFIG, "COLUMN.md", "EDITORIAL_CONTEXT.md"))
     inputs.update((name, _file(root, name)) for name in names)
+    inputs[f"articles/{slug}/{ORIGINAL}"] = _original(root, slug)
     inputs.update(_documents(root, "editorial-adr"))
     if stage in ("research", "review"):
         inputs.update(_documents(root, ".zero/evidence"))

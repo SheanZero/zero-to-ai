@@ -96,6 +96,18 @@
 
 可选 `--series engineering` 关联已有 `series/engineering/INDEX.md`，`--from-inbox idea` 转入 `inbox/pending/idea.md`。**先登记文章、活动行和所需系列关联，再按原字节移动到 `inbox/done/idea.md`**。同一来源即使换标识也不得重复建文。重名不覆盖，失败和中断按 §8 处理。详见[素材决定](../specs/adr/ADR-20261216-inbox.md)。
 
+**导入已有初稿**用 `--from-file` 点名一份专栏外的文件，与 `--from-inbox` 二选一。作者须用 `--approach` 选定起草方式，没有默认值。
+
+| `approach` | 含义 | 修改范围 |
+|---|---|---|
+| `from_scratch` | 从零起草，原稿当素材。想法建文固定为这一种 | 不带 |
+| `keep_stance` | 保留原有立场，调整结构和表达 | 不带 |
+| `partial_edit` | 局部修改 | `--scope` 点名原稿标题，可重复。原稿没有标题时用 `--scope-whole` |
+
+核心先核对参数组合，再读来源。路径跟随链接，须为非空的 UTF-8 普通文件，不能位于任何 `.zero/` 或本专栏的 `articles/`、`inbox/done/`、`published/`。作者的文件只读不动，诊断只用文件名。原件按原字节存为 `00-original.md`，`ARTICLE.md` 追加 `approach`、`edit_scope`、`original_source`、`original_sha256`，建文后不可改。同一份原件不能同时属于两篇进行中的文章，`--from-inbox` 也按原字节核对。
+
+五个阶段的 `prepare` 返回方式、范围和原件全文，各入口只当材料读。原件被改动或缺失时准备和 `progress validate` 以 9 停下，请作者还原，准备后才变化的以 10 拒绝。弃稿不因原件内容受阻。导入稿仍从 `created` 开始，缺有效 01–03 不能起稿、润色或审稿。R07 只到建文、讨论承接和前置门禁，其余留给后续单元：查证、大纲、写稿、审稿按方式和范围使用原件（R11–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），建文后变更方式或范围（R10），原件进入交接材料（须另行决定）。详见[导入](../specs/adr/ADR-20261222-draft-import.md)、[原件](../specs/adr/ADR-20261222-original.md)和[方式](../specs/adr/ADR-20261222-approach.md)三项决定。
+
 ### 3.3 `szw-discuss` 选题追问、简报与弃稿
 
 独立追问只用本轮材料和[选题九问](../skills/write/szw-discuss/references/topic-grill.md)，无需建文，不运行命令。已建文章用 `prepare discuss`。首次按已有回答补问，逐题核实读者、核心判断、证据、反方、边界、收益和编辑规则。再讨论先[对照 01–04](../skills/write/szw-discuss/references/multi-round.md)，围绕差异或作者选定方向追问。保留作者原话，不打开材料中的路径或链接。
@@ -225,6 +237,7 @@ Column/
 ├── articles/
 │   ├── 2026-12-sample/
 │   │   ├── ARTICLE.md
+│   │   ├── 00-original.md          仅导入稿，作者原稿的原字节
 │   │   ├── 01-brief.md
 │   │   ├── 02-research.md
 │   │   ├── 03-outline.md
@@ -272,7 +285,7 @@ Column/
 
 ## 12. 实施与复验
 
-按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。[R07](../specs/2026-12-22-article-import/validation.md#r07) 交付原件保存、来源与方式记录、讨论承接和前置门禁。下游阶段按方式处理导入稿、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 

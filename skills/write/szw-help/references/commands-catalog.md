@@ -10,7 +10,7 @@
 |---|---|---|
 | [`/szw-init`](../../szw-init/SKILL.md) | 在明确指定的独立目录建栏：确认定位、读者、题材、平台、语言和编辑规则，可从指定样稿提取习惯。已有专栏可单独预览和刷新双指引，覆盖手改块或删除废弃块须逐项确认。 | `init`、`guides` |
 | [`/szw-config`](../../szw-config/SKILL.md) | 查看、校验、设置或重置配置，整体替换题材清单，按阶段核对工具、模型和自动授权。 | `config` |
-| [`/szw-new-article`](../../szw-new-article/SKILL.md) | 按本专栏题材建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。 | `new` |
+| [`/szw-new-article`](../../szw-new-article/SKILL.md) | 按本专栏题材建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。也可导入一份点名的 Markdown 初稿，保留原件并记录来源、起草方式和修改范围。 | `new` |
 | [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情或验证索引。 | `progress` |
 | [`/szw-help`](../SKILL.md) | 离线查用法。明确请求后再给出专栏建议。 | `help`、`help --next` |
 | [`/szw-discuss`](../../szw-discuss/SKILL.md) | 讨论并确认写作意图，保存 01，或确认弃稿。也可仅凭对话独立追问选题，不读写专栏。 | `prepare discuss`、`commit discuss`、`abort discuss` |
@@ -54,7 +54,7 @@
 | 进度 | 暂停、恢复写作 |
 | 复盘 | 复盘、一致性审计 |
 
-已有系列关联、素材转文、证据追加和讨论弃稿均可在上表指定的入口完成。不要把这些局部操作表述成规划中的完整能力。
+已有系列关联、素材转文、初稿导入、证据追加和讨论弃稿均可在上表指定的入口完成。不要把这些局部操作表述成规划中的完整能力。
 
 ## 推荐示例
 

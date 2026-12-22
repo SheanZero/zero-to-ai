@@ -47,7 +47,7 @@ tests/
 | `init "$target"` | 检查显式指定的已有独立目录和祖先，按[建栏模板](../skills/write/szw-init/templates/README.md)创建，保留作者笔记。`--profile` 经标准输入传 JSON，题材 `article_types` 必填，另可给定位、平台、编辑规则和样稿习惯。`--name` 省略时用目录名 |
 | `check`、`guides` | 先检查专栏格式。可单独请求 `szw-init` 预览与刷新[双指引](../skills/write/szw-init/templates/guides.md) |
 | `config` | 按[配置说明](../skills/write/szw-config/references/config-schema.md)执行 `show`、`get`、`validate`、`set`、`reset`。题材清单只能用 `set article_types` 整体替换 |
-| `new --slug … [--type …]` | `--type` 为本专栏登记的题材键，单题材专栏可省略。按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series` |
+| `new --slug … [--type …]` | `--type` 为本专栏登记的题材键，单题材专栏可省略。按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series`。用 `--from-file` 导入一份点名的初稿时须选 `--approach`，局部修改另用 `--scope` 或 `--scope-whole` |
 | `progress`、`help` | [进度](../skills/write/szw-progress/references/state-schema.md)有 `active`、`article`、`completed`、`validate` 四个视图。默认帮助只查静态目录，`help --next` 才读取专栏 |
 | `prepare`、`commit` | 依次处理 [discuss](../skills/write/szw-discuss/references/brief-schema.md)、[research](../skills/write/szw-research/references/research-schema.md)、[outline](../skills/write/szw-outline/references/outline-schema.md)、[write](../skills/write/szw-write/references/write-schema.md)、[review](../skills/write/szw-review/references/review-schema.md)。各阶段链接给出 Markdown 与 JSON 输入 |
 | `handoff <阶段> --slug <标识>` | [查证、写稿、审稿](#handoff)可在普通准备后请求已授权的 CLI 返回候选，不写专栏 |
@@ -106,7 +106,8 @@ tests/
 | `COLUMN.md`、`EDITORIAL_CONTEXT.md`、`ROADMAP.md` | 专栏定位（含建栏时的题材和平台）、按 `§N.M` 编号的编辑规则、作者选题计划 |
 | `.zero/szw-config.json` | 题材清单 `article_types`、默认平台、写作语言和分阶段授权 |
 | `CLAUDE.md`、`AGENTS.md`、`.zero/guides.json` | 双指引与受管块生成摘要。区外原文、未选区和换行原位保留 |
-| `articles/<slug>/ARTICLE.md` | [单篇元数据](../skills/write/szw-new-article/references/article-md-schema.md)、主旨、素材与变更日志。阶段原文的 SHA-256 与依赖摘要写在 `stages`，过期阶段列入 `stale` |
+| `articles/<slug>/ARTICLE.md` | [单篇元数据](../skills/write/szw-new-article/references/article-md-schema.md)、主旨、素材与变更日志。阶段原文的 SHA-256 与依赖摘要写在 `stages`，过期阶段列入 `stale`。导入稿另有不可改的 `approach`、`edit_scope`、`original_source`、`original_sha256` |
+| `articles/<slug>/00-original.md` | 仅导入稿。[作者原稿的原字节](adr/ADR-20261222-original.md)，不加格式行，建文后套件不再写。五阶段准备核对校验值并返回全文，不进入交接材料 |
 | `articles/<slug>/01-brief.md` 至 `05-review.md` | 依次保存选题、查证、大纲、草稿和审稿。01 列表顺序定义 C1…Cn，02、03 可引用子集或组合。03 的 `### §n.` 和 04 的 `## §n.` 定义节号，05 按 S 编号定位 |
 | `.zero/STATE.md` | 活动稿与最近完成分表。下一步包含目标 `slug`。提交时只更新最新表中的目标行，不覆盖旁稿 |
 | `.zero/.continue-here`、`.zero/writing-history/<slug>/` | 可识别唯一有效的暂停记录。写稿保存全文或单节快照。暂停、恢复写作入口仍在规划 |
@@ -126,7 +127,8 @@ draft_done → review_passed → 改稿后回到 draft_done
 
 - 进入 `brief_done` 和 `outline_done` 分别要求作者确认表达意图和大纲。查证缺证不得通过，残余高风险须作者明确接受。未解决弱节不能提交大纲。缺有效 01–03 不得起稿或润色。存在 HIGH 问题不能通过审稿。
 - 另有三种状态仅实现核心规则。进行中可暂停到 `paused`，恢复时须核对原状态和前置。只有同版审核、终稿确认和所选平台本地成品齐备后才可进入 `published`，再正常完结到 `completed`。两个终态 `completed`、`archived` 在最近完成表分别记为 `published`、`archived`。
-- 各阶段按题材细化尺度、完整导入、暂停续写、终稿审批、配图校验、交付与正常完结均留待后续验收。素材转文和既有系列关联也不代表 [R21 灵感收集](roadmap.md#r21)或 [R23 系列创建与管理](roadmap.md#r23)完成。短评有独立规划，仍须建栏和核对事实。
+- R07 交付建文时的原件保存、来源与方式记录、讨论承接和前置门禁。仍留给后续单元的有查证、大纲、写稿、审稿按方式和范围使用原件（R11–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），建文后变更方式或范围（R10），原件进入交接材料（须另行决定）。下游阶段按方式处理导入稿仍待后续验收。
+- 各阶段按题材细化尺度、暂停续写、终稿审批、配图校验、交付与正常完结均留待后续验收。素材转文和既有系列关联也不代表 [R21 灵感收集](roadmap.md#r21)或 [R23 系列创建与管理](roadmap.md#r23)完成。短评有独立规划，仍须建栏和核对事实。
 
 ## 读写与失败处理
 

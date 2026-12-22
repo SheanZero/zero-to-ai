@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 from datetime import date
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 
-from artifacts import markdown_lines
+from artifacts import draft_titles, markdown_lines
 import column
 from column import CONFIG, STATE
-from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, LEGACY_KEYS, Problem,
-                    check_tag, clean_config, identifier, read_markdown, safe_path)
+from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, LEGACY_KEYS, ORIGINAL, Problem,
+                    check_tag, clean_config, identifier, read_external, read_markdown, safe_path,
+                    visible_line)
 import initialize
 import rules
 import storage
 import versions
 
 INSTALL = Path(__file__).resolve().parents[1]
+IMPORT_NOTE = f"> 导入的原稿按原字节保存在同目录的 `{ORIGINAL}`，请勿改动该文件。".encode()
 MISSING = object()
 
 
@@ -271,9 +274,70 @@ def _choose_type(slug: str, requested: str | None, types: list[dict]) -> str:
     return requested
 
 
+def _import_scope(slug: str, draft: str | None, source: str | None, approach: str | None,
+                  scope: list[str], whole: bool) -> list[str] | str | None:
+    """先核对参数组合，再碰任何来源。返回要写入的修改范围，无范围时为 None。"""
+    given = [name for name, used in (("--approach", approach is not None), ("--scope", bool(scope)),
+                                     ("--scope-whole", whole)) if used]
+    if draft is None:
+        if given:
+            raise Problem(9, f"{slug} 的 {'、'.join(given)} 只用于导入初稿，请同时用 --from-file 点名初稿。")
+        return None
+    if source is not None:
+        raise Problem(9, f"{slug} 不能同时用 --from-file 和 --from-inbox，请只选一个来源。")
+    if approach not in column.APPROACHES:
+        reason = "用 --from-file 导入时缺少 --approach" if approach is None else "的 --approach 无效"
+        raise Problem(9, f"{slug} {reason}，请由作者选择 {'、'.join(column.APPROACHES)} 之一。")
+    ranges = given[1:]
+    if approach != column.SCOPED:
+        if ranges:
+            raise Problem(9, f"{slug} 的 {'、'.join(ranges)} 只用于 {column.SCOPED}，请核对起草方式。")
+        return None
+    if len(ranges) != 1:
+        raise Problem(9, f"{slug} 选择 {column.SCOPED} 时，请用 --scope 点名原稿标题，"
+                         "或在原稿没有标题时只用 --scope-whole。")
+    if whole:
+        return column.WHOLE
+    for number, value in enumerate(scope, 1):
+        if not visible_line(value) or FORMAT_PREFIX.search(value.encode()):
+            raise Problem(9, f"{slug} 的第 {number} 个 --scope 无效，请提供非空的单行标题，不含换行、控制或隐藏字符。")
+        if value in scope[:number - 1]:
+            raise Problem(9, f"{slug} 的第 {number} 个 --scope 与前面重复，请去掉重复项。")
+    return list(scope)
+
+
+def _check_scope(name: str, data: bytes, scope: list[str] | str | None) -> None:
+    """范围必须落在原稿的标题上。整篇只留给没有标题的原稿。"""
+    if scope is None:
+        return
+    titles = draft_titles(data.decode())
+    if scope == column.WHOLE:
+        if titles:
+            raise Problem(9, f"{name} 有标题，请用 --scope 点名要改的标题，或改选 keep_stance。")
+        return
+    for number, value in enumerate(scope, 1):
+        count = titles.count(value)
+        if count == 1:
+            continue
+        reason = "命中多个同名标题" if count else "在原稿中没有对应的标题"
+        hint = "请核对标题文字，或改选 keep_stance" if titles else "原稿没有标题，请改用 --scope-whole 或 keep_stance"
+        raise Problem(9, f"{name} 的第 {number} 个 --scope「{value}」{reason}，{hint}。")
+
+
+def _check_duplicate(articles: dict[str, dict], name: str, data: bytes) -> str:
+    """同一份原稿不能同时属于两篇进行中的文章，导入和素材转文用同一检查。"""
+    digest = sha256(data).hexdigest()
+    for slug, meta in articles.items():
+        if meta.get("original_sha256") == digest:
+            raise Problem(9, f"{name} 与进行中的 {slug} 的原稿相同，请继续那篇，或先弃稿再导入。")
+    return digest
+
+
 def new(root: Path, slug: str, article_type: str | None = None, *, title: str | None = None,
-        platforms: str | None = None, source: str | None = None, series: str | None = None) -> dict:
-    """先登记文章、活动行及系列，再由同一事务将指定素材原件移入 done。"""
+        platforms: str | None = None, source: str | None = None, series: str | None = None,
+        draft: str | None = None, approach: str | None = None, scope: list[str] | None = None,
+        whole: bool = False, cwd: Path | None = None) -> dict:
+    """先登记文章、活动行及系列，再由同一事务将指定素材原件移入 done。初稿原件存入文章目录。"""
     if not column.SLUG.fullmatch(slug) or slug in ("archived", "quick"):
         raise Problem(3, "文章 slug 无效，请以小写字母或数字开头，只用小写字母、数字和连字符，避开保留名。")
     if title is None:
@@ -281,6 +345,7 @@ def new(root: Path, slug: str, article_type: str | None = None, *, title: str | 
         title = " ".join(word.capitalize() for word in topic.split("-") if word) or slug
     if not title.strip() or not title.isprintable():
         raise Problem(9, f"{slug} 标题无效，请提供非空的单行文字。")
+    edit_scope = _import_scope(slug, draft, source, approach, scope or [], whole)
     folder = f"articles/{slug}"
     archive = f"articles/archived/{slug}"
     article = f"{folder}/ARTICLE.md"
@@ -309,17 +374,32 @@ def new(root: Path, slug: str, article_type: str | None = None, *, title: str | 
             material = _markdown(root, pending, 6)
             originals.update({pending: material, done: None})
             move = (pending, done)
+        if draft is not None:
+            name, imported = read_external(root, cwd or root, draft)
+            _check_scope(name, imported, edit_scope)
         if series is not None:
             index = f"series/{_name(series)}/INDEX.md"
             originals[index] = _markdown(root, index, 7)
         today = date.today().isoformat()
         originals[STATE] = _markdown(root, STATE, 8)
         state = column.update_index(originals[STATE], slug, "created", today, create=True)
-        column.read_column(root, invalid_code=8, unused_source=source)
+        articles = column.read_column(root, invalid_code=8, unused_source=source)[2]
+        if source is not None:
+            _check_duplicate(articles, pending, material)
 
         meta = {"slug": slug, "title": title, "type": kind, "target_platforms": targets,
                 "status": "created", "created_at": today, "linked_series": series, "linked_inbox": source}
-        updates = {article: _article(meta, material), STATE: state}
+        result = {**meta, "article": article, "next_action": column.next_action("created", slug)}
+        updates = {}
+        if draft is not None:
+            digest = _check_duplicate(articles, name, imported)
+            chosen = {"approach": approach, **({"edit_scope": edit_scope} if edit_scope else {})}
+            meta = {**meta, **chosen, "original_source": name, "original_sha256": digest}
+            original = f"{folder}/{ORIGINAL}"
+            result.update(chosen, original={"path": original, "source": name, "sha256": digest})
+            updates[original] = imported
+            material = IMPORT_NOTE
+        updates.update({article: _article(meta, material), STATE: state})
         if series is not None:
             linked = _associate(originals[index], index, meta)
             if linked != originals[index]:
@@ -329,7 +409,6 @@ def new(root: Path, slug: str, article_type: str | None = None, *, title: str | 
             _unchanged(root, originals)
             column.read_column(root, invalid_code=8, unused_source=source)
 
-        result = {**meta, "article": article, "next_action": column.next_action("created", slug)}
         return updates, (folder,), move, check, result
 
     return storage.transaction(root, build)

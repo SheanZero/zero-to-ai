@@ -31,9 +31,22 @@ linked_inbox: idea
 | `created_at` | 必填。建文的本地日期 `YYYY-MM-DD`，不可改。 |
 | `linked_series` | 可选。建文写已有系列目录名或 `null`。 |
 | `linked_inbox` | 可选。建文写素材名，不含 `.md`，无来源时为 `null`。创建后不可改。 |
+| `approach` | 仅导入稿。起草方式，`from_scratch`、`keep_stance` 或 `partial_edit`，不可改。没有这组字段的文章，准备结果按 `from_scratch` 给出。 |
+| `edit_scope` | 仅局部修改。原稿标题的非空字符串数组，原稿没有标题时为 `whole`，不可改。标题可含全角空格，不含换行、控制和隐藏字符。 |
+| `original_source` | 仅导入稿。作者所给文件的名称，不含目录，不可改。 |
+| `original_sha256` | 仅导入稿。原件原始字节的 SHA-256 小写 64 位十六进制串，不可改。 |
 | `stages` | 阶段结果首次登记时增加，单行 JSON 对象。 |
 | `stale` | 同步写入的过期阶段名数组，无过期项为 `[]`。 |
 | `paused_from` | 暂停时的原状态，恢复后清空。暂停与恢复写作入口仍在规划中。 |
+
+导入字段只由核心在导入时写入，跟在 `linked_inbox` 之后，建文模板不列。`approach`、`original_source`、`original_sha256` 三项成组出现，缺一项或取值无效按元数据错误处理。
+
+```text
+approach: partial_edit
+edit_scope: ["沿堤走", "回程"]
+original_source: "初稿.md"
+original_sha256: 9f2c…（64 位）
+```
 
 ## 11 个状态与阶段记录
 
@@ -55,6 +68,15 @@ linked_inbox: idea
 - 实质变化退回对应完成态，保留已存在的下游文件，写入 `stale`。同版且有效的相同内容不重复登记。旧审核过期后须复审。
 - 只读检查动态返回 `changed` 和 `stale`。`changed` 指出手改、新增或缺失文件的旧新摘要。保留手改时按该阶段 `prepare` 和 `commit` 的 `--action revalidate` 流程复核原件与确认，不传替代正文。禁止手填摘要、状态或重验版本。
 - `version` 是准备结果中的操作凭据，绑定根、文章、阶段、操作、范围、相关文件和目标索引行。提交或讨论弃稿须原样回传。不得用 `sha256` 或其他准备结果替代。
+
+## 导入的原件 `00-original.md`
+
+导入初稿时，核心把作者文件按原字节存为同目录的 `00-original.md`，不加格式行，不改换行和编码标记，此后不再写它。`## Source Material` 只留一行指向它的说明，不嵌入全文。
+
+- 五个阶段的 `prepare` 返回 `article.approach`、`article.edit_scope` 和 `article.original`，后者含 `path`、`source`、`sha256`、`intact` 和全文 `content`。`content` 保留文首的编码标记，按 UTF-8 编码后等于原字节。
+- 原件被改动、缺失或换成链接时，各阶段 `prepare` 和 `progress validate` 退出 9，给出记录值和实际情况，由作者还原字节。准备之后才变化的，提交退出 10。弃稿不因原件内容受阻，原件随文章目录归档。该位置是链接、目录或特殊文件时先移走再弃稿。
+- 同一份原件不能同时属于两篇进行中的文章，`--from-file` 和 `--from-inbox` 都按原字节的 SHA-256 核对。已归档或已完结的不拦。
+- 原件正文不进入自动交接的材料，也不等于 `04-draft.md`。
 
 ## 正文与关联
 
