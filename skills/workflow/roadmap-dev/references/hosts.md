@@ -24,4 +24,4 @@ mkdir -p .claude/skills && ln -s ../../skills/workflow/roadmap-dev .claude/skill
 
 - **建树。** 只用 SKILL.md 里的 `git worktree add -b "$branch" "$tree" "$base"`，基线才是选定的 SHA。`EnterWorktree` 传 `name` 或给 `Agent` 加 `isolation: "worktree"` 会另建分支和目录，基线可能取落后于本地的远端默认分支。主工作区的 `.gitignore` 已忽略 `.claude/worktrees/`。
 - **进入和续做。** 会话从主工作区开始。新批次在复制参考副本后用 `EnterWorktree` 的 `path` 进入目标树，再运行核验。续做时先按 `git worktree list --porcelain` 找到原树，同样用 `path` 进入。
-- **子代理。** 访谈前查证、文档审阅和验收用全新上下文的代理，选不带 `Edit`、`Write` 的类型。`fork` 继承当前对话，不算独立上下文。开发和修复用 `general-purpose`。每个提示词都给出工作树的绝对路径和可写范围，让全部子代理在同一棵树上工作。
+- **子代理。** 访谈前查证和文档审阅用全新上下文的代理，选不带 `Edit`、`Write` 的类型。验收要建临时目录跑测试，只读类型（如 `Plan`）做不了，用 `general-purpose`，提示词限定只写 `/tmp`，协调者比对验收前后的改动摘要。`fork` 继承当前对话，不算独立上下文。分批委派的开发和修复用 `general-purpose`。`Agent` 的 `model` 传访谈选定的值，可选 `haiku`、`sonnet`、`opus`、`fable`，不传则沿用当前模型。给建议时按批次的难度说明理由：机械同步、文档和夹具用 `sonnet`，跨模块契约和状态逻辑用 `opus` 或沿用当前模型。每个提示词都给出工作树的绝对路径和可写范围，让全部子代理在同一棵树上工作。

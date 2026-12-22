@@ -35,7 +35,7 @@ Earlier handoffs, `work/PLAN-*.md`, `work/REVIEW-*.md`, older study notes and `w
 
 ## Roadmap work goes through roadmap-dev
 
-To start, resume, review or accept any R or M, invoke `/roadmap-dev` ([SKILL.md](skills/workflow/roadmap-dev/SKILL.md)). One batch uses one worktree: dependency check, interview, three spec documents in a dated folder under `specs/`, two independent reviews, the user's approval, implementation by subagents, acceptance by fresh subagents, ledger sync, then one local commit. Push, PR, merge and removal of a worktree or branch each need the user's explicit authorization.
+To start, resume, review or accept any R or M, invoke `/roadmap-dev` ([SKILL.md](skills/workflow/roadmap-dev/SKILL.md)). One batch uses one worktree: dependency check, interview, three spec documents in a dated folder under `specs/`, one round of two independent reviews, the user's approval, implementation by the current agent or by a few batched subagents as the user chose in the interview, one acceptance by a fresh subagent after all task groups unless more checkpoints were agreed, ledger sync, then one local commit. Push, PR, merge and removal of a worktree or branch each need the user's explicit authorization.
 
 - **Worktree.** Branch `claude/YYYY-MM-DD-<ids>-<feature>` in `.claude/worktrees/<name>`, which is git-ignored. Create it with `git worktree add -b` from the chosen base SHA, then enter it with `EnterWorktree` and `path`. The [host table](skills/workflow/roadmap-dev/references/hosts.md) has the remaining Claude Code and Codex differences.
 - **Earlier batches.** R01–R05 were built with Codex on `codex/` branches under `~/.codex/worktrees/` and are part of `main`. Leave those worktrees and branches in place.

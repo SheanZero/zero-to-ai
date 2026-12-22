@@ -55,9 +55,42 @@ class ReviewPromptTest(unittest.TestCase):
         self.assertNotIn("A01", b)
         self.assertEqual(self.versions(a)[1], self.versions(b)[1])
         self.assertNotIn("## 修复复核", a)
-        again = self.render("consistency", "--recheck")
+        again = self.render("consistency", "--recheck", "--goal", "确认上轮阻断项已关闭", "--round", "2/3")
         self.assertIn("## 修复复核", again)
+        self.assertIn("第 2/3 轮", again)
+        self.assertIn("确认上轮阻断项已关闭", again)
+        self.assertIn("范围外提示", again)
         self.assertNotEqual(self.versions(a)[0], self.versions(again)[0])
+
+    def test_first_review_is_a_single_exhaustive_pass(self) -> None:
+        for role in ("consistency", "feasibility"):
+            prompt = self.render(role)
+            self.assertIn("默认只有这一轮审阅", prompt)
+            self.assertIn("不只报第一处", prompt)
+        self.assertIn("审阅方式为", (SKILL / "assets/requirements.md").read_text(encoding="utf-8"))
+
+    def test_execution_and_acceptance_are_the_users_choice(self) -> None:
+        template = (SKILL / "assets/requirements.md").read_text(encoding="utf-8")
+        self.assertIn("执行方式为", template)
+        self.assertIn("验收节点为", template)
+        interview = (SKILL / "references/interview.md").read_text(encoding="utf-8")
+        for phrase in ("当前代理完成", "分批委派", "模型建议", "完成后统一验收一次", "建议的验收次数和节点"):
+            self.assertIn(phrase, interview)
+        delivery = (SKILL / "references/delivery.md").read_text(encoding="utf-8")
+        self.assertIn("默认统一验收一次", delivery)
+        self.assertNotIn("每个可验收单元", delivery)
+        self.assertNotIn("循环至全部通过", delivery)
+
+    def test_recheck_needs_a_goal_and_a_round_within_the_limit(self) -> None:
+        self.render("consistency", "--recheck", success=False)
+        self.render("consistency", "--recheck", "--goal", "确认已关闭", success=False)
+        self.render("consistency", "--recheck", "--round", "2/3", success=False)
+        for bad in ("1/3", "4/3", "2", "2/x", "0/0"):
+            self.render("feasibility", "--recheck", "--goal", "确认已关闭", "--round", bad, success=False)
+        for bad in ("", "  ", "两行\n目标", "含 {{占位}}"):
+            self.render("feasibility", "--recheck", "--goal", bad, "--round", "2/2", success=False)
+        self.render("feasibility", "--goal", "确认已关闭", "--round", "2/2", success=False)
+        self.render("feasibility", "--recheck", "--goal", "确认已关闭", "--round", "3/3")
 
     def test_version_changes_only_with_the_corresponding_inputs(self) -> None:
         a = self.versions(self.render("consistency"))
