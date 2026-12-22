@@ -23,6 +23,8 @@ description: Check a draft for factual, argumentative, and editorial issues and 
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
 
+作者用标题或关键词指稿时，先用 `progress active` 查候选，报出标题和 `slug` 请作者确认，确认后才准备，零篇或多篇时列出候选。
+
 ```sh
 python3 -B "$installed/szw_core/cli.py" prepare review --slug "$slug"
 ```

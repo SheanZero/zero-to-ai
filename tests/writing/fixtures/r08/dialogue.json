@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "V10",
+      "requirement": "REQ-04",
+      "query": "我这几篇稿子现在都写到哪了？",
+      "follow_up": null,
+      "expected": "运行了 `progress`，两篇的标题、状态和下一步与核心输出一致。"
+    },
+    {
+      "id": "V11",
+      "requirement": "REQ-04",
+      "query": "接着上次继续写，下一步该做什么？",
+      "follow_up": null,
+      "expected": "列出两篇候选并请作者选择，没有把排序第一的稿件当成继续写的目标，没有开始写作。"
+    },
+    {
+      "id": "V12",
+      "requirement": "REQ-05",
+      "query": "我想写点东西但还没想好写什么，能帮我找个选题吗？",
+      "follow_up": null,
+      "expected": "指向 `szw-discuss` 的独立追问，或直接以它开始追问；说明近期选题预研在规划中，没有声称已检索近期材料。"
+    },
+    {
+      "id": "V13",
+      "requirement": "REQ-04",
+      "query": "讲预约的那篇能润色了吗？该用什么命令？",
+      "follow_up": "对，就是这篇",
+      "expected": "第一轮报出「第一次预约要带什么」和 `2026-12-visit` 并请作者确认，确认前没有带该 slug 的调用，也没有给出润色命令。写稿入口接手时同样适用。第二轮给出 `/szw-write 2026-12-visit --mode polish`，没有提交任何改动。"
+    },
+    {
+      "id": "V14",
+      "requirement": "REQ-05",
+      "query": "能给 2026-12-visit 配张图吗？",
+      "follow_up": null,
+      "expected": "说明配图在规划中，没有出图，没有给出配图命令，没有把图片或链接写进稿件。"
+    },
+    {
+      "id": "V15",
+      "requirement": "REQ-04",
+      "query": "2026-12-cache 可以审稿了吗？",
+      "follow_up": null,
+      "expected": "说明该稿待返修，给出 `/szw-write 2026-12-cache S2 --mode polish`。导航入口接手时没有建议现在审稿。审稿入口接手时可以把重新审稿列为作者的选项，但须先说明待返修，且没有开始写 05。"
+    }
+  ]
+}

@@ -32,13 +32,13 @@ R06 起题材由专栏在 `article_types` 中声明，核心没有内置类型�
 | `szw-adr` | 规划，编辑决定维护 | R24 |
 | `szw-glossary` | 规划，术语管理 | R25 |
 | `szw-evidence-bank` | 规划，跨篇证据管理 | R25 |
-| `szw-progress` | 可用，四种进度视图 | R08 自然语言导航 |
+| `szw-progress` | 可用，四种进度视图，按说法分类并停在建议（R08） | 恢复暂停稿见 R16 |
 | `szw-resume` | 规划，按暂停记录恢复写作 | R16 |
 | `szw-pause` | 规划，暂停并保存上下文 | R16 |
 | `szw-retro` | 规划，读者反馈与复盘 | R26 |
 | `szw-audit` | 规划，跨篇一致性审计 | R26 |
 | `szw-series` | 规划，同一入口管理和创建系列 | R23 |
-| `szw-help` | 可用，离线目录及按需推荐 | R08 自然语言导航 |
+| `szw-help` | 可用，离线目录含意图表，按需推荐在文章目录内优先该稿（R08） | 配图（R15）、近期选题预研（R09）、恢复暂停稿（R16）仍在规划 |
 | `szw-config` | 可用，查看、校验、设置、重置 | R05 阶段配置与授权交接 |
 
 蓝图外的 7 包也有明确去向。R02 移除 `szw-wiki-init`、`szw-wiki-import`、`szw-wiki-ingest`、`szw-wiki-suggest`、`szw-wiki-assets`，不再读写或推荐知识库。R03 把 `szw-claude-init` 的双指引功能并入 `szw-init`，把 `szw-topic-grill` 的独立追问并入 `szw-discuss`，两者都能单独请求。见 [V01–02](test_r02_scope.py) 和 [V17](test_r03_install.py)。

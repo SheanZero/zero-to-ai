@@ -91,6 +91,12 @@ A column gets two guides. `AGENTS.md` serves Codex and also Antigravity, which y
 
 To refresh just `CLAUDE.md` and `AGENTS.md`, ask `/szw-init` for a [guide preview](skills/write/szw-init/templates/guides.md). Approve changes to edited blocks and removals of obsolete blocks individually. Text outside the selection stays in place. Preview again if the files, templates or selection change.
 
+### Ask in your own words
+
+[`szw-help`](skills/write/szw-help/SKILL.md) and [`szw-progress`](skills/write/szw-progress/SKILL.md) sort everyday requests into six intents: progress, continue writing, find a topic, polish, illustrate and review. The [intent table](skills/write/szw-help/references/commands-catalog.md#按说法找入口) says which command handles each one. These two entries only suggest. You start the writing command yourself. If you name an article by title or keyword, they ask you to confirm it first.
+
+Inside `articles/<slug>/`, `help --next` recommends that article. Elsewhere it ranks all active articles. `selected_by` in the result says which rule applied. Illustrations, research into recent topics and resuming a paused draft are still planned. For a topic, `szw-discuss` can interview you from the conversation alone.
+
 ### 3. Create an article
 
 For a conversation only, ask [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) to interview you about the idea using only what you tell it. This needs no column and saves nothing.

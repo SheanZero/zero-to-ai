@@ -181,7 +181,8 @@ class ReadingTests(unittest.TestCase):
         active = self.invoke("progress", "active")
         self.assertEqual([r["slug"] for r in active["articles"]], [S, T])
         self.assertNotIn("Keep this draft", str(active))
-        self.assertEqual(active["global_recommendation"], self.invoke("help", "--next"))
+        advice = self.invoke("help", "--next")
+        self.assertEqual(active["global_recommendation"], {k: v for k, v in advice.items() if k != "selected_by"})
         self.assertEqual(self.invoke("help", "--next", "--slug", S)["next_action"], REVISION)
         self.assertEqual(self.invoke("progress"), active)
         samples = (("progress", "article"), *(("prepare", name) for name in PHASES))
@@ -315,7 +316,7 @@ class ReadingTests(unittest.TestCase):
                 article = self.invoke("progress", "--slug", S)
                 summary = self.invoke("help", "--next", "--slug", S)
                 active = self.invoke("progress", "active")
-                self.assertIn(summary, active["articles"])
+                self.assertIn({k: v for k, v in summary.items() if k != "selected_by"}, active["articles"])
                 for result in (summary, article, self.invoke("prepare", stage, cwd=self.article),
                                self.invoke(*action.split())):
                     self.assertEqual(result["changed"], change)

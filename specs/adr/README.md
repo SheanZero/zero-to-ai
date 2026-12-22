@@ -33,6 +33,8 @@
 | <a id="draft-import"></a>[ADR-20261222-draft-import](ADR-20261222-draft-import.md) | R07 的建文及以后读取专栏外文件的入口 | `new --from-file` 只读作者点名的文件，跟随链接后须为 UTF-8 普通文件。只记文件名和校验值。`--from-inbox` 仍按想法素材转文，两个方向都不重复导入进行中的同稿。 |
 | <a id="original"></a>[ADR-20261222-original](ADR-20261222-original.md) | R07 的建文、五阶段准备与提交、进度校验、弃稿及 R10–R14、R16、R17、R19、R20 | 原件按原字节存为文章目录的 `00-original.md`，不嵌入元数据。失配或缺失时准备以 9 停下，弃稿放行。不生成 04，不进交接材料，各入口只当材料读。 |
 | <a id="approach"></a>[ADR-20261222-approach](ADR-20261222-approach.md) | R07 的元数据、五阶段准备结果及 R10–R14、R16、R17、R19、R20 | `approach` 三选一，导入时必选且不可改。只有局部修改带 `edit_scope`，为原稿标题列表，无标题时为整篇。 |
+| <a id="intents"></a>[ADR-20261222-intents](ADR-20261222-intents.md) | R08 的帮助与进度入口，以及 R09、R15–R17、R19、R20 | 静态 `help` 的 `intents` 是说法与入口对应关系的唯一来源。规划中的意图不带命令，单元通过时同步更新。 |
+| <a id="next-scope"></a>[ADR-20261222-next-scope](ADR-20261222-next-scope.md) | 不带 `--slug` 的 `help --next`，R16 复核 | 在文章目录里推荐该稿，否则按进度排序，并以 `selected_by` 说明依据。目录对应的稿件无效时退出 9。 |
 
 ## 替代关系
 

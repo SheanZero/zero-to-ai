@@ -8,14 +8,21 @@ from pathlib import Path
 import re
 
 from artifacts import FILES, headings, read_artifacts, rule_index
-from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_type, next_action, read_column, read_config,
-                    resolve_article, stage_settings)
+from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_type, directory_slug, next_action,
+                    read_column, read_config, resolve_article, stage_settings)
 from common import ORIGINAL, Problem, checked_directory, managed_document, read_markdown, safe_path
 from rules import inspect_stages, require_stage
 from versions import issue, validate_scope, verify
 
 STAGES = tuple(FILES)
 CONFIRMED_STYLE = "Stable Patterns（作者已确认）"
+
+
+def _intent(key: str, label: str, entry: str | None, note: str, *, available: bool = True,
+            needs_article: bool = False, statuses: list[str] | None = None) -> dict:
+    """statuses 只说明材料有效时常规可用的状态，不用来否决稿件的 next_action。"""
+    return {"key": key, "label": label, "available": available, "entry": entry,
+            "needs_article": needs_article, "statuses": statuses, "note": note}
 
 
 def catalog() -> dict:
@@ -37,6 +44,17 @@ def catalog() -> dict:
             "专栏统计", "专栏总结", "系列创建", "系列管理", "平台交付", "完结",
             "灵感收集", "短文", "编辑规则维护", "编辑决定管理", "术语管理",
             "证据库管理", "暂停", "恢复写作", "复盘", "一致性审计",
+        ],
+        "intents": [
+            _intent("progress", "问进度", "/szw-progress", "只读查看各稿的状态和下一步，不改动文件。"),
+            _intent("continue", "继续写", None, "以该稿的 next_action 为准。恢复暂停稿仍在规划中。",
+                    needs_article=True),
+            _intent("topic", "找选题", "/szw-discuss", "用独立选题追问，只凭对话整理想法。近期选题预研仍在规划中，即从近期公开材料里找角度。"),
+            _intent("polish", "润色", "/szw-write", "须有有效的正文。材料缺失、过期或有手改时，先按该稿的 next_action 处理。",
+                    needs_article=True, statuses=["draft_done", "review_failed", "review_passed"]),
+            _intent("illustrate", "配图", None, "配图仍在规划中，目前没有可用命令。", available=False),
+            _intent("review", "审稿", "/szw-review", "须有有效的正文。待返修的稿件先按该稿的 next_action 返修。",
+                    needs_article=True, statuses=["draft_done"]),
         ],
     }
 
@@ -138,17 +156,19 @@ def progress(root: Path, cwd: Path, view: str | None, slug: str | None) -> dict:
 
 
 def recommend(root: Path, cwd: Path, slug: str | None) -> dict:
-    """按需查询的帮助与进度共用同一条建议，避免返回稿件正文。"""
-    if slug is not None:
-        row = progress(root, cwd, "article", slug)
-        result = {key: row[key] for key in ("slug", "title", "status", "last_touched", "next_action",
-                                            "changed", "stale")}
-        # 导入稿另报原件是否完好，不带正文。
-        original = row["article"].get("original")
-        return {**result, "article": {"original": original}} if original else result
-    return progress(root, cwd, "active", None)["global_recommendation"] or {
-        "slug": None, "next_action": "/szw-new-article",
-    }
+    """依次看显式标识和文章目录，都没有时才按进度排序。selected_by 说明依据，不返回稿件正文。"""
+    selected_by = "directory" if slug is None else "slug"
+    if slug is None:
+        slug = directory_slug(root, cwd)
+    if slug is None:
+        row = progress(root, cwd, "active", None)["global_recommendation"]
+        return {**(row or {"slug": None, "next_action": "/szw-new-article"}), "selected_by": "ranking"}
+    row = progress(root, cwd, "article", slug)
+    result = {key: row[key] for key in ("slug", "title", "status", "last_touched", "next_action",
+                                        "changed", "stale")}
+    # 导入稿另报原件是否完好，不带正文。
+    original = row["article"].get("original")
+    return {**result, **({"article": {"original": original}} if original else {}), "selected_by": selected_by}
 
 
 def _text(root: Path, relative: str) -> str | None:

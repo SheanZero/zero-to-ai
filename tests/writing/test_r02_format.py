@@ -305,7 +305,8 @@ class FormatTests(unittest.TestCase):
         active = json.loads(self.invoke(self.child, NEXT, 0))
         self.assertEqual(active["active_count"], 1)
         self.assertEqual(active["global_recommendation"]["slug"], S)
-        self.assertEqual(json.loads(self.invoke(self.child, HELP, 0)), active["global_recommendation"])
+        advice = json.loads(self.invoke(self.child, HELP, 0))
+        self.assertEqual({k: v for k, v in advice.items() if k != "selected_by"}, active["global_recommendation"])
         output = self.invoke(self.child, CREATE, 0, changed=(f"articles/{T}",
                              f"articles/{T}/ARTICLE.md", STATE))
         self.assertIn(T, output)

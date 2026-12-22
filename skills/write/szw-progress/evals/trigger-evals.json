@@ -1,0 +1,66 @@
+[
+  {
+    "query": "我这几篇稿子现在都写到哪了？",
+    "should_trigger": true
+  },
+  {
+    "query": "接着上次继续写，下一步该做什么？",
+    "should_trigger": true
+  },
+  {
+    "query": "哪一篇审稿没通过、还需要返修？",
+    "should_trigger": true
+  },
+  {
+    "query": "现在专栏里一共有几篇进行中的稿子？",
+    "should_trigger": true
+  },
+  {
+    "query": "最近完成了哪几篇文章？",
+    "should_trigger": true
+  },
+  {
+    "query": "帮我检查一下进度索引有没有问题。",
+    "should_trigger": true
+  },
+  {
+    "query": "我上次动过哪篇稿子，手改过的有没有？",
+    "should_trigger": true
+  },
+  {
+    "query": "What is the status of my drafts and which one should I pick up next?",
+    "should_trigger": true
+  },
+  {
+    "query": "请帮我给 2026-12-sample 起稿，直接写出全文。",
+    "should_trigger": false
+  },
+  {
+    "query": "把 2026-12-visit 这篇润色一下。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我审这篇 2026-12-visit 的稿子。",
+    "should_trigger": false
+  },
+  {
+    "query": "能给 2026-12-visit 配张图吗？",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我找个选题，我还没想好写什么。",
+    "should_trigger": false
+  },
+  {
+    "query": "把缓存那篇的第二节重新起稿。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我新建一篇文章，题材是实践记录。",
+    "should_trigger": false
+  },
+  {
+    "query": "这个 git 仓库现在的提交进度怎么样？",
+    "should_trigger": false
+  }
+]

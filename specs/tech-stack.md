@@ -48,7 +48,7 @@ tests/
 | `check`、`guides` | 先检查专栏格式。可单独请求 `szw-init` 预览与刷新[双指引](../skills/write/szw-init/templates/guides.md) |
 | `config` | 按[配置说明](../skills/write/szw-config/references/config-schema.md)执行 `show`、`get`、`validate`、`set`、`reset`。题材清单只能用 `set article_types` 整体替换 |
 | `new --slug … [--type …]` | `--type` 为本专栏登记的题材键，单题材专栏可省略。按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series`。用 `--from-file` 导入一份点名的初稿时须选 `--approach`，局部修改另用 `--scope` 或 `--scope-whole` |
-| `progress`、`help` | [进度](../skills/write/szw-progress/references/state-schema.md)有 `active`、`article`、`completed`、`validate` 四个视图。默认帮助只查静态目录，`help --next` 才读取专栏 |
+| `progress`、`help` | [进度](../skills/write/szw-progress/references/state-schema.md)有 `active`、`article`、`completed`、`validate` 四个视图。默认帮助只查静态目录并返回[意图表](adr/ADR-20261222-intents.md) `intents`。`help --next` 才读取专栏，在文章目录内先推荐该稿并以 `selected_by` [说明依据](adr/ADR-20261222-next-scope.md) |
 | `prepare`、`commit` | 依次处理 [discuss](../skills/write/szw-discuss/references/brief-schema.md)、[research](../skills/write/szw-research/references/research-schema.md)、[outline](../skills/write/szw-outline/references/outline-schema.md)、[write](../skills/write/szw-write/references/write-schema.md)、[review](../skills/write/szw-review/references/review-schema.md)。各阶段链接给出 Markdown 与 JSON 输入 |
 | `handoff <阶段> --slug <标识>` | [查证、写稿、审稿](#handoff)可在普通准备后请求已授权的 CLI 返回候选，不写专栏 |
 | `abort discuss` | 用 `prepare discuss --action abort` 单独准备，附确认与理由，移动原稿到 `articles/archived/<slug>/` 并更新两表 |
@@ -128,11 +128,12 @@ draft_done → review_passed → 改稿后回到 draft_done
 - 进入 `brief_done` 和 `outline_done` 分别要求作者确认表达意图和大纲。查证缺证不得通过，残余高风险须作者明确接受。未解决弱节不能提交大纲。缺有效 01–03 不得起稿或润色。存在 HIGH 问题不能通过审稿。
 - 另有三种状态仅实现核心规则。进行中可暂停到 `paused`，恢复时须核对原状态和前置。只有同版审核、终稿确认和所选平台本地成品齐备后才可进入 `published`，再正常完结到 `completed`。两个终态 `completed`、`archived` 在最近完成表分别记为 `published`、`archived`。
 - R07 交付建文时的原件保存、来源与方式记录、讨论承接和前置门禁。仍留给后续单元的有查证、大纲、写稿、审稿按方式和范围使用原件（R11–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），建文后变更方式或范围（R10），原件进入交接材料（须另行决定）。下游阶段按方式处理导入稿仍待后续验收。
+- R08 按意图表区分问进度、继续写、找选题、润色、配图和审稿，两个导航入口停在建议。配图（R15）、近期选题预研（R09）和恢复暂停稿（R16）仍在规划。
 - 各阶段按题材细化尺度、暂停续写、终稿审批、配图校验、交付与正常完结均留待后续验收。素材转文和既有系列关联也不代表 [R21 灵感收集](roadmap.md#r21)或 [R23 系列创建与管理](roadmap.md#r23)完成。短评有独立规划，仍须建栏和核对事实。
 
 ## 读写与失败处理
 
-1. **定位。** [选稿](adr/ADR-20261216-routing.md)依次看显式 `--slug`、当前文章目录、唯一有效暂停记录、唯一活动稿。明确目标无效或索引冲突即停。多稿有歧义时列出标题、状态、标识和下一步，由作者选择。进度优先推荐返修、暂停，同级按最久未触碰排序。推荐不授权写入。
+1. **定位。** [选稿](adr/ADR-20261216-routing.md)依次看显式 `--slug`、当前文章目录、唯一有效暂停记录、唯一活动稿。明确目标无效或索引冲突即停。多稿有歧义时列出标题、状态、标识和下一步，由作者选择。进度优先推荐返修、暂停，同级按最久未触碰排序。不带 `--slug` 的 `help --next` 在文章目录内先推荐该稿。推荐不授权写入。
 2. **准备。** [准备版本](adr/ADR-20261216-version.md)绑定规范化根路径摘要、格式、文章、阶段、动作、范围、目标索引行、实际依赖和可能写入的文件，区分缺失和空文件。`prepare` 始终只读。重做的 `--rerun` 或仅改已有节的 `--section S2` 须在两端一致。只改 S2 时保留其他字节。写稿的 `mode` 是 JSON 字段。
 3. **提交与重验。** 先展示 `changed` 中的文件和新旧摘要，按[依赖规则](adr/ADR-20261216-freshness.md)识别 `stale`。保留手改时，在该阶段的准备和提交两端都用 `--action revalidate`，去掉 `--section` 和 `--rerun`。按原文重新核验，附明确确认及阶段所需字段，不传替代正文。普通提交、重验和讨论归档均须在 stdin JSON 中原样回传对应的 `version`。重验更新元数据和索引，保留原文。上游实质变化时回到该阶段，保留下游并标为过期，改稿须复审。相同有效内容不重复记账。
 4. **双指引。** 按[预览规则](adr/ADR-20261216-guides.md)逐块核对差异。替换手改块、缺可信摘要的差异块或删除废弃块须逐项同意。`--force` 不豁免。仅对原选区用 `guides --apply` 回传本次 `version` 和 `confirm` 列表。文件、摘要、模板、选区或候选变化时重新预览。任一目标标记损坏，两份都停写。

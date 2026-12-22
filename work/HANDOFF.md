@@ -2,7 +2,18 @@
 
 > 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
-## 0. R07 建文与原稿导入（2026-12-22）
+## 0. R08 自然语言导航与进度查询（2026-12-22）
+
+[范围与决定](../specs/2026-12-22-navigation/requirements.md) · [实施与接续](../specs/2026-12-22-navigation/plan.md) · [验收记录](../specs/2026-12-22-navigation/validation.md)。状态以验收记录和路线图为准。
+
+- **交付。** 静态 `help` 增加六类说法的 `intents`。不带 `--slug` 的 `help --next` 在文章目录内先推荐该稿，结果带 `selected_by`。`szw-help` 和 `szw-progress` 按说法分类，停在建议，按标题指稿先请作者确认。
+- **决定。** [意图表](../specs/adr/ADR-20261222-intents.md)是说法去向的唯一来源，单元通过时同步更新。[推荐范围](../specs/adr/ADR-20261222-next-scope.md)由 R16 复核。
+- **阶段入口。** `szw-write` 写明配图在规划中，追问图位时只凭有效 04 口头说明。`szw-discuss` 写明找选题走独立追问并先说明预研未做。写稿和审稿入口按标题指稿时先确认，讨论、查证、大纲没有加。
+- **仍在规划。** 配图（R15）、近期选题预研（R09）、恢复暂停稿（R16）。
+- **登记的例外。** 导航第 3 条只豁免照录 `progress` 查询返回的 `next_action`，没有写明不带 `--slug` 的 `help --next`，与 `szw-help`「按需推荐下一步」的说法不完全一致，最多使宿主多查一次。下次改这两个入口时一并对齐。
+- **已知限制。** 宿主可能不触发任何 `szw-*` 入口而直接调用核心。预检时出现过，本批只靠两个导航入口的 `description` 处理。两轮验收各跑一次六例对话，都由导航入口接手，因此写稿、审稿和讨论入口新增的说明只有静态检查。触发样例只校验格式，不测实际触发。Codex 和 Antigravity 未做对话层实测。
+
+## 0.1 R07 建文与原稿导入（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-article-import/requirements.md) · [实施与接续](../specs/2026-12-22-article-import/plan.md) · [验收记录](../specs/2026-12-22-article-import/validation.md)。状态以验收记录和路线图为准。
 
@@ -16,7 +27,7 @@
 - **嵌套会话事实。** 受限的 Claude Code 会话能直接执行带单引号标题（含反引号）和专栏外路径的 `new`。带 `echo` 的复合命令会被拒，入口改为单条重发。
 - Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
 
-## 0.1 R06 多领域专栏初始化（2026-12-22）
+## 0.2 R06 多领域专栏初始化（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-column-init/requirements.md) · [实施与接续](../specs/2026-12-22-column-init/plan.md) · [验收记录](../specs/2026-12-22-column-init/validation.md)。状态以验收记录和路线图为准。
 
@@ -39,7 +50,7 @@
 | [szw-init](../skills/write/szw-init/SKILL.md) | 建栏，也可单独预览与刷新双指引 |
 | [szw-config](../skills/write/szw-config/SKILL.md) | 查看、校验、设置与恢复单项默认值，按阶段核对和授权目标 |
 | [szw-new-article](../skills/write/szw-new-article/SKILL.md) | 建文、登记，可导入一份已有初稿、关联已有系列或转入一份待处理素材 |
-| [szw-progress](../skills/write/szw-progress/SKILL.md)、[szw-help](../skills/write/szw-help/SKILL.md) | 四种只读进度视图、静态目录及按需推荐 |
+| [szw-progress](../skills/write/szw-progress/SKILL.md)、[szw-help](../skills/write/szw-help/SKILL.md) | 四种只读进度视图、静态目录与意图表、按需推荐和按说法导航 |
 | [szw-discuss](../skills/write/szw-discuss/SKILL.md) | 独立追问、首次或再次讨论、保存 01、明确弃稿 |
 | [szw-research](../skills/write/szw-research/SKILL.md)、[szw-outline](../skills/write/szw-outline/SKILL.md) | 查证、追加证据、确认大纲，保存 02、03 |
 | [szw-write](../skills/write/szw-write/SKILL.md)、[szw-review](../skills/write/szw-review/SKILL.md) | 起稿、润色、审稿、分节返修和复审，保存 04、05 |
@@ -60,7 +71,7 @@
 
 ## 3. 多篇文章与五阶段
 
-[状态及索引](../skills/write/szw-progress/references/state-schema.md)与[文章元数据](../skills/write/szw-new-article/references/article-md-schema.md)必须一致。显式 `slug` 优先，其次为当前文章目录、唯一有效暂停记录、唯一活动稿。明确目标无效立即停止。有歧义列出候选与下一步，等待选择。进度优先返修，其次暂停，同级从最久未触碰排起。顺序仅供推荐。
+[状态及索引](../skills/write/szw-progress/references/state-schema.md)与[文章元数据](../skills/write/szw-new-article/references/article-md-schema.md)必须一致。显式 `slug` 优先，其次为当前文章目录、唯一有效暂停记录、唯一活动稿。明确目标无效立即停止。有歧义列出候选与下一步，等待选择。进度优先返修，其次暂停，同级从最久未触碰排起。不带 `--slug` 的 `help --next` 在文章目录内先推荐该稿。顺序仅供推荐。
 
 正常流程从 `created` 经 `brief_done`、`research_done`、`outline_done` 到 `draft_done`，审稿可退回 `review_failed` 或通过 `review_passed`。加上 `paused` 和 `published` 共 9 个活动态。终态 `completed` 与 `archived` 在最近完成表分别记作 `published` 和 `archived`。仅讨论明确弃稿可以直接转到 `archived`。其余规划状态的约束见蓝图 §3.0。
 

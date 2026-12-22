@@ -43,7 +43,9 @@
 
 ## 进度 JSON
 
-`progress active` 返回 `active_count`、`articles` 和 `global_recommendation`。全局推荐等于排序后的首条摘要，空表时为 `null`。`help --next` 复用推荐，空表时返回 `{"slug":null,"next_action":"/szw-new-article"}`。
+`progress active` 返回 `active_count`、`articles` 和 `global_recommendation`。全局推荐等于排序后的首条摘要，空表时为 `null`，不带 `selected_by`。
+
+`help --next` 带 `--slug` 时查指定稿件。不带时，调用者在 `articles/<slug>/` 或其子目录就选该稿，目录对应的稿件未登记、已结束或标识无效时退出 9，不改推其他稿件，否则复用全局推荐。结果始终带 `selected_by`，取值为 `slug`、`directory` 或 `ranking`，含义见[按说法找入口](../../szw-help/references/commands-catalog.md#按说法找入口)。空表返回 `{"slug":null,"next_action":"/szw-new-article","selected_by":"ranking"}`。
 
 ```json
 {
@@ -58,6 +60,6 @@
 ```
 
 - `changed` 按阶段名列出 `file`、`old` 和 `new`，分别为文件名、记录摘要和当前摘要。缺失的摘要为 `null`。`stale` 是动态核对所得的过期阶段名数组。上游手改可能使下游过期，即使索引状态尚未改变。优先解释 `next_action` 提示的重验或补做操作。
-- `progress article` 直接返回单篇摘要和 `article`、`artifacts`。`article` 含基本元数据，不含全部内部记录。`artifacts` 的 `files` 只含阶段正文，省去版本行。其他字段为 `claims`、`research_claims`、`outline`、`draft`、`issues`、`repair_section`、`errors`。详情不返回 05 报告全文，手改或过期的 05 不提供返修指令。旧材料的解析诊断仅供核对。`article.approach` 为起草方式。导入稿另有 `article.original`，含 `path`、`source`、`sha256` 和 `intact`，不含正文。`article.original.intact` 为 `false` 表示原件与导入时不一致，须请作者还原。带 `--slug` 的 `help --next` 对导入稿也返回这一项，列表视图不核对。
+- `progress article` 直接返回单篇摘要和 `article`、`artifacts`。`article` 含基本元数据，不含全部内部记录。`artifacts` 的 `files` 只含阶段正文，省去版本行。其他字段为 `claims`、`research_claims`、`outline`、`draft`、`issues`、`repair_section`、`errors`。详情不返回 05 报告全文，手改或过期的 05 不提供返修指令。旧材料的解析诊断仅供核对。`article.approach` 为起草方式。导入稿另有 `article.original`，含 `path`、`source`、`sha256` 和 `intact`，不含正文。`article.original.intact` 为 `false` 表示原件与导入时不一致，须请作者还原。由 `--slug` 或目录选出的 `help --next` 对导入稿也返回这一项，按排序选出的结果和列表视图不核对。
 - `progress completed` 返回 `completed_count` 和 `articles`。各记录使用 `slug`、`completed_at`、`disposition`、`platforms`，其中 `platforms` 是表格字符串。保持表内顺序。
 - `progress validate` 成功返回 `valid: true`、`active_count` 和 `completed_count`。表结构损坏用退出码 3。跨文件冲突、未核验的文件变化、导入原件失配或有效材料解析错误用 9。原件失配不能靠重验解决。仅有已登记的下游过期时验证可成功，须另看活动稿建议。

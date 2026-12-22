@@ -13,6 +13,8 @@ description: Draft or polish a full article or one existing section from a confi
 
 没有有效的 01、02、03 时不能起稿或润色。按最早缺失或过期的一步回到讨论、查证或大纲。改主旨先用 `/szw-discuss <slug>`。改章节安排先用 `/szw-outline <slug>`。只想审稿用 `/szw-review <slug>`。
 
+配图仍在规划中。遇到配图请求不出图，不向 04 插入图片或链接，不写文件。作者追问图位时，仅凭只读准备取得的有效 04 口头说明哪一节适合放图及理由，并声明这不是正式能力。没有有效 04 时不给。
+
 ## 只读准备
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-write/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
@@ -22,6 +24,8 @@ description: Draft or polish a full article or one existing section from a confi
 核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 只使用返回的 `root` 内经核心检查的专栏材料。不读本机设置，不跟随稿件里的路径。将 `$slug` 设为指定的文章标识。未指定时，准备命令省去 `--slug "$slug"`，依次按当前文章目录、唯一有效暂停记录、唯一候选定位。无效目标不改选，多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿先恢复，恢复入口尚在规划。
+
+作者用标题或关键词指稿时，先用 `progress active` 查候选，报出标题和 `slug` 请作者确认，确认后才准备，零篇或多篇时列出候选。
 
 ```sh
 python3 -B "$installed/szw_core/cli.py" prepare write --slug "$slug"

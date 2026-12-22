@@ -552,16 +552,22 @@ def next_action(status: str, slug: str, section: str | None = None) -> str:
     return f"{slug} {notes[status]}"
 
 
-def resolve_article(root: Path, cwd: Path, slug: str | None = None) -> tuple[str, dict, dict]:
-    """按显式、当前目录、暂停记录和唯一候选定位。明确目标无效立即停止。"""
+def directory_slug(root: Path, cwd: Path) -> str | None:
+    """取 articles/ 下当前目录对应的标识，其他位置返回 None。标识是否有效和登记由 resolve_article 核对。"""
     try:
         relative = cwd.absolute().relative_to(root.absolute())
     except ValueError as exc:
         raise Problem(9, f"{cwd} 不在当前专栏内，请重新定位。") from exc
     if relative.parts and not safe_path(root, relative.as_posix()).is_dir():
         raise Problem(9, f"{cwd} 不是可用目录，请核对当前位置。")
-    if slug is None and len(relative.parts) >= 2 and relative.parts[0] == "articles":
-        slug = relative.parts[1]
+    return relative.parts[1] if len(relative.parts) >= 2 and relative.parts[0] == "articles" else None
+
+
+def resolve_article(root: Path, cwd: Path, slug: str | None = None) -> tuple[str, dict, dict]:
+    """按显式、当前目录、暂停记录和唯一候选定位。明确目标无效立即停止。"""
+    current = directory_slug(root, cwd)
+    if slug is None:
+        slug = current
     if slug is not None and not _slug(slug):
         raise Problem(9, "文章 slug 无效，请从 /szw-progress 指定活动文章。")
     active, done, articles, pause = read_column(root)
