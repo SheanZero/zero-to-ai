@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from output_fixture import HEADER, stamped
+from output_fixture import HEADER, PROFILE, stamped
 
 ROOT = Path(__file__).resolve().parents[2]
 WRITE = ROOT / "skills/write"
@@ -212,6 +212,7 @@ class DiscussionTests(unittest.TestCase):
         self.fake.write_text(f"open({str(self.marker)!r}, 'w').write('called')\nprint('{{}}')\n",
                              encoding="utf-8")
         config = json.loads((self.install / "szw-init/templates/szw-config.json").read_bytes())
+        config.update(PROFILE)
         config.update(wiki={"enabled": True, "auto_suggest_in_discuss": True},
                       vault={"path": str(self.missing)}, inbox={"auto_migrate_on_ingest": True},
                       assets={"subdir": "assets"})
@@ -231,7 +232,7 @@ class DiscussionTests(unittest.TestCase):
         }
         for slug, status, text in ((S, "created", AUTHOR), (T, "draft_done", "旁稿素材")):
             files[f"articles/{slug}/ARTICLE.md"] = (
-                f"---\nslug: {slug}\ntitle: {slug}\ntype: tech-blog\ntarget_platforms: [blog]\n"
+                f"---\nslug: {slug}\ntitle: {slug}\ntype: build-notes\ntarget_platforms: [blog]\n"
                 f"status: {status}\ncreated_at: 2026-12-01\nlinked_series: null\nlinked_inbox: null\n"
                 f"---\n\n## Thesis\n\n## Source Material\n\n{text}\n\n## Status Log\n")
         for name, text in files.items():

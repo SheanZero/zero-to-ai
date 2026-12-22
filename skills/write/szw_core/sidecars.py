@@ -9,12 +9,15 @@ import re
 
 from artifacts import _sections, headings, markdown_lines, research_report
 from column import SLUG, read_config
-from common import Problem, markdown_output, safe_path
+from common import Problem, markdown_output, plain_line, safe_path
 from reading import CONFIRMED_STYLE, _history, _text
 
 PROFILE = ".zero/style-profile.md"
 PENDING = "Recent Edits（待确认）"
 CATEGORIES = ("vocab", "sentence", "rhythm", "punctuation", "anti-pattern")
+HABIT_FIELDS = ("category", "pattern", "source")
+PENDING_TABLE = ("## " + PENDING + "\n\n"
+                 "| 日期 | Article | Category | Detail | Frequency |\n|---|---|---|---|---|\n")
 INDEX_HEADER = "| # | When | Mode | Target | Sections | Diff summary |"
 INDEX_RULE = "|---|---|---|---|---|---|"
 
@@ -29,6 +32,41 @@ def _inline(value: str) -> str:
     return escape(value.strip(), quote=False).translate(str.maketrans({
         "|": "&#124;", "[": "&#91;", "]": "&#93;", "\\": "&#92;",
     }))
+
+
+def _source_name(value: object) -> bool:
+    """来源是作者确认的名称，不接受任何形式的路径。"""
+    return (plain_line(value) and not re.search(r"[/\\~]", value)
+            and not re.match(r"[A-Za-z]:", value.strip()))
+
+
+def check_habits(habits: object) -> None:
+    """建栏时作者逐条接受的样稿习惯。诊断只给位置和字段，不回显样稿内容。"""
+    if not isinstance(habits, list):
+        raise Problem(9, "建栏字段 style_patterns 须为数组，请核对，没有接受的习惯时省略。")
+    checks = {"category": lambda value: isinstance(value, str) and value in CATEGORIES,
+              "pattern": plain_line, "source": _source_name}
+    hints = {"category": f"请从 {'、'.join(CATEGORIES)} 中选择",
+             "pattern": "请提供不含标记或控制字符的单行文字",
+             "source": "请提供作者确认的单行来源名称，不能是路径"}
+    for number, item in enumerate(habits, 1):
+        where = f"建栏字段 style_patterns 第 {number} 项"
+        if not isinstance(item, dict):
+            raise Problem(9, f"{where}无效，请提供含 category、pattern 和 source 的对象。")
+        extra = [key for key in item if key not in HABIT_FIELDS]
+        if extra:
+            raise Problem(9, f"{where}含多余字段 {', '.join(map(ascii, extra))}，请核对后重试。")
+        for field in HABIT_FIELDS:
+            if not checks[field](item.get(field)):
+                raise Problem(9, f"{where}的 {field} 无效，{hints[field]}。")
+
+
+def confirmed_profile(habits: list[dict], day: str) -> bytes:
+    """建栏时的逐条接受即为确认。每条后标注类别、来源名和日期，待确认区留空。"""
+    rows = "".join(f"- {item['pattern'].strip()}（类别：{item['category']}，"
+                   f"来源：{item['source'].strip()}，{day}）\n" for item in habits)
+    body = f"# Author Style Profile\n\n## {CONFIRMED_STYLE}\n\n{rows}\n{PENDING_TABLE}"
+    return markdown_output(PROFILE, body.encode())
 
 
 def validate(stage: str, request: dict) -> None:
@@ -124,8 +162,7 @@ def _style(root: Path, slug: str, candidates: list[dict]) -> dict[str, bytes]:
         rows = text[pending[0].body:end]
     else:
         gap = "\n" if text.endswith("\n") else "\n\n"
-        before = (text + gap + "## " + PENDING + "\n\n"
-                  "| 日期 | Article | Category | Detail | Frequency |\n|---|---|---|---|---|\n")
+        before = text + gap + PENDING_TABLE
         after = rows = ""
     # 同篇、同类、同一条观察只收一次。重审日期或频次不同也不重复记账。
     seen = {tuple(cell.strip() for cell in line.split("|")[2:5])

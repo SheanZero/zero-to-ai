@@ -14,7 +14,7 @@ import unittest
 from urllib.parse import unquote, urlsplit
 
 import replay_r01
-from output_fixture import HEADER
+from output_fixture import HEADER, PROFILE
 from test_r02_guides import DIRECTORIES, FILES, GUIDES
 from test_r02_scope import ROOT, WRITE, snapshot
 
@@ -84,7 +84,7 @@ class HistoryTests(unittest.TestCase):
             run = subprocess.run(
                 [sys.executable, "-B", installed / "szw_core/cli.py", "init", str(column),
                  "--name", "工程记录", "--profile"], cwd=base, capture_output=True, timeout=15,
-                input=json.dumps({"decisions": decisions}).encode(),
+                input=json.dumps({**PROFILE, "decisions": decisions}).encode(),
             )
             self.assertEqual((run.returncode, run.stderr), (0, b""), run.stderr.decode())
             report = json.loads(run.stdout)

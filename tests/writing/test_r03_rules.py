@@ -8,6 +8,8 @@ from pathlib import Path
 import sys
 import unittest
 
+from output_fixture import TYPE
+
 CORE = Path(__file__).resolve().parents[2] / "skills" / "write" / "szw_core"
 sys.path.insert(0, str(CORE))
 try:
@@ -52,7 +54,7 @@ def digest(raw: str) -> str:
 
 def fixture(status: str, original: str = "draft_done") -> tuple[dict, dict]:
     """直接构造已登记的输入，避免调用待测推进函数生成预期。"""
-    meta = {"slug": SLUG, "status": status, "title": "合成文章", "type": "tech-blog",
+    meta = {"slug": SLUG, "status": status, "title": "合成文章", "type": TYPE,
             "created_at": "2026-12-01", "target_platforms": PLATFORMS}
     if status == "paused":
         meta["paused_from"] = original

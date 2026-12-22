@@ -1,6 +1,6 @@
 # 写作与安装回归
 
-[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
+[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R06 建栏](#r06) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
 
 在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3.9+ 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
 
@@ -15,7 +15,30 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 ```
 
-第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项和 R05 的 7 项配置、17 项交接及 5 项文件格式，预期 247 项。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，以及 R06 的 45 项，预期 292 项。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+
+<a id="r06"></a>
+
+## R06 多领域建栏
+
+按[本批验收](../../specs/2026-12-22-column-init/validation.md)核对。脚本用例在临时目录建合成专栏。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r06*.py' -v
+```
+
+| 用例 | 文件 | 核对内容 |
+|---|---|---|
+| V01–V03 | [建栏](test_r06_init.py) | 题材和平台写入、无效输入零写入、生成文件不带领域预设 |
+| V04–V06 | [题材](test_r06_types.py) | 建文按专栏题材校验，`config` 整体替换与退出码 |
+| V07–V10 | [规则](test_r06_rules.py) | `§N.M` 索引、示例决定引用、语言默认条目 |
+| V11、V12 | [样稿习惯](test_r06_style.py) | 已确认区、来源标注、路径式来源拒绝与恢复 |
+| V14、V15 | [指引](test_r06_guides.py) | 只有两份指引，Antigravity 说明与刷新 |
+| V16、V17 | [交接](test_r06_handoff.py) | 材料含当前题材说明，外发检查 |
+| V18 | [拦截](test_r06_gate.py) | 未建栏时各命令退出 1 且零写入 |
+| V13 夹具、V24、V25 | [入口文档](test_r06_docs.py) | 禁用词、阶段入口共用段落、被拒即停、材料说明与合成样稿静态检查 |
+
+对话层的 V13、V19、V21 使用[合成样稿和应答脚本](fixtures/r06/)在本机另开受限会话实走，不在上述脚本里模拟。模拟结果不计入通过，Codex 和 Antigravity 未做对话层实测。
 
 <a id="r04"></a>
 
@@ -50,7 +73,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r05*.py' -v
 | V09、V10、V22、V23 | [配置](test_r05_config.py) | 三组独立开关，读取缺项不补写。改目标同步关停。授权时两个期望参数都须匹配，非法组合和并发改动拒绝 |
 | V11、V14、V16、V23 | [交接](test_r05_handoff.py) | 手动、取消、重验、缺前置、手改和阶段隔离。跨根、稿件、动作、节号、重做及中途变动保护。原宿主负责提交，保留风险、HIGH 和历史约束 |
 | V18 | [文件版本](test_r05_output_format.py) | 旧输入和混合版本直接用，局部修改保留原头，冲突先确认，过新提示升级。 |
-| V12、V13、V24–V26 | [材料](test_r05_handoff_materials.py) | 同文件按稿和编号筛选。单核 C1 不能覆盖 02，S2 不带其他节。合并卡、旧编号、路径、凭据及不安全链接不外发 |
+| V12、V13、V24–V26 | [材料](test_r05_handoff_materials.py) | 同文件按稿和编号筛选。单核 C1 不能覆盖 02，S2 不带其他节。合并卡、旧编号、路径、凭据及不安全链接不外发。材料另含当前题材的名称和说明 |
 | V13–V15 | [故障](test_r05_handoff_failures.py) | 隔离能力、超时、工具替换、无效回答与越权字段。拒绝时保留原件，手动可继续 |
 
 [受控环境](r05_flow.py)只在临时 PATH 放[探针](r05_probe.py)，不接入真实账号。核对调用目标、空工作目录、参数、可见环境变量、实际标准输入、输出渠道和专栏全树。空输入版本预检和一次正式发送分别计数。未授权不得尝试调用。有效候选只含 `content`，原宿主核对后使用同一 `version` 和范围提交。
@@ -168,7 +191,7 @@ printf '临时副本位于 %s\n' "$trial"
 cd "$target"
 cli="$installed/szw_core/cli.py"
 python3 -B "$cli" init "$target" --name "工程记录" --profile <<'JSON'
-{"primary":"一线开发者","decisions":["0002"]}
+{"article_types":[{"key":"build-notes","label":"构建记录","note":"写明运行条件和对照结果。"}],"primary":"负责构建的同事","decisions":["0002"]}
 JSON
 python3 -B "$cli" check
 python3 -B "$cli" guides --only CLAUDE.md:red-lines > "$trial/preview.json"
@@ -184,7 +207,7 @@ JSON
 python3 -B "$cli" recover "$target"
 slug=2026-12-sample
 python3 -B "$cli" new \
-  --slug "$slug" --type tech-blog --platforms blog --title "如何核对构建时间"
+  --slug "$slug" --type build-notes --platforms blog --title "如何核对构建时间"
 python3 -B "$cli" prepare discuss --slug "$slug" > "$trial/first.json"
 version=$(python3 -B -c 'import json, sys
 first = json.load(sys.stdin)

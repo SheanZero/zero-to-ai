@@ -29,7 +29,7 @@
 | 核心操作 | 命令统一加前缀 `python3 -B "$installed/szw_core/cli.py"` | `prepare discuss --slug 2026-12-sample` |
 | 专栏根 | `Column/` 代表作者指定的已有独立目录 | `Column/.zero/FORMAT` |
 | 阶段产物 | `articles/<slug>/NN-name.md` | `01-brief.md`、`02-research.md` |
-| 编辑决定 | `editorial-adr/NNNN-slug.md` | `0001-no-benchmark-dumping.md` |
+| 编辑决定 | `editorial-adr/NNNN-slug.md` | `0001-no-data-dumping.md` |
 
 将本次实际加载的 `SKILL.md` 绝对路径去掉文件名和技能目录即得 `$installed`。在专栏根和文章子目录都保留调用者工作目录。开发和验证只使用 `/tmp` 的隔离安装及合成专栏，不在仓库、安装目录或真实专栏运行写作流程。
 
@@ -82,17 +82,17 @@
 
 ### 3.1 `szw-init` 建栏与独立刷新
 
-确认目标、定位、读者、题材、语言、选题和编辑规则。作者可提供节选，原稿和笔记保留原位，不自动扫描或收录。示例编辑决定逐条确认，默认不选。取消不写入。
+确认目标、定位、读者、题材、平台、语言、选题和编辑规则。题材由作者自定义，[跨领域示例](../skills/write/szw-init/references/article-types.md)只供参考。作者可提供节选，原稿和笔记保留原位，不自动扫描或收录。示例编辑决定逐条确认，默认不选。作者也可点名样稿，按[样稿方法](../skills/write/szw-init/references/sample-style.md)逐条确认表达习惯，接受的写入风格档案。取消不写入。
 
-- **建栏**用 `init "$target"`。显式目标须是已有独立目录。定制用 `--name` 和 `--profile`，由标准输入传入[定位字段](../skills/write/szw-init/templates/README.md)。核心检查目标及祖先，拒绝既有或嵌套专栏、同名资料、受管标记和异常链接。一次生成 §9 初始布局。已有未标记的指引和忽略文件仅在末尾追加。核对 `root`、`format`、`created` 和 `decisions`。
+- **建栏**用 `init "$target"`。显式目标须是已有独立目录。`--profile` 由标准输入传入[定位字段](../skills/write/szw-init/templates/README.md)，其中 `article_types` 必填。`--name` 可省略。编辑规则按 `## N.` 章节和顶层条目编号，引用写作 `§N.M`。核心检查目标及祖先，拒绝既有或嵌套专栏、同名资料、受管标记和异常链接。一次生成 §9 初始布局，只生成 `CLAUDE.md` 和 `AGENTS.md` 两份指引，`AGENTS.md` 兼供 Codex 与 Antigravity（后者手动使用，未实测）。已有未标记的指引和忽略文件仅在末尾追加。核对 `root`、`format`、`created` 和 `decisions`。
 - **独立刷新**通过 §1.2 后直接用 `guides` 只读预览。按[双指引规则](../skills/write/szw-init/templates/guides.md)展示差异。可重复 `--only 文件名:区块名` 缩小范围。手改块、缺可信摘要的差异块以及待删除块须逐项征得同意。`--force` 也不能跳过。异常标记阻断整次更新。
 - **应用**在原命令加 `--apply`，通过标准输入回传原 `version` 和明确同意的 `confirm` 数组。两份指引和摘要共同提交，区外和未选内容逐字原位保留。拒绝时取消或重选后再预览。目标、摘要、选区、模板或候选变化均须重新核对。
 
 ### 3.2 `szw-new-article` 建文
 
-确认标识、题目、类型和平台。`slug` 只含小写英文字母、数字和连字符，首字符不能为连字符，排除 `quick` 和 `archived`。类型为 `industry-analysis`、`programmer-advice`、`product-analysis`、`tech-blog` 四选一。平台取 `blog`、`wechat`、`x`、`xhs` 的非空无重复子集，缺省取过滤后的 `default_platforms`。
+确认标识、题目、题材和平台。`slug` 只含小写英文字母、数字和连字符，首字符不能为连字符，排除 `quick` 和 `archived`。题材须是本专栏配置 `article_types` 中登记的键，只有一个题材时 `--type` 可省略，没有内置类型。平台取 `blog`、`wechat`、`x`、`xhs` 的非空无重复子集，缺省取过滤后的 `default_platforms`。
 
-`new --slug 2026-12-sample --type tech-blog --title "缓存复测"` 在 `articles/2026-12-sample/` 建立 `ARTICLE.md` 并登记活动行。下一步是 `/szw-discuss 2026-12-sample`。
+`new --slug 2026-12-sample --type essay --title "雨后的河堤"` 在 `articles/2026-12-sample/` 建立 `ARTICLE.md` 并登记活动行。下一步是 `/szw-discuss 2026-12-sample`。
 
 可选 `--series engineering` 关联已有 `series/engineering/INDEX.md`，`--from-inbox idea` 转入 `inbox/pending/idea.md`。**先登记文章、活动行和所需系列关联，再按原字节移动到 `inbox/done/idea.md`**。同一来源即使换标识也不得重复建文。重名不覆盖，失败和中断按 §8 处理。详见[素材决定](../specs/adr/ADR-20261216-inbox.md)。
 
@@ -209,7 +209,7 @@ R22 在已建专栏内保留作者表达，确认后生成本地短文。超限�
 
 ## 9. 专栏目录布局
 
-项目安装的技能目录独立于建栏内容。空目标采用默认值时[建栏模板](../skills/write/szw-init/templates/README.md)生成 15 个目录和 10 个文件，包含 `.zero/` 本身。采纳示例编辑决定才会多出相应文件。
+项目安装的技能目录独立于建栏内容。空目标采用默认值时[建栏模板](../skills/write/szw-init/templates/README.md)生成 15 个目录和 10 个文件，包含 `.zero/` 本身。采纳示例编辑决定才会多出相应文件，接受样稿习惯时另有 `.zero/style-profile.md`。
 
 | 层级 | 初始内容 |
 |---|---|
@@ -231,7 +231,7 @@ Column/
 │   │   ├── 04-draft.md
 │   │   └── 05-review.md
 │   └── archived/<slug>/            经确认的弃稿
-├── editorial-adr/0001-no-benchmark-dumping.md
+├── editorial-adr/0001-no-data-dumping.md
 ├── glossary/<term>.md
 ├── inbox/
 │   ├── pending/                    转文前指定的素材
@@ -250,7 +250,7 @@ Column/
 
 ## 10. 配置与授权
 
-[默认配置](../skills/write/szw-init/templates/szw-config.json)与[字段说明](../skills/write/szw-config/references/config-schema.md)共同定义取值。`version` 默认 `1.1`，`writing_lang` 默认 `zh`，`default_platforms` 默认博客与公众号。配置版本、专栏格式号、阶段准备版本各有用途。钩子配置不安装钩子。
+[默认配置](../skills/write/szw-init/templates/szw-config.json)与[字段说明](../skills/write/szw-config/references/config-schema.md)共同定义取值。`version` 默认 `1.1`，`writing_lang` 默认 `zh`，`default_platforms` 默认博客与公众号。`article_types` 没有默认值，建栏时给定，之后只能用 `config set article_types` 整体替换，不能移除活动文章在用的键。配置版本、专栏格式号、阶段准备版本各有用途。钩子配置不安装钩子。
 
 查证、写稿、审稿分别使用 `stages.research`、`stages.write`、`stages.review`。每组有 `tool`、`model`、`auto`，初始为 `current/default/false`。仅选择工具或模型不授权。当前宿主沿用原模型，Gemini 仅供手动接续。缺项按手动处理，`validate` 列出缺项，`get` 不补写，非法组合先修正。能改专栏配置的人也能更改授权，接手来历不明的专栏须先与作者核对过滤结果。
 
@@ -262,17 +262,17 @@ Column/
 
 **文件版本。** 新输出标明格式 2。普通 Markdown 首行写 `<!-- szw-format: 2 -->`，文章元数据和 JSON 写 `format_version`。旧版或无标记输入直接用，不补标迁移。高于支持范围的格式提示升级工具。只在实际歧义处列出目标、差异、选项和后果，按作者答复继续。专栏根仍按 §1.2 检查。
 
-**执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，材料范围如下。
+**执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，三个阶段都附当前文章题材的名称和说明，其余材料范围如下。
 
 - **查证**默认取本稿全部主张，单核时增加 `"claims":["C1"]`。空集、重复或未知编号不发送。只取文章和编号均匹配的公开出处和摘录，编号重排后重新核对。局部建议不替换 02。
-- **写稿**给意图、相应提纲、相关主张与证据、已确认风格及所需原稿和返修意见。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
+- **写稿**给意图、相应提纲、相关主张与证据、已确认风格（建栏样稿习惯带来源名和日期）及所需原稿和返修意见。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
 - **审稿**给当前正文及对应意图、结构、主张、证据与审稿标准。
 
-**原宿主核对。** 不转发准备结果、配置、版本、路径、凭据、整库、旁稿、历史或候选风格。所选材料含私有信息或不能确认隔离条件时停发。接收端只给 `content` 候选，不能替作者确认或写盘。原宿主核对引用、风险、范围和作者决定后按 §7 提交。交接失败（9）给出待核主张或章节、手动步骤和需带回的结果，不自动重试或改目标。版本失效（10）重新准备，不能给旧结果补签。
+**原宿主核对。** 不转发准备结果、当前题材说明以外的配置、编辑规则、版本、路径、凭据、整库、旁稿、历史或候选风格。所选材料含私有信息或不能确认隔离条件时停发。接收端只给 `content` 候选，不能替作者确认或写盘。原宿主核对引用、风险、范围和作者决定后按 §7 提交。交接失败（9）给出待核主张或章节、手动步骤和需带回的结果，不自动重试或改目标。版本失效（10）重新准备，不能给旧结果补签。
 
 ## 12. 实施与复验
 
-按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。三宿主指引、完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。完整导入、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 

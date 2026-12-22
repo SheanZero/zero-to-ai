@@ -11,9 +11,10 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import PROFILE, TYPE
 from test_r02_scope import ARTICLE, ROOT, S, STATE, WRITE, snapshot
 
-NEW = ("new", "--slug", S, "--type", "tech-blog", "--platforms", "blog", "--title", "Sample")
+NEW = ("new", "--slug", S, "--type", TYPE, "--platforms", "blog", "--title", "Sample")
 
 
 class WorkflowTests(unittest.TestCase):
@@ -55,7 +56,7 @@ class WorkflowTests(unittest.TestCase):
     def column(self, name: str = "default") -> Path:
         root = self.base / name
         root.mkdir()
-        self.assertEqual(self.run_cli(root, "init", str(root))["format"], 2)
+        self.assertEqual(self.run_cli(root, "init", str(root), "--profile", request=PROFILE)["format"], 2)
         self.assertEqual(self.run_cli(root, "check")["root"], str(root))
         return root
 
@@ -64,7 +65,7 @@ class WorkflowTests(unittest.TestCase):
         result = self.run_cli(root, *NEW)
         self.assertEqual((result["slug"], result["status"], result["article"]), (S, "created", ARTICLE))
         self.assertEqual((result["title"], result["type"], result["target_platforms"]),
-                         ("Sample", "tech-blog", ["blog"]))
+                         ("Sample", TYPE, ["blog"]))
         self.assertEqual(result["next_action"], f"/szw-discuss {S}")
         row = f"| {S} | created | {result['created_at']} | /szw-discuss {S} |"
         self.assertEqual((root / STATE).read_text(encoding="utf-8").splitlines().count(row), 1)

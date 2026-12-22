@@ -65,15 +65,17 @@ Start a new session in the project root. Enter these requests in chat. Begin wit
 
 Choose one setup method for a new column. Skip setup for existing columns.
 
-- **Guided setup.** Ask [`szw-init`](skills/write/szw-init/SKILL.md) to initialize the project. Confirm the directory, audience, topics, language and editorial rules. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`.
-- **Shell trial.** Use the [default templates](skills/write/szw-init/templates/README.md) from the installed copy. In the same shell, set `skill` to the absolute path of the `SKILL.md` the host loaded. The example uses the Codex project copy. For Claude Code substitute `.claude` for `.agents`. For a personal install use `$HOME` in place of `$target` on the first line only. Removing the filename and skill directory gives `installed`.
+- **Guided setup.** Ask [`szw-init`](skills/write/szw-init/SKILL.md) to initialize the project. Confirm the directory, positioning, audience, article types, platforms, language and editorial rules, and optionally let it learn habits from writing samples you name. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`.
+- **Shell trial.** Use the [default templates](skills/write/szw-init/templates/README.md) from the installed copy. In the same shell, set `skill` to the absolute path of the `SKILL.md` the host loaded. The example uses the Codex project copy. For Claude Code substitute `.claude` for `.agents`. For a personal install use `$HOME` in place of `$target` on the first line only. Removing the filename and skill directory gives `installed`. A new column needs at least one article type, passed as JSON on standard input.
 
 ```bash
 skill="$target/.agents/skills/szw-help/SKILL.md"
 installed="${skill%/*/*}"
 cd "$target" &&
   python3 -B "$installed/szw_core/cli.py" help &&
-  python3 -B "$installed/szw_core/cli.py" init "$target" --name "Build notes"
+  python3 -B "$installed/szw_core/cli.py" init "$target" --name "Build notes" --profile <<'JSON'
+{"article_types": [{"key": "build-notes", "label": "Build notes", "note": "State the run conditions and compare results."}]}
+JSON
 ```
 
 From the column root or an article subdirectory, keep your working directory. Always use the absolute CLI path from that installation. Run `check` before accessing column material. The following commands are read-only.
@@ -85,6 +87,8 @@ python3 -B "$installed/szw_core/cli.py" check &&
 
 Check for `"format": 2` and the expected `root`. The nearest `.zero/` must contain two independent regular files, `FORMAT` (exactly `2` and one LF) and `szw-config.json`. If the check fails, stop there. Never fall back to an outer column.
 
+A column gets two guides. `AGENTS.md` serves Codex and also Antigravity, which you run yourself. Antigravity has not been tested.
+
 To refresh just `CLAUDE.md` and `AGENTS.md`, ask `/szw-init` for a [guide preview](skills/write/szw-init/templates/guides.md). Approve changes to edited blocks and removals of obsolete blocks individually. Text outside the selection stays in place. Preview again if the files, templates or selection change.
 
 ### 3. Create an article
@@ -93,12 +97,12 @@ For a conversation only, ask [`/szw-discuss`](skills/write/szw-discuss/SKILL.md)
 
 In chat, use `/szw-new-article Did caching cut our build time in half?` in Claude Code or `$szw-new-article Did caching cut our build time in half?` in Codex.
 
-Choose `tech-blog` and confirm the proposed identifier, also called a slug. It names the article folder. For the shell trial, use the equivalent CLI command below instead. The last command prepares a discussion without saving a brief.
+Choose one of the column's article types (a column with a single type can skip this) and confirm the proposed identifier, also called a slug. It names the article folder. For the shell trial, use the equivalent CLI command below instead. The last command prepares a discussion without saving a brief.
 
 ```bash
 slug=2026-12-build-cache
 python3 -B "$installed/szw_core/cli.py" check &&
-  python3 -B "$installed/szw_core/cli.py" new --slug "$slug" --type tech-blog \
+  python3 -B "$installed/szw_core/cli.py" new --slug "$slug" --type build-notes \
     --title "Did caching cut our build time in half?" &&
   python3 -B "$installed/szw_core/cli.py" prepare discuss --slug "$slug"
 ```
@@ -148,10 +152,10 @@ For example, in Codex, make these requests separately. In Claude Code use `/` in
 
 1. `$szw-config show` displays settings. Ask `$szw-config set stages.research.tool claude` to select Claude Code for research. Check `$szw-config get stages.research`. Selecting a tool alone sends nothing.
 2. If you approve sending research material to `claude/default`, ask `$szw-config set stages.research.auto true --expect-tool claude --expect-model default`. This permission persists across articles in the column and can use your account quota. It applies only when you ask to execute research.
-3. After confirming the brief, ask `$szw-research 2026-12-build-cache Check only C1 and bring back a suggestion`. The receiving CLI gets that claim and any matching public source excerpts. A partial check leaves the full research report intact.
+3. After confirming the brief, ask `$szw-research 2026-12-build-cache Check only C1 and bring back a suggestion`. The receiving CLI gets the label and note of the article's type, that claim and any matching public source excerpts. A partial check leaves the full research report intact.
 4. To stop future calls, use `$szw-config set stages.research.auto false`. Changing the tool or model also switches off that stage. Check the new target before enabling it again.
 
-For writing, `stages.write` covers the intent, relevant outline, claims, evidence, confirmed style and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the current draft and its supporting material. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
+For writing, `stages.write` covers the label and note of the article's type, the intent, relevant outline, claims, evidence, confirmed style (habits taken from setup samples carry their source name and date) and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the label and note of the article's type, the current draft and its supporting material. Other article types, your positioning and your editorial rules stay local. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
 
 Only automatic calls require [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. The suite does not retry or switch tools on its own.
 

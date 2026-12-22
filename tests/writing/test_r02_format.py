@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 from flow import FILES, STAGES as PHASES, payload
+from output_fixture import PROFILE, TYPE, init_input
 from test_r02_scope import ARTICLE, PROBE, S, STATE, T, WRITE, snapshot
 from test_r03_reading import BRIEF, DRAFT, OUTLINE, RESEARCH, metadata
 
@@ -19,7 +20,7 @@ CLI = "szw_core/cli.py"
 STAGES = tuple((verb, phase, "--slug", S) for phase in PHASES for verb in ("prepare", "commit"))
 ABORT = ("abort", "discuss", "--slug", S)
 PREPARE_ABORT = ("prepare", "discuss", "--action", "abort", "--slug", S)
-CREATE = ("new", "--type", "tech-blog", "--slug", T)
+CREATE = ("new", "--type", TYPE, "--slug", T)
 CHECK = ("check",)
 NEXT = ("progress", "active")
 HELP = ("help", "--next")
@@ -54,6 +55,7 @@ class FormatTests(unittest.TestCase):
         self.nested = self.new / "O"
         self.requests = {}
         config = json.loads((self.install / "szw-init/templates/szw-config.json").read_bytes())
+        config.update(PROFILE)
         config["extra"] = {"untouched": ["维持原样", 42]}
         self.visible = config
         self.hidden = {key: {"path": str(self.external), "enabled": True} for key in OLD_KEYS}
@@ -103,7 +105,7 @@ class FormatTests(unittest.TestCase):
                    SZW_TEST_READ_ONLY="0" if changed else "1")
         self.log.write_bytes(b"")
         before = snapshot(self.base)
-        data = self.requests.get(command[:2], {})
+        command, data = init_input(command, self.requests.get(command[:2], {}))
         result = subprocess.run([sys.executable, "-B", self.install / CLI, *command],
                                 input=json.dumps(data).encode(), capture_output=True,
                                 cwd=cwd, env=env, timeout=10)

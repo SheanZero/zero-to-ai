@@ -18,6 +18,16 @@
 - Secondary: <secondary>
 - Avoid: <avoid>
 
+## Article Types
+
+<article_types>
+
+## Default Platforms
+
+<platforms>
+
+> 以上题材和平台为建栏时确认的内容，后续以 `.zero/szw-config.json` 为准。
+
 ## Article Type Mix
 
 <mix>

@@ -24,6 +24,12 @@
 | <a id="hosts"></a>[ADR-20261220-hosts](ADR-20261220-hosts.md) | 安装与发现 | 项目实测 Claude Code 和 Codex，个人安装只做离线验证。Gemini 仅共享路径与手动交接。 |
 | <a id="file-handoff"></a>[ADR-20261220-file-handoff](ADR-20261220-file-handoff.md) | 所有写作入口、R05、M1 | 逐条选择工具，依据本地文件和固定输出接续。取消单独互调和指定工具往返验证。 |
 | <a id="output-format"></a>[ADR-20261220-output-format](ADR-20261220-output-format.md) | 受管文件的读写 | 生成文件带版本，旧版或无标输入直接使用。有歧义结构化询问，不迁移。 |
+| <a id="column-hosts"></a>[ADR-20261222-column-hosts](ADR-20261222-column-hosts.md) | R06 起的专栏指引 | 只生成 `CLAUDE.md` 和 `AGENTS.md`。`AGENTS.md` 兼供 Codex 与 Antigravity，后者手动使用且本批不实测。 |
+| <a id="article-types"></a>[ADR-20261222-article-types](ADR-20261222-article-types.md) | R06 起的建栏、配置、建文和阶段上下文 | 题材由专栏在配置中声明，含键、名称和侧重说明。核心不含题材名，准备时给出当前题材说明。 |
+| <a id="greenfield"></a>[ADR-20261222-greenfield](ADR-20261222-greenfield.md) | R06 及后续单元的不兼容修改 | 开发期不为此前专栏和安装保留回退、迁移或跨文件集升级。格式号保持 2，不动仓库外的目录。 |
+| <a id="handoff-type"></a>[ADR-20261222-handoff-type](ADR-20261222-handoff-type.md) | 三个阶段的自动交接材料 | 材料增加当前题材的名称和说明，其他题材和编辑规则仍不发送。 |
+| <a id="rule-refs"></a>[ADR-20261222-rule-refs](ADR-20261222-rule-refs.md) | 编辑规则、阶段上下文和示例决定 | 规则按条目编号，引用写作 `§N.M`。核心解析成索引随准备提供，建栏校验示例决定的引用。 |
+| <a id="sample-style"></a>[ADR-20261222-sample-style](ADR-20261222-sample-style.md) | 建栏样稿与风格档案 | 只从指定样稿提取，至少两处原句支撑并逐条确认。接受的写入已确认区并在每条后标注来源名和日期，来源不是路径，拒绝的不落盘。 |
 
 ## 替代关系
 
@@ -31,3 +37,6 @@
 |---|---|---|
 | [core](#core) 的 R04 宿主数量说明 | [hosts](#hosts) | 2026-12-20 19:11，本批实测 Claude Code 和 Codex 的项目安装。核心布局不变。 |
 | [handoff](#handoff)、[hosts](#hosts) 的跨宿主实测条款 | [file-handoff](#file-handoff) | 2026-12-20 23:36，作者按指令选工具。其余条款继续生效，原文留存。 |
+| [hosts](#hosts) 留给 R06 的宿主范围、[guides](#guides) 的指引清单 | [column-hosts](#column-hosts) | 2026-12-22 13:03，第三种宿主为 Antigravity，由 `AGENTS.md` 覆盖。两份指引和提交边界不变。 |
+| [handoff](#handoff) 的必要材料范围 | [handoff-type](#handoff-type) | 2026-12-22 13:03，增加当前题材说明。其余条款继续生效。 |
+| [output-format](#output-format) 的旧输入条款、[install](#install) 的升级范围 | [greenfield](#greenfield) | 2026-12-22 13:03，开发期不承诺兼容此前专栏和跨文件集升级。原文留存。 |

@@ -6,7 +6,7 @@ import json
 
 from flow import (BRIEF, DRAFT, EVIDENCE, FILES, HISTORY, OUTLINE, RESEARCH, S,
                   SECTIONS, STYLE, T, new)
-from output_fixture import stamped
+from output_fixture import KIND, stamped
 from r05_flow import HandoffCase
 
 CLAIMS = {"C1": "第二次构建快了四秒。", "C2": "两次运行的缓存状态不同。"}
@@ -39,7 +39,7 @@ class MaterialTests(HandoffCase):
         instruction = message.pop("task")
         self.assertIn("content", instruction)
         self.assertNotIn(S, instruction)
-        self.assertEqual(message, dict(stage=stage, writing_lang="zh", **expected))
+        self.assertEqual(message, dict(stage=stage, writing_lang="zh", article_type=KIND, **expected))
 
     def private_context(self) -> None:
         """让错误地传递准备结果、整个资料库或其他稿件的实现产生独有标记。"""

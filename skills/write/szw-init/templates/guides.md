@@ -1,6 +1,6 @@
 # 专栏指引模板
 
-[CLAUDE.md](./CLAUDE.md) 和 [AGENTS.md](./AGENTS.md) 分别提供 Claude Code 和 Codex 的写作指引。首次生成时把 `<column_name>` 替换为专栏名。描述文章路径和命令用法的 `<slug>` 保留原样。
+[CLAUDE.md](./CLAUDE.md) 供 Claude Code 读取，[AGENTS.md](./AGENTS.md) 同时供 Codex 和 Antigravity 读取。Antigravity 由作者手动使用，套件不自动调用它，也未实测它触发技能的写法。建栏和刷新只处理这两份文件，不为其他宿主另建指引。首次生成时把 `<column_name>` 替换为专栏名。描述文章路径和命令用法的 `<slug>` 保留原样。
 
 ## 受管区
 
@@ -20,7 +20,7 @@
 | `directory-layout` | 写作资料和目录 |
 | `core-abstractions` | 文章、索引和长期资料的关系 |
 | `red-lines` | 作者原件、阶段授权和外发边界 |
-| `skill-routing` | 宿主对话入口。Claude Code 用 `/szw-help`，Codex 用 `$szw-help` |
+| `skill-routing` | 宿主对话入口。Claude Code 用 `/szw-help`，Codex 用 `$szw-help`。`AGENTS.md` 在此注明 Antigravity 手动使用 |
 | `style-prefs` | 语言、术语和风格依据 |
 | `startup-check` | 选稿、只读准备、按授权交接、原宿主复核和恢复 |
 

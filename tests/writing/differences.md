@@ -4,13 +4,17 @@
 
 R01 用本地提交 `e0de1d1` 导出旧实现重放，保留当时的失败现象。下文旧名只供查找历史。现行入口见[帮助目录](../../skills/write/szw-help/references/commands-catalog.md)，程序调用统一使用 `python3 -B "$installed/szw_core/cli.py"` 加表中操作。在已有专栏先 `check`。新版本不转发旧路径或解释旧版请求格式。旧专栏原样保留，另建新版专栏。
 
+## R06 后的差异
+
+R06 起题材由专栏在 `article_types` 中声明，核心没有内置类型。以下为**历史名称**，只用于查阅旧记录和旧版重放，现行专栏不接受它们作为默认或内置值：R01–R05 的四个类型键 `industry-analysis`、`programmer-advice`、`product-analysis`、`tech-blog`，以及示例决定旧文件名 `0001-no-benchmark-dumping.md`、`0002-tool-review-needs-action.md`、`0003-no-anxiety-farming.md`（现为 `0001-no-data-dumping.md`、`0002-advice-needs-action.md`、`0003-no-fear-appeal.md`）。R01 重放用固定提交里的旧实现，结果不变。下面的逐项对照中，现行操作的建文改用合成题材键。
+
 ## 26 项能力
 
 按原清单顺序核对。[路线图](../../specs/roadmap.md)编号对应后续验收。当前可调用 10 项，另 16 项仅规划。局部能力不代表整个后续单元已交付。
 
 | 原名 | 当前去向 | 后续 |
 |---|---|---|
-| `szw-init` | 可用，建栏及单独刷新双指引 | R06 多领域定位 |
+| `szw-init` | 可用，多领域建栏（自定义题材、平台、规则、样稿习惯）及单独刷新双指引 | 各阶段按题材细化见 R10、R11、R17 |
 | `szw-stats` | 规划，按文章统计 | R27 |
 | `szw-summary` | 规划，按周期汇总 | R27 |
 | `szw-new-article` | 可用，建文、转入指定素材、关联已有系列 | R07 原稿导入 |
@@ -67,7 +71,7 @@ R01 用本地提交 `e0de1d1` 导出旧实现重放，保留当时的失败现�
 
 ### workflow 的 21 步
 
-由 [test_r03_baseline.py](test_r03_baseline.py) 的 `WorkflowTests` 逐项执行。末列为对应方法，调用主语均为 S。建栏单独准备，不计入 21 步。建文用 `new --slug 2026-12-sample --type tech-blog --platforms blog --title Sample`。
+由 [test_r03_baseline.py](test_r03_baseline.py) 的 `WorkflowTests` 逐项执行。末列为对应方法，调用主语均为 S。建栏单独准备，不计入 21 步。建文用 `new --slug 2026-12-sample --type build-notes --platforms blog --title Sample`（`build-notes` 是测试建栏时登记的合成题材）。
 
 | R01 步 | 旧操作及结果 | 现行操作及预期 | 测试 |
 |---|---|---|---|

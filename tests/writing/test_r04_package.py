@@ -20,6 +20,10 @@ BASE = "be5f7b790a06dee81cef4f5a7990c0058c8c65d3"
 TEMPLATE = "szw-init/templates/.gitignore"
 MODULE = "szw_core/storage.py"
 HELP = "szw-help/references/commands-catalog.md"
+ADRS = "szw-init/templates/adrs/"
+RENAMED = {"0001-no-benchmark-dumping.md": "0001-no-data-dumping.md",
+           "0002-tool-review-needs-action.md": "0002-advice-needs-action.md",
+           "0003-no-anxiety-farming.md": "0003-no-fear-appeal.md"}
 
 
 class PackageTests(unittest.TestCase):
@@ -39,6 +43,10 @@ class PackageTests(unittest.TestCase):
         self.runtime = set(baseline("ls-tree", "-r", "--name-only", f"{BASE}:skills/write")
                            .decode().splitlines())
         self.runtime.update({"szw_core/handoff.py", "szw_core/materials.py", "szw_core/transport.py"})
+        self.runtime.update({"szw-init/references/article-types.md", "szw-init/references/sample-style.md"})
+        for old, new in RENAMED.items():
+            self.runtime.remove(ADRS + old)
+            self.runtime.add(ADRS + new)
         paths = {"distribution/build.py", "distribution/install.py", "distribution/README.md", "LICENSE"}
         for name in paths | {"skills/write/" + path for path in self.runtime}:
             target = self.source / name

@@ -17,6 +17,7 @@ import unittest
 
 from faults import StoppedCLI
 from flow import S, T, new
+from output_fixture import init_input
 from r04_faults import pause
 from test_r02_scope import snapshot
 import test_r04_package as package
@@ -96,9 +97,10 @@ class InstallationTests(unittest.TestCase):
         flags = [opt for host in hosts for opt in ("--host", host)]
         return [str(release / "install.py"), action, *self.options, *flags]
 
-    def execute(self, args: list[str], *, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    def execute(self, args: list[str], *, cwd: Path | None = None,
+                data: dict | None = None) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-B", *args], cwd=cwd or self.cwd, env=self.env,
-                              capture_output=True, timeout=15)
+                              capture_output=True, timeout=15, input=json.dumps(data or {}).encode())
 
     def output(self, result: subprocess.CompletedProcess, code: int) -> bytes:
         self.assertEqual(result.returncode, code, result)
@@ -178,7 +180,8 @@ class InstallationTests(unittest.TestCase):
         if args[0] not in ("init", "check"):
             checked = self.core(directory, "check", cwd=here)
             self.assertEqual(checked["root"], str(self.column))
-        result = self.execute([cli, *args], cwd=here)
+        args, data = init_input(args)
+        result = self.execute([cli, *args], cwd=here, data=data)
         return json.loads(self.output(result, 0))
 
     def exercise(self, directory: Path) -> None:

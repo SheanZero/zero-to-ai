@@ -17,7 +17,7 @@ description: Create and register one article in a writing column. Use when start
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-new-article/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+读取或写入专栏前，先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败（退出码非 0）就停下，不读专栏资料，不回退外层，不就地建栏，告诉作者需要先建栏并指向 `szw-init`。旧版或嵌套目录另选独立目录。
 
 核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
@@ -25,8 +25,8 @@ description: Create and register one article in a writing column. Use when start
 
 ## 确认建文信息
 
-1. **文章标识**。从主题建议 `YYYY-MM-topic`，如 `2026-12-build-cache`。确认 `slug` 后使用。年月可省略，只允许小写英文字母、数字和连字符，首字符不能是连字符，保留名为 `quick` 和 `archived`。`--title` 是非空单行标题，省略时从 `slug` 去掉年月前缀并按词推断。
-2. **文章类型**。行业或趋势分析用 `industry-analysis`，程序员实践建议用 `programmer-advice`，产品评测用 `product-analysis`，技术文章用 `tech-blog`。
+1. **文章标识**。从主题建议 `YYYY-MM-topic`，如 `2026-12-morning-walk`。确认 `slug` 后使用。年月可省略，只允许小写英文字母、数字和连字符，首字符不能是连字符，保留名为 `quick` 和 `archived`。`--title` 是非空单行标题，省略时从 `slug` 去掉年月前缀并按词推断。
+2. **题材**。运行 `python3 -B "$installed/szw_core/cli.py" config get article_types` 读本专栏清单，按 `label` 和 `note` 请作者确认，`--type` 传对应的 `key`。专栏只有一个题材时可省略 `--type`。清单里没有合适的题材时先用 `szw-config` 整体替换清单，不要传未登记的键。
 3. **目标平台**。可选 `blog`、`wechat`、`x`、`xhs`，至少一项，不重复。需要核对默认值时运行 `python3 -B "$installed/szw_core/cli.py" config get default_platforms`。省略 `--platforms` 由核心读取配置，缺项时采用模板的 `blog,wechat`。取值报错时先核对 `config validate`，不要将配置损坏当作缺项。
 4. **可选关联**。只按作者指定的来源操作。`--from-inbox idea` 指 `inbox/pending/idea.md`，说明原件成功后将移到 `inbox/done/idea.md`。`--series engineering` 需要已有的 `series/engineering/INDEX.md`。两者都传单个名称，不含目录、盘符或路径跳转，素材名省略 `.md`。不扫描其他笔记或跟随素材中的路径。
 
@@ -35,12 +35,12 @@ description: Create and register one article in a writing column. Use when start
 将作者确认的值交给 `new`。以下示例分别展示普通建文和带关联的建文。每篇只运行一次对应命令。
 
 ```sh
-python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-build-cache --type tech-blog --title "两次构建"
+python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-morning-walk --type essay --title "清晨那条街"
 ```
 
 ```sh
-python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type tech-blog \
-  --title "缓存复测" --platforms blog,wechat --from-inbox idea --series engineering
+python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type essay \
+  --title "雨后的河堤" --platforms blog,wechat --from-inbox idea --series engineering
 ```
 
 核心按[文章契约](references/article-md-schema.md)和[正文模板](templates/ARTICLE.md)建立 `articles/<slug>/ARTICLE.md`，前置区含 `format_version: 2`。在 `.zero/STATE.md` 增加活动行，按需登记系列。三项完成后才在同一次可恢复写入中移动素材，`done` 保留原字节。不得手动先移件、删除素材、覆盖同名文件或重复追加系列。
@@ -55,8 +55,8 @@ python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-sample --type tech-bl
 |---|---|
 | 1 | 未建栏或缺专栏标志。进入新版目录，或另建专栏。 |
 | 2 | 活动、归档目录或索引已占用该 `slug`。先核对既有登记。 |
-| 3 | `slug` 非法，或默认平台读取时发现其他配置值无效。 |
-| 4 | 文章类型无效，或所用配置无法解析。 |
+| 3 | `slug` 非法，或读取配置时发现题材清单或其他配置值无效。 |
+| 4 | `--type` 缺少或未在本专栏登记（stderr 列出可用键），或所用配置无法解析。 |
 | 5 | 平台为空、未知或重复。 |
 | 6 | 待处理素材缺失、非文件或不可读。核对指定的 `pending` 原件。 |
 | 7 | 既有系列索引缺失、非文件或不可读。核对系列名。 |

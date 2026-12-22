@@ -8,9 +8,9 @@
 
 | 对话入口 | 可以做什么 | 核心操作 |
 |---|---|---|
-| [`/szw-init`](../../szw-init/SKILL.md) | 在明确指定的独立目录建栏。已有专栏可单独预览和刷新双指引，覆盖手改块或删除废弃块须逐项确认。 | `init`、`guides` |
-| [`/szw-config`](../../szw-config/SKILL.md) | 查看、校验、设置或重置配置，按阶段核对工具、模型和自动授权。 | `config` |
-| [`/szw-new-article`](../../szw-new-article/SKILL.md) | 建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。 | `new` |
+| [`/szw-init`](../../szw-init/SKILL.md) | 在明确指定的独立目录建栏：确认定位、读者、题材、平台、语言和编辑规则，可从指定样稿提取习惯。已有专栏可单独预览和刷新双指引，覆盖手改块或删除废弃块须逐项确认。 | `init`、`guides` |
+| [`/szw-config`](../../szw-config/SKILL.md) | 查看、校验、设置或重置配置，整体替换题材清单，按阶段核对工具、模型和自动授权。 | `config` |
+| [`/szw-new-article`](../../szw-new-article/SKILL.md) | 按本专栏题材建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。 | `new` |
 | [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情或验证索引。 | `progress` |
 | [`/szw-help`](../SKILL.md) | 离线查用法。明确请求后再给出专栏建议。 | `help`、`help --next` |
 | [`/szw-discuss`](../../szw-discuss/SKILL.md) | 讨论并确认写作意图，保存 01，或确认弃稿。也可仅凭对话独立追问选题，不读写专栏。 | `prepare discuss`、`commit discuss`、`abort discuss` |

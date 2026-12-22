@@ -45,7 +45,7 @@ python3 -B "$bundle/install.py" install --user --host claude --host codex &&
 | 任务 | Claude Code | Codex |
 |---|---|---|
 | 离线用法 | `/szw-help` | `$szw-help` |
-| 在指定目录建栏 | `/szw-init` | `$szw-init` |
+| 在指定目录建栏（确认题材、平台和编辑规则） | `/szw-init` | `$szw-init` |
 | 查看配置 | `/szw-config show` | `$szw-config show` |
 | 登记文章 | `/szw-new-article 缓存能缩短构建时间吗` | `$szw-new-article 缓存能缩短构建时间吗` |
 | 查询单篇 | `/szw-progress 2026-12-sample` | `$szw-progress 2026-12-sample` |
@@ -88,9 +88,9 @@ python3 -B "$installed/szw_core/cli.py" check &&
 
 | 阶段 | 配置组 | 明确执行时允许交给已授权工具的材料 |
 |---|---|---|
-| 查证 | `stages.research` | 选中的主张和匹配的公开出处、摘录。单核 C1 只给建议，不覆盖完整 02 |
-| 写稿 | `stages.write` | 意图、所需提纲、主张和证据、已确认风格、相关原稿和返修意见。仅改 S2 时限本节所需材料 |
-| 审稿 | `stages.review` | 当版全文、意图、结构、主张、证据和核对标准 |
+| 查证 | `stages.research` | 当前题材的名称和说明、选中的主张和匹配的公开出处、摘录。单核 C1 只给建议，不覆盖完整 02 |
+| 写稿 | `stages.write` | 当前题材的名称和说明、意图、所需提纲、主张和证据、已确认风格（含建栏样稿习惯的来源名和日期）、相关原稿和返修意见。仅改 S2 时限本节所需材料 |
+| 审稿 | `stages.review` | 当前题材的名称和说明、当版全文、意图、结构、主张、证据和核对标准 |
 
 授权保存在专栏内的 `.zero/szw-config.json`。能改这个文件的人也能改变发送目标和开关。来历不明时先通过 `szw-config show` 和 `szw-config validate` 核对，确认前不要外发。选中材料仍须检查隐私，不要在配置中放密钥。查询、准备、取消和手改重验均不调用外部工具。
 
@@ -112,6 +112,8 @@ python3 -B "$bundle/install.py" verify --project "$target" --host claude --host 
   python3 -B "$next_bundle/install.py" upgrade --project "$target" --host claude --host codex &&
   python3 -B "$next_bundle/install.py" verify --project "$target" --host claude --host codex
 ```
+
+升级只在新旧两版的运行文件清单相同时可用。清单不同（例如新版增加了参考文件）时 `upgrade` 和 `verify` 以 9 失败，旧安装原样保留，需另装到新项目目录。
 
 按目录独立处理。完整同版重试不写入。成功退出 0，stdout 是 JSON。部分或全部失败时查 stderr，保留成功目录，仅重试失败处。
 

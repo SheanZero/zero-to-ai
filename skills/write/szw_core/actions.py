@@ -98,6 +98,25 @@ def _set_stage(fields: dict, stage: str, key: str, value: object,
     fields[key] = value
 
 
+def _types(raw: str) -> list[dict]:
+    """题材清单整体替换，JSON 与逐项校验都在写入前完成。"""
+    try:
+        value = column.parse_json(raw)
+    except (ValueError, RecursionError) as exc:
+        raise Problem(3, "article_types 不是有效的 JSON 数组，请核对引号、括号和重复键。") from exc
+    column.require_types({"article_types": value})
+    return value
+
+
+def _protect_types(root: Path, types: list[dict]) -> None:
+    """只核对索引活动表。归档稿的题材可以从清单移除。"""
+    known = {item["key"] for item in types}
+    articles = column.read_column(root)[2]
+    missing = [f"{slug}（{meta['type']}）" for slug, meta in articles.items() if meta["type"] not in known]
+    if missing:
+        raise Problem(9, f"article_types 须包含活动文章使用的题材，请核对 {'、'.join(missing)}。")
+
+
 def config(root: Path, operation: str, path: str | None, raw: str | None, *,
            expected: tuple[str | None, str | None] = (None, None)) -> dict:
     """查看、取值与校验全程只读。按叶字段修改，保留停用及未知数据。"""
@@ -126,6 +145,11 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
             raise error
         return {"path": path, "value": value}
 
+    typed = path == "article_types"
+    if typed and operation == "reset":
+        raise Problem(2, "article_types 没有内置默认值，请用 config set article_types 提交完整清单。")
+    if path.startswith("article_types."):
+        raise Problem(2, "article_types 只能整体替换，请用 config set article_types 提交完整清单。")
     if path.partition(".")[0] == "format_version":
         raise Problem(2, f"{CONFIG} 的 format_version 为只读字段，请仅修改写作设置。")
 
@@ -137,7 +161,7 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
         keys = path.split(".")
         if isinstance(default, dict) or (default is MISSING and (operation == "reset" or keys[0] == "stages")):
             raise error
-        value = default if raw is None else _coerce(path, raw, default)
+        value = default if raw is None else _types(raw) if typed else _coerce(path, raw, default)
         parent = data
         for i, key in enumerate(keys[:-1], 1):
             field = _lookup(defaults, ".".join(keys[:i]))
@@ -152,6 +176,8 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
         else:
             parent[keys[-1]] = value
         column.validate_config(clean_config(data))
+        if typed:
+            _protect_types(root, value)
         changed = previous != json.dumps(parent)
         updates = {}
         if changed:
@@ -160,8 +186,11 @@ def config(root: Path, operation: str, path: str | None, raw: str | None, *,
 
         def check() -> None:
             _unchanged(root, {CONFIG: original}, code=10)
+            if typed:
+                _protect_types(root, value)
 
-        result = {"path": path, "value": value, "changed": changed, "custom": default is MISSING}
+        result = {"path": path, "value": value, "changed": changed,
+                  "custom": default is MISSING and not typed}
         return updates, (), None, check, result
 
     return storage.transaction(root, build)
@@ -231,13 +260,22 @@ def _associate(original: bytes, name: str, meta: dict) -> bytes:
     return original + entry + b" " + FORMAT_TAG + b"\n"
 
 
-def new(root: Path, slug: str, article_type: str, *, title: str | None = None,
+def _choose_type(slug: str, requested: str | None, types: list[dict]) -> str:
+    """只有一个题材时可省略。多题材或未登记时列出本专栏的键，不替作者选择。"""
+    keys = [item["key"] for item in types]
+    if requested is None and len(keys) == 1:
+        return keys[0]
+    if requested not in keys:
+        reason = "未指定题材" if requested is None else "题材未登记"
+        raise Problem(4, f"{slug} {reason}，请用 --type 选择 {', '.join(keys)}。")
+    return requested
+
+
+def new(root: Path, slug: str, article_type: str | None = None, *, title: str | None = None,
         platforms: str | None = None, source: str | None = None, series: str | None = None) -> dict:
     """先登记文章、活动行及系列，再由同一事务将指定素材原件移入 done。"""
     if not column.SLUG.fullmatch(slug) or slug in ("archived", "quick"):
         raise Problem(3, "文章 slug 无效，请以小写字母或数字开头，只用小写字母、数字和连字符，避开保留名。")
-    if article_type not in column.ARTICLE_TYPES:
-        raise Problem(4, f"{slug} 类型无效，请选择 {', '.join(column.ARTICLE_TYPES)}。")
     if title is None:
         topic = re.sub(r"^\d{4}-\d\d-", "", slug)
         title = " ".join(word.capitalize() for word in topic.split("-") if word) or slug
@@ -248,19 +286,18 @@ def new(root: Path, slug: str, article_type: str, *, title: str | None = None,
     article = f"{folder}/ARTICLE.md"
 
     def build() -> tuple:
+        originals = {folder: None, archive: None, CONFIG: safe_path(root, CONFIG).read_bytes()}
+        config = clean_config(column.parse_config(originals[CONFIG]))
+        kind = _choose_type(slug, article_type, column.require_types(config))
         if safe_path(root, folder).exists() or safe_path(root, archive).exists():
             raise Problem(2, f"{slug} 已存在，请核对文章目录或换用其他 slug。")
-        originals = {folder: None, archive: None}
         if platforms is None:
-            originals[CONFIG] = safe_path(root, CONFIG).read_bytes()
-            config = clean_config(column.parse_config(originals[CONFIG]))
             targets = config.get("default_platforms", initialize.config_defaults()["default_platforms"])
         else:
             targets = [p.strip() for p in platforms.split(",")]
         if not column.valid_platforms(targets):
             raise Problem(5, f"{slug} 平台无效，请从 {', '.join(column.PLATFORMS)} 中选择且不要重复。")
-        if platforms is None:
-            column.validate_config(config)
+        column.validate_config(config)
         move = material = None
         if source is not None:
             pending = f"inbox/pending/{_name(source)}.md"
@@ -280,7 +317,7 @@ def new(root: Path, slug: str, article_type: str, *, title: str | None = None,
         state = column.update_index(originals[STATE], slug, "created", today, create=True)
         column.read_column(root, invalid_code=8, unused_source=source)
 
-        meta = {"slug": slug, "title": title, "type": article_type, "target_platforms": targets,
+        meta = {"slug": slug, "title": title, "type": kind, "target_platforms": targets,
                 "status": "created", "created_at": today, "linked_series": series, "linked_inbox": source}
         updates = {article: _article(meta, material), STATE: state}
         if series is not None:

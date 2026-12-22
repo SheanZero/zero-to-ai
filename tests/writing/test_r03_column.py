@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from output_fixture import stamped
+from output_fixture import PROFILE, stamped
 from test_r02_scope import S, T, WRITE, snapshot
 
 DAY = "2026-12-01"
@@ -25,7 +25,7 @@ BODY = "\r\n# 作者原文\n\n## Source Material\r\nstatus: draft_done\n---\n结
 
 
 def article(slug: str, status: str = "created") -> bytes:
-    fields = (f"---\r\nformat_version: 2\nslug: {slug}\ntitle: '标题：{slug}'\n# 保留注释\r\ntype: tech-blog\n"
+    fields = (f"---\r\nformat_version: 2\nslug: {slug}\ntitle: '标题：{slug}'\n# 保留注释\r\ntype: build-notes\n"
               f"target_platforms: [blog, wechat]\nstatus: {status}\r\ncreated_at: {DAY}\n"
               "linked_series: null\nlinked_inbox: null\n---\r\n")
     return fields.encode() + BODY
@@ -47,7 +47,8 @@ class ColumnTests(unittest.TestCase):
         self.zero.mkdir(parents=True)
         (self.zero / "FORMAT").write_bytes(b"2\n")
         self.config = self.zero / "szw-config.json"
-        self.config.write_bytes((self.install / "szw-init/templates/szw-config.json").read_bytes())
+        config = json.loads((self.install / "szw-init/templates/szw-config.json").read_bytes())
+        self.config.write_text(json.dumps({**config, **PROFILE}), encoding="utf-8")
         self.pause = self.zero / ".continue-here"
         self.state = self.zero / "STATE.md"
         self.state.write_bytes(EMPTY.encode())
@@ -190,7 +191,7 @@ class ColumnTests(unittest.TestCase):
             self.rejected(4, self.column.read_config, self.root)
         for bad in ({"writing_lang": "hidden"}, {"hooks": None}, {"limits": {"quick_word_limit": True}},
                     {"style_capture": {"diff_threshold_pct": -1}}, {"default_platforms": ["hidden"]}):
-            self.config.write_bytes(json.dumps({**bad, **legacy}).encode())
+            self.config.write_bytes(json.dumps({**PROFILE, **bad, **legacy}).encode())
             message = self.rejected(3, self.column.read_config, self.root)
             self.assertNotIn("hidden", message)
 
@@ -212,7 +213,7 @@ class ColumnTests(unittest.TestCase):
         self.assertEqual(self.column.parse_article(rendered), expected)
         self.assertEqual(self.column.article_body(rendered), BODY)
         for bad in (data[1:], data.replace(b"---\r\n", b"", 2), data.replace(b"slug:", b"slug: a\nslug:"),
-                    data.replace(b"created_at:", b"unrelated:"), data.replace(b"tech-blog", b"invalid"),
+                    data.replace(b"created_at:", b"unrelated:"), data.replace(b"build-notes", b"Build Notes"),
                     data.replace(b"created\r", b"unknown\r"), data.replace(b"blog, wechat", b"blog, bad"),
                     data.replace(b"series: null", b"series: ../escape"), data.replace(b"slug:", b"slug: /")):
             self.rejected(9, self.column.parse_article, bad)

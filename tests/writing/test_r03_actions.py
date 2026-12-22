@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import PROFILE, TYPE
 from test_r02_scope import ARTICLE, PROBE, S, STATE, T, WRITE, snapshot
 from test_r03_reading import ACTIVE, ROW_T, metadata
 
@@ -20,7 +21,7 @@ DONE = "inbox/done/idea.md"
 SERIES = "series/test/INDEX.md"
 FOLDER = f"articles/{S}"
 ARCHIVED = f"articles/archived/{S}"
-NEW = ("new", "--slug", S, "--type", "tech-blog")
+NEW = ("new", "--slug", S, "--type", TYPE)
 FROM = ("--from-inbox", "idea")
 LINK = ("--series", "test")
 ABORT = ("abort", "discuss", "--slug", S)
@@ -40,8 +41,8 @@ class ActionCase(unittest.TestCase):
         install = self.base / "isolated install"
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
-        subprocess.run([*self.cli, "init", self.root], check=True, capture_output=True,
-                       input=b"", cwd=self.base, timeout=10)
+        subprocess.run([*self.cli, "init", self.root, "--profile"], check=True, capture_output=True,
+                       input=json.dumps(PROFILE).encode(), cwd=self.base, timeout=10)
         subprocess.run([*self.cli, "check"], check=True, capture_output=True,
                        input=b"", cwd=self.root, timeout=10)
         self.config = self.root / CONFIG
@@ -140,7 +141,7 @@ class ActionTests(ActionCase):
         for raw in (b"{", b"[]", b'{"a":0,"a":1}', b'{"a":NaN}', b"\xff"):
             self.config.write_bytes(raw)
             self.invoke("config", "set", "hooks.stop", "true", code=4)
-        self.config.write_bytes(b'{"writing_lang":"invalid"}')
+        self.config.write_text(json.dumps({**PROFILE, "writing_lang": "invalid"}), encoding="utf-8")
         self.invoke("config", "validate", code=3)
         self.invoke("config", "set", "hooks.stop", "true", code=3)
         self.invoke("config", "reset", "writing_lang", changed=(CONFIG,))
@@ -151,8 +152,8 @@ class ActionTests(ActionCase):
         self.invoke("new", cwd=self.base, code=1)
         self.invoke("config", "set", str(self.external), "x", code=2)
         self.invoke("new", code=9)
-        self.invoke("new", "--slug", "../escape", "--type", "tech-blog", code=3)
-        self.invoke("new", "--slug", "archived", "--type", "tech-blog", code=3)
+        self.invoke("new", "--slug", "../escape", "--type", TYPE, code=3)
+        self.invoke("new", "--slug", "archived", "--type", TYPE, code=3)
         self.invoke("new", "--slug", S, "--type", "other", code=4)
         for arg in ("", ",", "x,x", "other"):
             self.invoke(*NEW, "--platforms", arg, code=5)
@@ -189,7 +190,7 @@ class ActionTests(ActionCase):
         self.assertEqual(self.done.read_bytes(), b"only copy")
         self.assertEqual(self.invoke("progress", "validate")["active_count"], 1)
         self.invoke(*NEW, *FROM, *LINK, code=2)
-        self.invoke("new", "--slug", T, "--type", "tech-blog", *FROM, *LINK, code=9)
+        self.invoke("new", "--slug", T, "--type", TYPE, *FROM, *LINK, code=9)
 
     def test_v15_series_inbox_title_and_source_identity(self) -> None:
         watch = self.other()
@@ -220,7 +221,7 @@ class ActionTests(ActionCase):
         self.assertEqual(prepared["source_material"].encode(), MATERIAL)
         self.assertEqual(prepared["target_platforms"], ["wechat", "x"])
         self.done.rename(self.pending)
-        retry = ("new", "--slug", "another", "--type", "tech-blog", *FROM, *LINK)
+        retry = ("new", "--slug", "another", "--type", TYPE, *FROM, *LINK)
         self.assertIn(S, self.invoke(*retry, code=9, watch=watch))
         request = self.prepare(watch=watch)
         self.invoke(*ABORT, request=request, watch=watch,

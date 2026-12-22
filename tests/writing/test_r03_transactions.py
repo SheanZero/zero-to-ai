@@ -13,12 +13,13 @@ import tempfile
 import unittest
 
 from faults import pause
+from output_fixture import PROFILE, TYPE
 from test_r02_scope import S, STATE, T, WRITE, snapshot
 from test_r03_reading import ACTIVE, BRIEF, OUTLINE, RESEARCH, ROW_T, metadata
 
 CONFIG = ".zero/szw-config.json"
 SET = ("config", "set", "writing_lang", "en")
-NEW = ("new", "--slug", S, "--type", "tech-blog", "--title", "一条想法")
+NEW = ("new", "--slug", S, "--type", TYPE, "--title", "一条想法")
 ABORT = ("abort", "discuss", "--slug", S)
 SERIES = "series/practice/INDEX.md"
 PENDING = "inbox/pending/idea.md"
@@ -32,7 +33,7 @@ ALTERNATE = "2026-12-alternate"
 
 
 def convert(slug: str = S) -> tuple[str, ...]:
-    return ("new", "--slug", slug, "--type", "tech-blog", "--title", "一条想法",
+    return ("new", "--slug", slug, "--type", TYPE, "--title", "一条想法",
             "--series", "practice", "--from-inbox", "idea")
 
 
@@ -46,7 +47,7 @@ class TransactionTests(unittest.TestCase):
         install = self.base / "installed"
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = install / "szw_core/cli.py"
-        self.command("init", str(self.root), readonly=False)
+        self.command("init", str(self.root), "--profile", data=PROFILE, readonly=False)
         self.assertEqual(self.command("check")["root"], str(self.root))
         self.state = self.root / STATE
         self.pending = self.root / PENDING

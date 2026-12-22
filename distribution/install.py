@@ -37,6 +37,8 @@ szw-discuss/references/topic-grill.md
 szw-help/SKILL.md
 szw-help/references/commands-catalog.md
 szw-init/SKILL.md
+szw-init/references/article-types.md
+szw-init/references/sample-style.md
 szw-init/templates/.gitignore
 szw-init/templates/ADR.md
 szw-init/templates/AGENTS.md
@@ -46,9 +48,9 @@ szw-init/templates/EDITORIAL_CONTEXT.md
 szw-init/templates/README.md
 szw-init/templates/ROADMAP.md
 szw-init/templates/STATE.md
-szw-init/templates/adrs/0001-no-benchmark-dumping.md
-szw-init/templates/adrs/0002-tool-review-needs-action.md
-szw-init/templates/adrs/0003-no-anxiety-farming.md
+szw-init/templates/adrs/0001-no-data-dumping.md
+szw-init/templates/adrs/0002-advice-needs-action.md
+szw-init/templates/adrs/0003-no-fear-appeal.md
 szw-init/templates/guides.md
 szw-init/templates/szw-config.json
 szw-new-article/SKILL.md

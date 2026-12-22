@@ -1,6 +1,6 @@
 ---
 name: szw-init
-description: Initialize a writing column or independently preview and refresh its CLAUDE.md and AGENTS.md. Use when starting a column or updating writing instructions while preserving author edits.
+description: Initialize a writing column with confirmed positioning, readers, article types, platforms, editorial rules and optional sample habits, or preview and refresh its CLAUDE.md and AGENTS.md. Use when starting a column or updating writing instructions while preserving author edits.
 ---
 
 # szw-init
@@ -12,14 +12,15 @@ description: Initialize a writing column or independently preview and refresh it
 
 ## 何时不用（When not to use）
 
-- 已有专栏查看进度用 `/szw-progress`，创建文章用 `/szw-new-article`，修改配置用 `/szw-config`。
+- 已有专栏查看进度用 `/szw-progress`，创建文章用 `/szw-new-article`，修改配置或题材清单用 `/szw-config`。
 - 旧版、未知格式或嵌套专栏不得就地重建。另选独立目录。不要自行补写标志、配置或覆盖原件。
+- 专栏建成后补充样稿习惯不在本入口范围。
 
 ## 开始前
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-init/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-用作者本次指定的目录、定位和编辑要求建栏，不依赖历史会话。建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选。
+用作者本次指定的目录、定位和编辑要求建栏，不依赖历史会话。建栏前不读取专栏资料，不扫描、自动收录、移动或重写作者原稿。已有笔记可由作者直接提供节选，作者点名的样稿文件按[读取边界](references/sample-style.md#读取边界)只读一次。
 
 对已有专栏的任何读取，先在专栏中运行 `python3 -B "$installed/szw_core/cli.py" check`。它检查最近的 `.zero/FORMAT` 是否为 `2` 加 LF，并检查配置文件类型。失败就地停止，不回退外层，不读取配置、暂停记录、索引、指引或原稿。新建由 `init` 直接检查指定目标及祖先，不能把 `check` 未通过当作允许重建的依据。
 
@@ -27,37 +28,52 @@ description: Initialize a writing column or independently preview and refresh it
 
 ## 新建专栏
 
-按需逐项向作者确认，已说明的内容直接复用。
+逐项向作者确认，每次只问一组，已说明的内容直接复用。顺序如下。
 
-1. 专栏要回答什么问题？读者能带走什么？
-2. 主要读者和次要读者是谁？
-3. 行业分析、程序员建议、产品分析和技术文章各占多少？
-4. 用中文、英文还是中英混排？哪些术语需要固定写法？
-5. 哪些主题不写？论点需要什么证据？希望保留哪些表达习惯？
+1. **定位与读者收益**。专栏要回答什么问题？读者能带走什么？对应 `vision`、`positioning`、`payoff`。定位还没想清就停在对话里，不落盘。
+2. **读者**。主要读者和次要读者是谁，明确不写给谁？对应 `primary`、`secondary`、`avoid`。
+3. **题材**。读[题材示例](references/article-types.md)，按作者描述挑两三条相近的供采纳、改写，作者也可自拟。每个题材确认名称、稳定键名和一条侧重说明。至少一个、最多 12 个，没有默认题材。不询问各题材占比。
+4. **平台**。`blog`、`wechat`、`x`、`xhs` 中选，至少一个。作者不指定时说明默认 `blog`、`wechat`。
+5. **语言**。写作语言 `zh`、`en` 或 `mixed`，展示该语言的默认语言规则，逐条请作者保留、改写或增删。
+6. **编辑规则**。按章节展示编辑原则、术语、写与不写的范围、论证标准和写作规则的默认条目，逐章确认，作者可逐条改写或增删。说明引用写作 `§N.M`，删除或重排条目会改变编号。
+7. **示例编辑决定**。逐条展示[示例决定](templates/adrs/)并单独确认，默认一条都不选。改过规则时核对它引用的条目仍存在，必要时用 `decision_refs` 改指。
+8. **样稿（可选）**。问作者是否提供样稿。提供时按[样稿方法](references/sample-style.md)提取、逐条确认；没有或不想提供就跳过。
 
-按[模板说明](./templates/README.md)展示[专栏定位](./templates/COLUMN.md)、[写作规则](./templates/EDITORIAL_CONTEXT.md)和[选题计划](./templates/ROADMAP.md)，未定内容向作者说明默认值。[示例编辑决定](./templates/adrs/)须逐条确认。取消或定位未定时不落盘。
+按[模板说明](templates/README.md)展示[专栏定位](templates/COLUMN.md)、[写作规则](templates/EDITORIAL_CONTEXT.md)和[选题计划](templates/ROADMAP.md)，未定内容向作者说明默认值。取消或定位未定时不落盘：不运行 `init`，不写任何文件，报告 `未写入`。
 
-说明查证、写稿、审稿均为 `current/default/false`，默认手动。作者可为每条指令自选工具，无需互调或更改配置。建栏不收集凭据，`--profile` 不接受阶段授权。需要自动调用时，在建栏完成并通过 `check` 后，另按 [模板说明](./templates/README.md#定位字段)用 `szw-config` 逐阶段确认目标和范围。
+说明查证、写稿、审稿默认手动，均为 `current/default/false`。同时提示：以后若开启自动交接，当前题材说明和带来源名的已确认风格会随材料发出给所选工具。作者可为每条指令自选工具，无需互调或更改配置。建栏不收集凭据，`--profile` 不接受阶段授权。需要自动调用时，在建栏完成并通过 `check` 后，另按[模板说明](templates/README.md#定位字段)用 `szw-config` 逐阶段确认目标和范围。
+
+最后汇总定位、读者、题材、平台、语言、规则、决定和接受的样稿习惯，请作者确认后才建栏。
 
 ### 确认后一次建栏
 
-`$target` 是作者指定的目录，不能省略。将确认后的字段通过标准输入传入。示例中的文字和决定编号均须按本次确认替换。
+`$target` 是作者指定的目录，不能省略。确认后的字段经标准输入传入。实际执行时把 `$installed` 和 `$target` 换成绝对路径直接写进命令：整条是一个命令加一个定界符带引号的 heredoc，不用变量赋值、`cd`、`;`、`&&`、管道或重定向。示例中的文字和编号须按本次确认替换。
 
 ```sh
-python3 -B "$installed/szw_core/cli.py" init "$target" --name "工程记录" --profile <<'JSON'
+python3 -B "$installed/szw_core/cli.py" init "$target" --name "傍晚散步" --profile <<'JSON'
 {
-  "vision": "让读者能复现一次工程决策。",
-  "positioning": "围绕一次真实取舍，说明约束、证据与适用范围。",
-  "primary": "一线开发者",
+  "vision": "写日常里停下来的片刻。",
+  "payoff": "读完能想起自己身边类似的时刻。",
+  "primary": "喜欢读短随笔的人",
+  "article_types": [
+    {"key": "essay", "label": "随笔", "note": "从亲身经历写起，保留个人感受，不下普遍结论。"}
+  ],
+  "platforms": ["blog"],
   "writing_lang": "zh",
   "decisions": ["0002"]
 }
 JSON
 ```
 
-接受全部默认值时可省略 `--profile` 及输入，省略 `--name` 时用目录名。成功后按 JSON 报告 `root`、`format`、`created` 和 `decisions`。两份指引、[索引](./templates/STATE.md)、[配置](./templates/szw-config.json)、[忽略规则](./templates/.gitignore)和全部资料同次写入。已有未标记指引和忽略文件只在原文末尾追加。已有受管标记、同名专栏资料、链接或文件类型冲突则整次停止。
+只有 `article_types` 必填，其余字段省略即取[默认值](templates/README.md#定位字段)。省略 `--name` 时用目录名。规则字段是单行文字数组，接受的样稿习惯放 `style_patterns`。退出 9 时按 stderr 指出的字段修正后重新向作者确认，目标目录未写入。
 
-成功报告 `## COLUMN INIT COMPLETE`、专栏位置、定位、采纳的编辑决定和保留原件，建议用 `/szw-new-article` 创建第一篇文章。失败报告 `## COLUMN INIT BLOCKED`、目标、原因及处理方式，不提交 Git 变更。
+成功后按 JSON 报告 `root`、`format`、`created` 和 `decisions`。两份指引、[索引](templates/STATE.md)、[配置](templates/szw-config.json)、[忽略规则](templates/.gitignore)和全部资料同次写入，有接受的样稿习惯时含 `.zero/style-profile.md`。已有未标记指引和忽略文件只在原文末尾追加。已有受管标记、同名专栏资料、链接或文件类型冲突则整次停止。
+
+成功报告 `## COLUMN INIT COMPLETE`、专栏位置、定位、题材、平台、采纳的编辑决定和保留原件，建议用 `/szw-new-article` 创建第一篇文章。失败报告 `## COLUMN INIT BLOCKED`、目标、原因及处理方式，不提交 Git 变更。
+
+## 标准输入调用被拒
+
+经标准输入传 JSON 的调用被宿主拒绝时（权限拒绝、沙箱拦截等），立即停下，本轮不再调用任何工具。原样给出完整命令（含 heredoc 和全部 JSON），请作者自己执行后把输出（含退出码和 stderr）贴回。不换写法，不改用管道或 here-string，不写临时文件，不改用其他工具代为提交。收到输出后按结果继续，版本过期时重新准备。
 
 ## 独立刷新双指引
 

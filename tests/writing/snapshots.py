@@ -16,6 +16,7 @@ from typing import Optional
 
 from flow import (FAILED, FILES, REDRAFT, S, STATE, T, WRITE, arguments, new, payload,
                   snapshot)
+from output_fixture import PROFILE
 
 FIXTURE = Path(__file__).with_name("fixtures") / "r03.json"
 PENDING = "inbox/pending/idea.md"
@@ -158,7 +159,7 @@ def replay(*, fixed: bool) -> list[Step]:
                 compare(name, before, step.after)
             return result
 
-        call("init", "init", str(root), "--name", "构建笔记")
+        call("init", "init", str(root), "--name", "构建笔记", "--profile", data=PROFILE)
         checked = call("check", "check")
         if checked != {"root": str(root), "format": 2}:
             raise AssertionError(checked)

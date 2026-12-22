@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from faults import pause
 from flow import PipelineCase, S, arguments, snapshot
+from output_fixture import PROFILE
 from test_r02_scope import PROBE
 from test_r03_actions import ActionCase, CONFIG
 
@@ -118,8 +119,8 @@ class StageConfigTests(ActionCase):
                     visible = self.invoke("config", "show")
                     self.assertEqual(visible, settings)
                     self.assertIs(column.stage_settings(visible, stage)["auto"], False)
-        self.config.write_bytes(b"{}")
-        self.assertEqual(self.invoke("config", "show"), {})
+        self.config.write_text(json.dumps(PROFILE), encoding="utf-8")
+        self.assertEqual(self.invoke("config", "show"), PROFILE)
         for stage in STAGES:
             self.assertEqual(column.stage_settings({}, stage), DEFAULT)
 

@@ -63,7 +63,7 @@ Apply these when editing anything under `skills/write/` or testing it. The [comm
 
 **Column access.**
 
-- `init "$target"` checks an explicitly chosen existing directory and its ancestors. A failed `check` never implies permission to initialize.
+- `init "$target"` checks an explicitly chosen existing directory and its ancestors, and takes `--profile` JSON that must declare `article_types`. A failed `check` never implies permission to initialize.
 - Run `check` before reading configuration, pause records, indexes, guides or drafts. It requires independent regular files at the nearest `.zero/FORMAT` (exactly `2` and LF) and `.zero/szw-config.json`. On failure stop there, even for queries or refreshes. Leave older projects untouched: no reading their contents, no fallback to an outer Column, no added marker, no migration.
 - Use only filtered `config` output and leave local settings unopened. Static `help` and a [standalone interview](skills/write/szw-discuss/references/topic-grill.md) need no Column. Guide updates are a separate `szw-init` request.
 - `new` registers the article, its index row and any requested existing series link before moving an inbox note from `pending` to `done`. Resolve an existing draft by explicit slug, current article directory, unique valid pause record, then sole active draft. Stop at an invalid target or ambiguity. `progress` and `help --next` recommend and grant no write permission.
@@ -75,6 +75,8 @@ Apply these when editing anything under `skills/write/` or testing it. The [comm
 - Research, writing and review default to manual. Before [enabling one stage](skills/write/szw-config/SKILL.md), confirm the CLI, model and material with the author. Only Claude Code and Codex support automatic calls, and changing the target disables that stage. Queries, preparation, cancellation and revalidation send no material.
 - On an explicit execution request for an authorized stage, call `handoff <stage> --slug <slug>` with the original ordinary preparation version on stdin and the same scope. The core selects the materials. Review the returned `content` locally and keep every decision with the author. On failure explain the manual steps. After a host change, repeat `check`, article selection and preparation.
 - To archive an abandoned draft, use `prepare discuss --action abort` and `abort discuss` with explicit confirmation and a reason. Versions from other actions are invalid.
+
+**Article types and rules.** Each Column declares its own types in the `article_types` setting. The core has no built-in types, `new --type` accepts only declared keys, and `config set article_types` replaces the whole list. Rules in `EDITORIAL_CONTEXT.md` are numbered and cited as `§N.M`. All five `prepare` stages return the current type and the rule index. Setup writes `CLAUDE.md` and `AGENTS.md`. `AGENTS.md` serves Codex and Antigravity, which the author runs manually. Handoff material adds the current type's `label` and `note`, and confirmed style may carry sample source names and dates.
 
 **Article state** lives in two files of the Column. `.zero/STATE.md` lists active and recently completed articles. `articles/<slug>/ARTICLE.md` holds per-article metadata and status, moving `created` → `brief_done` → `research_done` → `outline_done` → `draft_done` → `review_failed` or `review_passed`. Discussion can archive an abandoned article. Publishing, normal completion and pause or resume are still planned.
 
@@ -120,7 +122,9 @@ For a manual check, set `installed` to the absolute path of a complete test inst
   set -e
   target=$(mktemp -d /tmp/szw-column.XXXXXXXX)
   cd "$target"
-  python3 -B "$installed/szw_core/cli.py" init "$target"
+  python3 -B "$installed/szw_core/cli.py" init "$target" --profile <<'JSON'
+{"article_types": [{"key": "build-notes", "label": "构建记录", "note": "写明运行条件和对照结果。"}]}
+JSON
   python3 -B "$installed/szw_core/cli.py" check
   python3 -B "$installed/szw_core/cli.py" guides
 )

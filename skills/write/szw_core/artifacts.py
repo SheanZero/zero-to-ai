@@ -85,6 +85,37 @@ def headings(text: str, level: int = 2) -> list[Heading]:
     return result
 
 
+def rule_index(text: str) -> list[dict[str, str]]:
+    """列出 ## N. 标题 下顶格的 M. 条目，引用写作 §N.M。紧随条目的缩进行并入同一条。"""
+    rules = []
+    chapters = set()
+    for h in headings(text):
+        chapter = re.fullmatch(r"([0-9]+)\.[ \t]+(.+)", h.title)
+        if not chapter:
+            continue
+        number = int(chapter[1])
+        if number in chapters:
+            raise Problem(9, f"第 {number} 章的编号重复，请改为不同的章节编号。")
+        chapters.add(number)
+        items = {}
+        current = end = None
+        for start, stop, line in markdown_lines(text[h.body:h.end]):
+            item = re.fullmatch(r"([0-9]+)\.[ \t]+(.*\S)[ \t]*", line)
+            if item:
+                current = int(item[1])
+                if current in items:
+                    raise Problem(9, f"§{number}.{current} 的条目编号重复，请改为不同的编号。")
+                items[current] = item[2]
+            elif current is not None and start == end and line.startswith("  ") and line.strip():
+                items[current] += " " + line.strip()
+            else:
+                current = None
+            end = stop
+        rules.extend({"id": f"{number}.{key}", "section": chapter[2], "text": value}
+                     for key, value in items.items())
+    return rules
+
+
 def brief_thesis(text: str) -> str:
     """提交与回填共用同一个主旨。仅提取 C 编号时不要求 01 已写完。"""
     blocks = [h for h in headings(text) if h.title == "Thesis"]

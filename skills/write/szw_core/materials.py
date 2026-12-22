@@ -73,6 +73,17 @@ def _check_material(item: object, root: Path) -> None:
         raise Problem(9, "交接材料结构异常，请核对原件。")
 
 
+def _check_all(data: dict, root: Path) -> None:
+    """题材说明和已确认风格由作者另行维护，未通过时先指明是哪一份。"""
+    for key, name in (("article_type", "题材说明"), ("style", "已确认风格")):
+        if key in data:
+            try:
+                _check_material(data[key], root)
+            except Problem as exc:
+                raise Problem(exc.code, f"{name}未通过外发检查。{exc}") from None
+    _check_material(data, root)
+
+
 def _sources(root: Path, slug: str, claims: dict) -> list[dict]:
     """逐条匹配 Used in。旧条目不含主张摘要，01 重做后不能凭相同编号推断关系。"""
     article = reading._text(root, f"articles/{slug}/ARTICLE.md") or ""
@@ -127,8 +138,11 @@ def _feedback(report: str, parsed: dict, section: str | None) -> list[str]:
 
 
 def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
-           selected: list[str] | None) -> dict:
-    """只在确认提交前置后调用。重写时不将失效稿、手改或历史快照当作依据。"""
+           selected: list[str] | None, kind: dict) -> dict:
+    """只在确认提交前置后调用。重写时不将失效稿、手改或历史快照当作依据。
+
+    kind 是当前文章的题材，只取名称和说明，不带键名、其他题材或编辑规则。
+    """
     if stage == "research":
         claims = artifacts.parse_artifacts({"discuss": files["discuss"]})["claims"]
         if selected is not None:
@@ -160,5 +174,6 @@ def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
                 data["style"] = style
             if "review" in valid and (feedback := _feedback(valid["review"], parsed, section)):
                 data["feedback"] = feedback
-    _check_material(data, root)
+    data = {"article_type": {key: kind[key] for key in ("label", "note")}, **data}
+    _check_all(data, root)
     return data

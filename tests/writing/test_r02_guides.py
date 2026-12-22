@@ -12,7 +12,7 @@ import sys
 import tempfile
 import unittest
 
-from output_fixture import HEADER
+from output_fixture import HEADER, PROFILE, init_input
 from test_r02_scope import PROBE, WRITE, snapshot
 
 GUIDES = ("CLAUDE.md", "AGENTS.md")
@@ -54,6 +54,7 @@ class GuideTests(unittest.TestCase):
     def invoke(self, *args: str, code: int = 0, data: dict | None = None,
                cwd: Path | None = None, changed: set[str] | None = None) -> dict:
         """每次对比临时树内全部路径和字节，预览、拒绝及幂等刷新还须没有写入事件。"""
+        args, data = init_input(args, data)
         self.log.write_bytes(b"")
         before = snapshot(self.root)
         env = dict(os.environ, PYTHONPATH=str(self.root), WATCHED=json.dumps(list(map(str, self.watched))),
@@ -105,11 +106,11 @@ class GuideTests(unittest.TestCase):
         (self.column / "articles/untouched.md").write_bytes(notes)
         (self.column / "wiki").mkdir()
         (self.column / "wiki/source.md").write_bytes(notes)
-        adoption = "editorial-adr/0002-tool-review-needs-action.md"
+        adoption = "editorial-adr/0002-advice-needs-action.md"
         result = self.invoke(
             "init", ".", "--name", "合成专栏", "--profile",
-            data={"decisions": ["0002"], "vision": "找出变化的原因", "primary": "读者甲",
-                  "terms": "采用全称。", "writing_lang": "mixed", "vault": {"path": "/old/path"}},
+            data={**PROFILE, "decisions": ["0002"], "vision": "找出变化的原因", "primary": "读者甲",
+                  "terms": ["采用全称。"], "writing_lang": "mixed", "vault": {"path": "/old/path"}},
             changed=FILES | DIRECTORIES - {"articles"} | {adoption})
         self.assertEqual(result["decisions"], ["0002"])
         for name in (".gitignore", *GUIDES):
@@ -128,7 +129,7 @@ class GuideTests(unittest.TestCase):
         for title in ("bad\nname", "bad\rname", "<column_name>", "<!-- szw-init:other -->"):
             self.invoke("init", ".", "--name", title, code=9)
         for data in ({"decisions": ["../other"]}, {"decisions": "0001"}, {"primary": "<date>"}):
-            self.invoke("init", ".", "--profile", data=data, code=9)
+            self.invoke("init", ".", "--profile", data={**PROFILE, **data}, code=9)
         link = self.root / "alias"
         link.symlink_to(self.column)
         self.invoke("init", str(link), code=9)

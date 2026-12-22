@@ -59,7 +59,7 @@
 <!-- szw-init:auto-start [section: style-prefs, version: 2.0] -->
 ## 6. 写作风格
 
-遵循专栏的语言设置和 `EDITORIAL_CONTEXT.md`。技术术语优先使用作者确认的定义。只采用作者明确确认的风格偏好，出现频次不能代替确认。保留待核实的候选供讨论。
+遵循专栏的语言设置和 `EDITORIAL_CONTEXT.md`。术语优先使用作者确认的定义。只采用作者明确确认的风格偏好，出现频次不能代替确认。保留待核实的候选供讨论。
 <!-- szw-init:auto-end [section: style-prefs] -->
 
 <!-- szw-init:auto-start [section: startup-check, version: 2.0] -->

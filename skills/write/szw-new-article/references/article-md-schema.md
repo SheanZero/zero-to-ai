@@ -11,7 +11,7 @@ UTF-8 文本。文件首行和字段结束行独占 `---`。每行一个 `key: v
 format_version: 2
 slug: 2026-12-sample
 title: "缓存复测"
-type: tech-blog
+type: essay
 target_platforms: ["blog", "wechat"]
 status: created
 created_at: 2026-12-16
@@ -25,7 +25,7 @@ linked_inbox: idea
 | `format_version` | 核心生成的文件格式号为整数 2。旧版或无此字段的输入可直接使用，不补标或迁移。 |
 | `slug` | 必填。匹配 `^[a-z0-9][a-z0-9-]*$`，排除 `quick` 和 `archived`。与目录名和索引一致，创建后不可改。 |
 | `title` | 必填。可打印的非空单行标题。 |
-| `type` | 必填。`industry-analysis`、`programmer-advice`、`product-analysis`、`tech-blog` 四选一。 |
+| `type` | 必填。题材键。建文时须是本专栏配置 `article_types` 中登记的 `key`。已归档等不在活动表的文章只检查写法。 |
 | `target_platforms` | 必填。`blog`、`wechat`、`x`、`xhs` 中的非空无重复数组。讨论正式提交可按作者选择更新。 |
 | `status` | 必填。建文为 `created`，下文列出全部状态。 |
 | `created_at` | 必填。建文的本地日期 `YYYY-MM-DD`，不可改。 |

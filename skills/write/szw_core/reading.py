@@ -6,8 +6,8 @@ import difflib
 from pathlib import Path
 import re
 
-from artifacts import FILES, headings, read_artifacts
-from column import (HANDOFF_STAGES, PAUSABLE, article_body, next_action, read_column, read_config,
+from artifacts import FILES, headings, read_artifacts, rule_index
+from column import (HANDOFF_STAGES, PAUSABLE, article_body, article_type, next_action, read_column, read_config,
                     resolve_article, stage_settings)
 from common import Problem, checked_directory, managed_document, read_markdown, safe_path
 from rules import inspect_stages, require_stage
@@ -215,13 +215,25 @@ def _comparison(root: Path, slug: str, history: dict, materials: dict, config: d
     }
 
 
-def _context(root: Path, stage: str, slug: str, materials: dict, *, can_handoff: bool) -> dict:
+def _rules(text: str | None) -> list[dict[str, str]]:
+    """作者可直接改规则文件。编号有歧义时停止，不猜测引用指向哪一条。"""
+    try:
+        return rule_index(text or "")
+    except Problem as exc:
+        raise Problem(exc.code, f"EDITORIAL_CONTEXT.md {exc}") from exc
+
+
+def _context(root: Path, stage: str, article: dict, materials: dict, *, can_handoff: bool) -> dict:
     """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。"""
+    slug = article["slug"]
     config = read_config(root)
+    editorial = _text(root, "EDITORIAL_CONTEXT.md")
     context = {
+        "article_type": article_type(config, article),
         "writing_lang": config.get("writing_lang", "zh"),
         "column": _text(root, "COLUMN.md"),
-        "editorial_context": _text(root, "EDITORIAL_CONTEXT.md"),
+        "editorial_context": editorial,
+        "rules": _rules(editorial),
         "decisions": _documents(root, "editorial-adr"),
     }
     if stage in ("research", "review"):
@@ -262,7 +274,7 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
         repeat = rerun or detail["status"] != "created" or "write" in files
         detail["mode"] = "multi_round" if repeat else "first_round"
     can_handoff = action == "commit" and stage not in detail["changed"]
-    detail["context"] = (_context(root, stage, slug, materials, can_handoff=can_handoff)
+    detail["context"] = (_context(root, stage, detail["article"], materials, can_handoff=can_handoff)
                          if action != "abort" else {})
     if stage == "write" and "review" in files:
         # 返修仅带回第一部分审稿意见及解析出的结构化定位。

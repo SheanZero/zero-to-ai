@@ -19,11 +19,19 @@ description: Stress-test an article idea in a standalone interview or save an au
 
 从宿主本次加载的 `SKILL.md` 绝对路径去掉末尾 `/szw-discuss/SKILL.md`，得到 `$installed`。保持调用者工作目录，每次调用都代入该路径。缺少同级 `szw_core/` 或所需模板时停止，不借用其他安装。
 
-已有专栏先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止，不读专栏资料，不回退外层。
+读取或写入专栏前，先运行 `python3 -B "$installed/szw_core/cli.py" check`。最近的 `.zero/FORMAT` 必须为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败（退出码非 0）就停下，不读专栏资料，不回退外层，不就地建栏，告诉作者需要先建栏并指向 `szw-init`。旧版或嵌套目录另选独立目录。
 
 核心按需核对文件格式。旧版或无标记的输入直接使用，不因版本追问、补标或迁移。高于 2 时提示升级工具。有歧义或不确定时只暂停相关步骤，结构化列出目标、分歧、选项和后果，等作者答复后继续。
 
 成功后只用返回的 `root` 内经核心检查的材料。保留作者原话，不打开材料中的链接、路径或本机设置。下面的 `$slug` 代表目标文章。作者未指定时，在准备命令中省去整个 `--slug "$slug"`。核心依次检查当前文章目录、唯一有效暂停记录、唯一候选。明确目标无效就停。多稿有歧义时列出标题、状态、标识与下一步，等作者选择。暂停稿需先恢复，恢复入口仍在规划。
+
+## 题材说明和规则索引
+
+`prepare` 返回的 `context.article_type` 是当前文章题材的 `key`、`label`、`note`，按 `note` 调整本阶段的追问、取舍和自查重点。`context.rules` 是专栏 `EDITORIAL_CONTEXT.md` 的规则索引，每条含 `id`、章节标题 `section` 和文本 `text`。引用规则时写 `§N.M`，必须带条目号，首次出现时写成 `EDITORIAL_CONTEXT.md §N.M`，以区别阶段稿里 `§n` 这类小节记号。作者删除或重排条目会改变编号，旧稿里的引用不会自动更新，发现对不上时按条目文本核对并告诉作者。弃稿准备不返回这两项。
+
+## 标准输入调用被拒
+
+经标准输入传 JSON 的调用被宿主拒绝时（权限拒绝、沙箱拦截等），立即停下，本轮不再调用任何工具。原样给出完整命令（含 heredoc 和全部 JSON），请作者自己执行后把输出（含退出码和 stderr）贴回。不换写法，不改用管道或 here-string，不写临时文件，不改用其他工具代为提交。收到输出后按结果继续，版本过期时重新准备。
 
 ## 确认选题
 
@@ -31,9 +39,9 @@ description: Stress-test an article idea in a standalone interview or save an au
 python3 -B "$installed/szw_core/cli.py" prepare discuss --slug "$slug"
 ```
 
-1. 核对 `slug`、`status`、`article.type`、`article.source_material` 和 `article.target_platforms`。保留 `version`。结合 `context.column`、`context.editorial_context` 和 `context.decisions` 比对专栏定位、编辑原则及实际生效的决定。不要假定示例决定已采用。
+1. 核对 `slug`、`status`、`article.type`（题材键）、`article.source_material` 和 `article.target_platforms`。保留 `version`。结合 `context.column`、`context.editorial_context` 和 `context.decisions` 比对专栏定位、编辑原则及实际生效的决定。不要假定示例决定已采用。
 2. 检查 `changed`、`stale` 和 `artifacts.errors`。标明手改的文件及新旧摘要。过期内容只供比较。重新讨论可在准备和提交两端都加 `--rerun`。准备始终只读，取消不改任何文件。
-3. `mode=first_round` 时依次核对[九问](references/topic-grill.md)，参照[四类文章的侧重](references/article-type-emphasis.md)。已有答案直接引用。每次只问一个问题，给出建议和依据。逐项检查冲突。
+3. `mode=first_round` 时依次核对[九问](references/topic-grill.md)，按 `context.article_type.note` 参照[按题材取舍](references/article-type-emphasis.md)。已有答案直接引用。每次只问一个问题，给出建议和依据。逐项检查冲突。
 4. `mode=multi_round` 时先做[已有稿件对照](references/multi-round.md)。用 `artifacts.files` 里的 01–04 找出分歧，默认跳过全套九问。
 5. 作者想深入时做[逐题追问](references/deep-refinement.md)。由作者决定何时停。停止访谈后先展示简报，收尾不等于确认保存。
 6. 发现冲突时，引用具体规则和原句，提出可行的改题方案。作者可继续讨论、停在对话或明确弃稿。仍有冲突不得提交，不改专栏规则。

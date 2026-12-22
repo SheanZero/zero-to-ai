@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import PROFILE as COLUMN
 from test_r02_scope import ARTICLE, AUTHOR, PROBE, S, STATE, T, WRITE, snapshot
 
 PHASES = ("discuss", "research", "outline", "write", "review")
@@ -81,7 +82,7 @@ def metadata(slug: str, status: str, *, stale: tuple[str, ...] = (), brief: str 
     if "discuss" in stages:
         stages["discuss"]["sha256"] = digest(brief)
     pause = "paused_from: draft_done\n" if status == "paused" else ""
-    return (f"---\nslug: {slug}\ntitle: {title}\ntype: tech-blog\n"
+    return (f"---\nslug: {slug}\ntitle: {title}\ntype: build-notes\n"
             f"target_platforms: [blog]\nstatus: {status}\ncreated_at: 2026-12-01\n{pause}"
             f"stages: {json.dumps(stages)}\nstale: {json.dumps(stale)}\n---\n"
             f"\n## Source Material\n\n{AUTHOR}\n\n## Status Log\n")
@@ -99,8 +100,8 @@ class ReadingTests(unittest.TestCase):
         install = self.base / "isolated install"
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
-        subprocess.run([*self.cli, "init", self.root], cwd=self.base, check=True,
-                       capture_output=True, input=b"", timeout=10)
+        subprocess.run([*self.cli, "init", self.root, "--profile"], cwd=self.base, check=True,
+                       capture_output=True, input=json.dumps(COLUMN).encode(), timeout=10)
         subprocess.run([*self.cli, "check"], cwd=self.root, check=True,
                        capture_output=True, input=b"", timeout=10)
         self.article = self.root / "articles" / S

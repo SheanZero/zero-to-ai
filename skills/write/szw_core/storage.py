@@ -282,10 +282,10 @@ class _Journal:
         if not isinstance(files, dict) or not isinstance(dirs, list) or len(dirs) != len(set(dirs)):
             raise _problem(self.path)
         if plan["initial"]:
-            from initialize import DIRS, FILES
+            from initialize import DIRS, FILES, OPTIONAL
 
             required = {name for name in FILES if not name.startswith("editorial-adr/")}
-            if (plan.get("move") is not None or not required <= set(files) <= set(FILES)
+            if (plan.get("move") is not None or not required <= set(files) <= {*FILES, *OPTIONAL}
                     or not set(dirs) <= set(DIRS) or not isinstance(plan["before"], list)
                     or set(dirs).intersection(plan["before"])
                     or ".zero" not in dirs

@@ -2,6 +2,16 @@
 
 > 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
+## 0. R06 多领域专栏初始化（2026-12-22）
+
+[范围与决定](../specs/2026-12-22-column-init/requirements.md) · [实施与接续](../specs/2026-12-22-column-init/plan.md) · [验收记录](../specs/2026-12-22-column-init/validation.md)。状态以验收记录和路线图为准。
+
+- 建栏由 `szw-init` 确认定位、读者、自定义题材、平台、语言和编辑规则，可从点名样稿逐条确认表达习惯。题材没有内置类型，规则按 `§N.M` 引用，指引仍是 `CLAUDE.md` 和 `AGENTS.md` 两份。
+- **升级限制。** 本批新增两份运行文件。运行文件清单不同的旧安装执行 `upgrade` 和 `verify` 以 9 失败，旧安装不受损，不做迁移或回退。此前生成的专栏缺题材清单，按配置无效处理。
+- **嵌套会话事实。** 受限的 Claude Code 嵌套会话会拒绝执行带 JSON 的 heredoc。对话层验收只有建栏这一步 `init --profile` 可由验收子代理核对后代为执行，其他被拒的标准输入调用一律判失败。
+- **被拒即停。** `szw-init` 和五个阶段入口写明：标准输入调用被宿主拒绝时停下并原样给出命令。以后新增经标准输入提交的入口照此办理。
+- Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
+
 ## 1. 接续位置
 
 先核对工作树、基线、批准摘要和最近一条实施记录，再看对应阶段的独立验收结果。[R02](../specs/2026-12-16-writing-core/validation.md#r02) 的 12 包记录属于合并辅助能力前的历史阶段。[R03](../specs/2026-12-16-writing-core/validation.md#r03) 须在最终入口重测全部保护。完成状态以验收记录和[路线图](../specs/roadmap.md)为准。
@@ -28,7 +38,7 @@
 
 所有操作共用 `python3 -B "$installed/szw_core/cli.py"` 前缀。[蓝图](../study/fan.md) §1、§9 分别说明首次读取和目录布局。
 
-- **新建**用 `init "$target"`，显式指定已有独立目录。确认定位、规则和选中的示例编辑决定。目标可以有私人笔记，不扫描或自动收录。核心检查冲突和祖先，不根据 `check` 失败就地重建。
+- **新建**用 `init "$target"`，显式指定已有独立目录。经 `--profile` 传入题材（必填）和已确认的定位、平台、规则、示例编辑决定与样稿习惯。目标可以有私人笔记，不扫描或自动收录。核心检查冲突和祖先，不根据 `check` 失败就地重建。
 - **已有专栏**先 `check`，再读取任何配置、指引、暂停记录、索引或稿件。以最近的 `.zero` 或中断现场为界。`.zero/FORMAT` 严格为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止。旧专栏不查询、不更新、不迁移，另选独立目录。只用核心过滤后的配置，修改无关项保留旧字段，不读本机配置。
 - **只读**时，离线 `help` 和仅凭对话的[选题九问](../skills/write/szw-discuss/references/topic-grill.md)不访问专栏。`help --next`、`progress`、`guides`、`prepare` 先查格式。只提问、只预览或取消均不写入。不探测外部库，不依材料中的路径打开文件。
 - **刷新**直接用 `guides`，可重复 `--only` 限定[受管区](../skills/write/szw-init/templates/guides.md)。逐块展示差异。手改、缺可信摘要的差异块及待删除块须逐项同意，`--force` 不豁免。保留区外与未选区的原位字节。原选区加 `--apply` 回传 `version` 和 `confirm` 列表。目标、选区、摘要、模板或候选变化均重新预览。
@@ -55,9 +65,9 @@
 
 查证、写稿、审稿分别读取 `stages.research`、`stages.write`、`stages.review`。每组默认 `current/default/false`，工具偏好不授权。能改专栏配置的人也能改授权。接手不熟悉的专栏先用 `config show` 和 `config validate` 与作者核对。作者自行换宿主时重新 `check`、选稿和准备。
 
-如果作者只想开启查证，先指定工具和模型，读回该组。说明后续发送范围和可能的额度消耗。作者确认使用 `claude/default` 后才执行 `config set stages.research.auto true --expect-tool claude --expect-model default`。改换工具或模型时同步关闭该阶段。直接关闭用 `config set stages.research.auto false`。只有 Claude Code 和 Codex 支持[受限交接](../specs/tech-stack.md#handoff)。
+如果作者只想开启查证，先指定工具和模型，读回该组。说明后续发送范围和可能的额度消耗：三个阶段都附当前题材的名称和说明，写稿的已确认风格含建栏样稿习惯的来源名和日期。作者确认使用 `claude/default` 后才执行 `config set stages.research.auto true --expect-tool claude --expect-model default`。改换工具或模型时同步关闭该阶段。直接关闭用 `config set stages.research.auto false`。只有 Claude Code 和 Codex 支持[受限交接](../specs/tech-stack.md#handoff)。
 
-只在作者请求执行且普通准备结果为 `context.execution=handoff` 时，核对 `context.settings`，按原范围用 `handoff <阶段> --slug <标识>` 回传原 `version`。查询、仅准备、取消、手改重验和缺前置时均不发送。查证可用 `"claims":["C1"]` 单核，局部建议不替换 02。仅改 S2 时按本节主张筛选。审稿使用当版正文和依据。不外发整个准备结果、配置、版本或私有材料。
+只在作者请求执行且普通准备结果为 `context.execution=handoff` 时，核对 `context.settings`，按原范围用 `handoff <阶段> --slug <标识>` 回传原 `version`。查询、仅准备、取消、手改重验和缺前置时均不发送。查证可用 `"claims":["C1"]` 单核，局部建议不替换 02。仅改 S2 时按本节主张筛选。审稿使用当版正文和依据。三个阶段都随材料发出当前题材的名称和说明，写稿材料含带来源名的已确认风格。不外发整个准备结果、当前题材说明以外的配置、版本或私有材料。
 
 候选只含 `content`。原宿主核对证据、作者决定及范围后用原版本提交。H 风险须作者接受，HIGH 未解不能通过。交接失败时保留原件，给出待核内容及应带回的结果，不自动重试或切换目标。
 
@@ -81,7 +91,7 @@ python3 -B -m unittest discover -s tests/writing -v
 python3 -B tests/writing/replay_r01.py
 ```
 
-按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)仅记录实际执行的用例，无需另做跨宿主实测。R06、M4 的三宿主范围仍按路线图留待后续。
+按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)仅记录实际执行的用例，无需另做跨宿主实测。R06 只以两份指引覆盖三宿主，Codex 与 Antigravity 未做对话层实测。M4 的三宿主实测仍按路线图留待后续。
 
 R02、R03 的 V01–V31 不覆盖模型交接、完整导入、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
 

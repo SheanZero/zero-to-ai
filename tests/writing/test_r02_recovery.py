@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import init_input
 from test_r02_scope import WRITE, snapshot
 
 
@@ -301,6 +302,7 @@ class RecoveryTests(unittest.TestCase):
 
     def command(self, *args: str, data: dict | None = None, code: int = 0,
                 boundary: str | None = None, readonly: bool = False) -> dict:
+        args, data = init_input(args, data)
         env = os.environ.copy()
         if boundary:
             env.update(BOUNDARY=boundary, PYTHONPATH=str(self.probe))
@@ -321,6 +323,7 @@ class RecoveryTests(unittest.TestCase):
     def interrupt(self, boundary: str, *args: str, data: dict | None = None,
                   edit_next: bool = False) -> None:
         """子进程到达指定边界才发信号。父进程独立读取磁盘，随后杀进程或追加手改。"""
+        args, data = init_input(args, data)
         ready, notify = os.pipe()
         resume, release = os.pipe()
         env = dict(os.environ, BOUNDARY=boundary, PYTHONPATH=str(self.probe),

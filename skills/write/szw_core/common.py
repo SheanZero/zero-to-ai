@@ -15,10 +15,12 @@ FORMAT_TAG = f"<!-- szw-format: {FORMAT_VERSION} -->".encode()
 FORMAT_HEADER = FORMAT_TAG + b"\n"
 FORMAT_PREFIX = re.compile(rb"<!--\s*szw-format\b", re.I)
 FORMAT_LINE = re.compile(rb"(?:\xef\xbb\xbf)?[ \t]*<!--[ \t]*szw-format\b", re.I)
+# 预留整个标记前缀。带拼写错误、额外文字或空白的标记不能悄悄变成普通段落。
+RESERVED = re.compile(rb"<!--\s*szw\b|szw-init\s*:|auto-(?:start|end)\s*\[section", re.I)
 DECISIONS = {
-    "0001": "0001-no-benchmark-dumping.md",
-    "0002": "0002-tool-review-needs-action.md",
-    "0003": "0003-no-anxiety-farming.md",
+    "0001": "0001-no-data-dumping.md",
+    "0002": "0002-advice-needs-action.md",
+    "0003": "0003-no-fear-appeal.md",
 }
 DOCUMENTS = ("COLUMN.md", "EDITORIAL_CONTEXT.md", "ROADMAP.md", ".zero/STATE.md")
 
@@ -115,6 +117,12 @@ def article_version(name: str, data: bytes) -> int | None:
     value = int(match[1])
     check_version(name, value)
     return value
+
+
+def plain_line(value: object) -> bool:
+    """作者输入只收非空单行文字，不含尖括号、不可打印字符和受管标记。"""
+    return (isinstance(value, str) and bool(value.strip()) and value.isprintable()
+            and "<" not in value and ">" not in value and not RESERVED.search(value.encode()))
 
 
 def clean_config(data: dict) -> dict:

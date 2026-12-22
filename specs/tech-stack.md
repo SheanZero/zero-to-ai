@@ -7,7 +7,7 @@
 | 层次 | 选型 | 责任 |
 |---|---|---|
 | 作者入口 | `skills/write/szw-*/SKILL.md`，中文说明、英文命令与字段 | 理解请求、解释下一步、收集决策。按[范围决定](adr/ADR-20261216-scope.md)追踪 26 项能力，16 项仍在规划 |
-| 宿主与模型 | 本批按[宿主决定](adr/README.md#hosts)实测 Claude Code、Codex 的项目安装 | 对话、证据判断、内容生成和审稿。工具偏好不授予转交权限 |
+| 宿主与模型 | 本批按[宿主决定](adr/README.md#hosts)实测 Claude Code、Codex 的项目安装 | 对话、证据判断、内容生成和审稿。工具偏好不授予转交权限。专栏的 `AGENTS.md` 兼供 Antigravity，由作者手动使用，未实测 |
 | 共享核心 | Python 3.9+ 标准库、[单一 CLI](../skills/write/szw_core/cli.py) | 定位专栏和稿件、校验输入和版本、读写文件、推进状态、处理失败 |
 | 阶段接口 | `prepare <阶段>` 与 `commit <阶段>`，讨论另有 `abort discuss` | 准备只读，可选交接只返回候选。提交从标准输入接收带版本的 JSON。旧脚本路径、参数和别名已停用，自动化须按新接口改接 |
 | 存储 | UTF-8 Markdown、受约束的 frontmatter、JSON | 正文和审稿意见可编辑，配置可校验，各阶段以本地文件接续 |
@@ -44,10 +44,10 @@ tests/
 
 | 操作 | 用途与依据 |
 |---|---|
-| `init "$target"` | 检查显式指定的已有独立目录和祖先，按[建栏模板](../skills/write/szw-init/templates/README.md)创建。可用 `--name` 和 `--profile` 定制，保留作者笔记 |
+| `init "$target"` | 检查显式指定的已有独立目录和祖先，按[建栏模板](../skills/write/szw-init/templates/README.md)创建，保留作者笔记。`--profile` 经标准输入传 JSON，题材 `article_types` 必填，另可给定位、平台、编辑规则和样稿习惯。`--name` 省略时用目录名 |
 | `check`、`guides` | 先检查专栏格式。可单独请求 `szw-init` 预览与刷新[双指引](../skills/write/szw-init/templates/guides.md) |
-| `config` | 按[配置说明](../skills/write/szw-config/references/config-schema.md)执行 `show`、`get`、`validate`、`set`、`reset` |
-| `new --slug … --type …` | 按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series` |
+| `config` | 按[配置说明](../skills/write/szw-config/references/config-schema.md)执行 `show`、`get`、`validate`、`set`、`reset`。题材清单只能用 `set article_types` 整体替换 |
+| `new --slug … [--type …]` | `--type` 为本专栏登记的题材键，单题材专栏可省略。按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series` |
 | `progress`、`help` | [进度](../skills/write/szw-progress/references/state-schema.md)有 `active`、`article`、`completed`、`validate` 四个视图。默认帮助只查静态目录，`help --next` 才读取专栏 |
 | `prepare`、`commit` | 依次处理 [discuss](../skills/write/szw-discuss/references/brief-schema.md)、[research](../skills/write/szw-research/references/research-schema.md)、[outline](../skills/write/szw-outline/references/outline-schema.md)、[write](../skills/write/szw-write/references/write-schema.md)、[review](../skills/write/szw-review/references/review-schema.md)。各阶段链接给出 Markdown 与 JSON 输入 |
 | `handoff <阶段> --slug <标识>` | [查证、写稿、审稿](#handoff)可在普通准备后请求已授权的 CLI 返回候选，不写专栏 |
@@ -85,11 +85,11 @@ tests/
 
 | 阶段 | [筛选出的材料](../skills/write/szw_core/materials.py) |
 |---|---|
-| `research` | 01 的主张与编号，按文章及编号同时匹配的公开出处和摘录。可在 stdin JSON 增加 `"claims":["C1"]`，省略取全部，空集、重复或未知编号拒绝。局部结果仅供参考。重排主张后重新核实旧证据 |
-| `write` | 意图、对应提纲、主张与证据、已确认风格及必要的原稿、返修意见。分节按 `Core claim` 筛选，合并证据卡无法拆分时转手动 |
-| `review` | 当前正文、意图、结构与相关主张和证据，附审稿标准 |
+| `research` | 当前题材的名称和说明，01 的主张与编号，按文章及编号同时匹配的公开出处和摘录。可在 stdin JSON 增加 `"claims":["C1"]`，省略取全部，空集、重复或未知编号拒绝。局部结果仅供参考。重排主张后重新核实旧证据 |
+| `write` | 当前题材的名称和说明，意图、对应提纲、主张与证据、已确认风格（建栏样稿习惯带来源名和日期）及必要的原稿、返修意见。分节按 `Core claim` 筛选，合并证据卡无法拆分时转手动 |
+| `review` | 当前题材的名称和说明，当前正文、意图、结构与相关主张和证据，附审稿标准 |
 
-**隔离条件。** 作者须确认所选文本可公开。核心检查私有路径、敏感参数和凭据等迹象，仅选简单公开 HTTP(S) 出处。发送材料、任务和语言走标准输入，不传整个准备结果、版本、配置、旁稿、历史或风格候选。[传输模块](../skills/write/szw_core/transport.py)从可信 PATH 定位 CLI，在专栏外的临时空目录用固定受限参数和精简环境启动，由 CLI 自行使用本机登录。空输入预检限 10 秒，只接受 Claude Code 2.1.332 或 Codex CLI 0.162.1。Codex 检出个人全局指引、版本不符或隔离无法确认时不发。正式请求限 120 秒，只取一次候选。此限制仅针对接收端的自动交接。
+**隔离条件。** 作者须确认所选文本可公开。核心检查私有路径、敏感参数和凭据等迹象，仅选简单公开 HTTP(S) 出处。发送材料、任务和语言走标准输入，不传整个准备结果、版本、当前题材说明以外的配置、编辑规则、旁稿、历史或风格候选。题材说明同样经过外发检查。[传输模块](../skills/write/szw_core/transport.py)从可信 PATH 定位 CLI，在专栏外的临时空目录用固定受限参数和精简环境启动，由 CLI 自行使用本机登录。空输入预检限 10 秒，只接受 Claude Code 2.1.332 或 Codex CLI 0.162.1。Codex 检出个人全局指引、版本不符或隔离无法确认时不发。正式请求限 120 秒，只取一次候选。此限制仅针对接收端的自动交接。
 
 **本地复核。** 接收端只能返回 `{"content":"阶段 Markdown"}`。核心检查结构、范围和返回字段，发送前、返回后及原宿主提交时分别复核原版本。原宿主核对内容和作者决定，组装已有提交请求。未获作者接受的 H 风险或仍含 HIGH 的通过结论不能放行。失败保留原件，说明需要人工核对的编号、章节和应带回的结果，不自动重试、换工具或换模型。
 
@@ -103,7 +103,8 @@ tests/
 
 | 位置（相对专栏根目录） | 约定 |
 |---|---|
-| `COLUMN.md`、`EDITORIAL_CONTEXT.md`、`ROADMAP.md` | 专栏定位、编辑规则、作者选题计划 |
+| `COLUMN.md`、`EDITORIAL_CONTEXT.md`、`ROADMAP.md` | 专栏定位（含建栏时的题材和平台）、按 `§N.M` 编号的编辑规则、作者选题计划 |
+| `.zero/szw-config.json` | 题材清单 `article_types`、默认平台、写作语言和分阶段授权 |
 | `CLAUDE.md`、`AGENTS.md`、`.zero/guides.json` | 双指引与受管块生成摘要。区外原文、未选区和换行原位保留 |
 | `articles/<slug>/ARTICLE.md` | [单篇元数据](../skills/write/szw-new-article/references/article-md-schema.md)、主旨、素材与变更日志。阶段原文的 SHA-256 与依赖摘要写在 `stages`，过期阶段列入 `stale` |
 | `articles/<slug>/01-brief.md` 至 `05-review.md` | 依次保存选题、查证、大纲、草稿和审稿。01 列表顺序定义 C1…Cn，02、03 可引用子集或组合。03 的 `### §n.` 和 04 的 `## §n.` 定义节号，05 按 S 编号定位 |
@@ -125,7 +126,7 @@ draft_done → review_passed → 改稿后回到 draft_done
 
 - 进入 `brief_done` 和 `outline_done` 分别要求作者确认表达意图和大纲。查证缺证不得通过，残余高风险须作者明确接受。未解决弱节不能提交大纲。缺有效 01–03 不得起稿或润色。存在 HIGH 问题不能通过审稿。
 - 另有三种状态仅实现核心规则。进行中可暂停到 `paused`，恢复时须核对原状态和前置。只有同版审核、终稿确认和所选平台本地成品齐备后才可进入 `published`，再正常完结到 `completed`。两个终态 `completed`、`archived` 在最近完成表分别记为 `published`、`archived`。
-- 多领域与完整导入、暂停续写、终稿审批、配图校验、交付与正常完结均留待后续验收。素材转文和既有系列关联也不代表 [R21 灵感收集](roadmap.md#r21)或 [R23 系列创建与管理](roadmap.md#r23)完成。短评有独立规划，仍须建栏和核对事实。
+- 各阶段按题材细化尺度、完整导入、暂停续写、终稿审批、配图校验、交付与正常完结均留待后续验收。素材转文和既有系列关联也不代表 [R21 灵感收集](roadmap.md#r21)或 [R23 系列创建与管理](roadmap.md#r23)完成。短评有独立规划，仍须建栏和核对事实。
 
 ## 读写与失败处理
 

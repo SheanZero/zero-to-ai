@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 
+from output_fixture import PROFILE, TYPE
 from test_r02_scope import S, STATE, T, WRITE, snapshot
 
 STAGES = ("discuss", "research", "outline", "write", "review")
@@ -69,7 +70,7 @@ HISTORY = f".zero/writing-history/{S}"
 def new(slug: str = S) -> tuple[str, ...]:
     """建文参数。旁稿与主稿的标题不同。"""
     title = "两次构建" if slug == S else "旁稿"
-    return ("new", "--slug", slug, "--type", "tech-blog", "--title", title)
+    return ("new", "--slug", slug, "--type", TYPE, "--title", title)
 
 
 def arguments(stage: str, *, slug: str = S, section: str | None = None,
@@ -131,7 +132,7 @@ class PipelineCase(unittest.TestCase):
         self.state = self.root / STATE
         self.article = self.root / "articles" / S
         self.env = dict(os.environ)
-        self.command("init", str(self.root), readonly=False)
+        self.command("init", str(self.root), "--profile", data=PROFILE, readonly=False)
         self.assertEqual(self.command("check")["root"], str(self.root))
         self.command(*new(), readonly=False)
 

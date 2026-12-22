@@ -13,13 +13,14 @@ import unicodedata
 from artifacts import markdown_lines
 from common import (FORMAT_VERSION, FormatConflict, Problem, article_header, article_version,
                     check_version, clean_config, find_root, identifier, markdown_output,
-                    markdown_prefix, read_markdown, safe_path)
+                    markdown_prefix, plain_line, read_markdown, safe_path)
 
 CONFIG = ".zero/szw-config.json"
 STATE = ".zero/STATE.md"
 PAUSE = ".zero/.continue-here"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
-ARTICLE_TYPES = ("industry-analysis", "programmer-advice", "product-analysis", "tech-blog")
+TYPE_FIELDS = ("key", "label", "note")
+MAX_TYPES = 12
 PLATFORMS = ("blog", "wechat", "x", "xhs")
 HANDOFF_STAGES = ("research", "write", "review")
 STAGE_DEFAULTS = {"tool": "current", "model": "default", "auto": False}
@@ -68,6 +69,50 @@ def valid_platforms(values: object) -> bool:
             and all(item in PLATFORMS for item in values) and len(set(values)) == len(values))
 
 
+def valid_type_key(value: object) -> bool:
+    return isinstance(value, str) and bool(SLUG.fullmatch(value))
+
+
+def types_error(values: object) -> str | None:
+    """建栏和配置共用的题材校验。返回首个无效项的位置和字段，不回显取值。"""
+    if not isinstance(values, list) or not 1 <= len(values) <= MAX_TYPES:
+        return f"须为 1 至 {MAX_TYPES} 项题材的数组"
+    seen = set()
+    for number, item in enumerate(values, 1):
+        where = f"第 {number} 项"
+        if not isinstance(item, dict):
+            return f"{where}须为含 key、label 和 note 的对象"
+        extra = [key for key in item if key not in TYPE_FIELDS]
+        if extra:
+            return f"{where}含多余字段 {', '.join(map(ascii, extra))}，只接受 key、label 和 note"
+        if not valid_type_key(item.get("key")):
+            return f"{where}的 key 无效，须以小写字母或数字开头，只含小写字母、数字和连字符"
+        if item["key"] in seen:
+            return f"{where}的 key 与前面的题材重复"
+        seen.add(item["key"])
+        for field in ("label", "note"):
+            if not plain_line(item.get(field)):
+                return f"{where}的 {field} 无效，须为非空单行文字，不含尖括号、控制字符或受管标记"
+    return None
+
+
+def require_types(config: dict) -> list[dict]:
+    """题材没有内置默认值，缺少或无效时不猜测。"""
+    error = types_error(config.get("article_types"))
+    if error:
+        raise Problem(3, f"{CONFIG} 的 article_types {error}。请用 config set article_types 提交完整清单。")
+    return config["article_types"]
+
+
+def article_type(config: dict, meta: dict) -> dict:
+    """取当前文章的题材说明。读取元数据时只查写法，用到说明时才要求已登记。"""
+    for item in require_types(config):
+        if item["key"] == meta["type"]:
+            return item
+    raise Problem(9, f"{meta['slug']} 的题材 {meta['type']} 未在 article_types 登记，"
+                     "请核对 ARTICLE.md 的 type 或补充题材清单。")
+
+
 def stage_settings(config: dict, stage: str) -> dict:
     """核对单阶段的有效目标。缺项只在内存取默认值，不沿用残缺授权。"""
     stages = config.get("stages", {})
@@ -97,8 +142,8 @@ def stage_settings(config: dict, stage: str) -> dict:
     return result
 
 
-def validate_config(config: dict) -> None:
-    """校验已有的已知字段。阶段设置限定字段名，其他自定义设置原样保留。"""
+def validate_config(config: dict, *, template: bool = False) -> None:
+    """校验已有的已知字段。阶段设置限定字段名，其他自定义设置原样保留。只有安装模板可以不含题材。"""
     groups = {
         "hooks": {"pre_tool_use": bool, "post_tool_use": bool, "stop": bool},
         "gates": {"block_draft_on_missing_brief": bool, "block_publish_on_missing_review": bool,
@@ -116,6 +161,8 @@ def validate_config(config: dict) -> None:
         raise invalid("version")
     if "default_platforms" in config and not valid_platforms(config["default_platforms"]):
         raise invalid("default_platforms")
+    if not template:
+        require_types(config)
     if config.get("writing_lang", "zh") not in ("zh", "en", "mixed"):
         raise invalid("writing_lang")
     for stage in HANDOFF_STAGES:
@@ -192,7 +239,7 @@ def _frontmatter(data: bytes) -> tuple[list[str], int, dict]:
     checks = {
         "slug": _slug(meta.get("slug")),
         "title": isinstance(title, str) and bool(title.strip()) and title.isprintable(),
-        "type": meta.get("type") in ARTICLE_TYPES,
+        "type": valid_type_key(meta.get("type")),
         "target_platforms": valid_platforms(meta.get("target_platforms")),
         "status": isinstance(meta.get("status"), str) and meta["status"] in ACTIVE | DISPOSITIONS.keys(),
         "created_at": _day(meta.get("created_at")),

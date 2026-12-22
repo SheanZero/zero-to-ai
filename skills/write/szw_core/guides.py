@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 
-from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, FormatConflict, Problem,
+from common import (FORMAT_PREFIX, FORMAT_TAG, FORMAT_VERSION, RESERVED, FormatConflict, Problem,
                     check_tag, check_version, find_root, markdown_output, safe_path)
 import storage
 
@@ -18,8 +18,6 @@ GUIDES = ("CLAUDE.md", "AGENTS.md")
 RECORD = ".zero/guides.json"
 START = re.compile(rb"<!-- szw-init:auto-start \[section: ([a-z][a-z0-9-]*), version: \d+(?:\.\d+)*\] -->")
 END = re.compile(rb"<!-- szw-init:auto-end \[section: ([a-z][a-z0-9-]*)\] -->")
-# 预留整个标记前缀。带拼写错误、额外文字或空白的标记不能悄悄变成普通段落。
-RESERVED = re.compile(rb"<!--\s*szw\b|szw-init\s*:|auto-(?:start|end)\s*\[section", re.I)
 
 
 @dataclass(frozen=True)
