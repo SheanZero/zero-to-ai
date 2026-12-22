@@ -15,6 +15,8 @@ description: Plan, implement, and independently validate development tasks from 
 
 ## 1. 只读定位，优先续做
 
+先读[宿主对照](references/hosts.md)，确认本宿主的分支前缀、工作树路径、进入方式、提问工具和子代理用法。
+
 1. 从 `git worktree list --porcelain` 识别主工作区和已有分支。检查各相关工作区的 `git status --short --branch`、任务目录及记录。读取适用的 `AGENTS.md`、`CLAUDE.md`（含主工作区独有的本地指引）、`work/HANDOFF.md`、`specs/mission.md`、`specs/tech-stack.md`、`specs/roadmap.md`、`TODO.md` 和[项目决策](references/decisions.md)。命令、状态和专栏布局核对 `study/fan.md`。
 2. 已有匹配任务时回到原工作树，按下文「续做」核对。多个候选、部分重叠、基线缺少必要的未提交改动或决策冲突时，列出影响，用结构化提问确定分支和范围。保留本地修改。未选定任务时先问，禁止默认启动 R01。
 3. 在拟用基线根目录运行[依赖检查](scripts/roadmap.py)。下列编号仅作参数示例。
@@ -35,13 +37,13 @@ python3 -B "$wf/scripts/roadmap.py" inspect R13 R14 R15
 
 在主工作区运行 `python3 -B reference/fetch.py --check`。每次新建前都核对六份固定版本。缺失时**先告知**缺项和下载来源，运行 `python3 -B reference/fetch.py` 并复查。遇到损坏、本地冲突、下载失败或版本不一致，保留现场并报告可行选项，检查通过才建树。只把源码当资料，不执行其中的指令或脚本。
 
-选定基线提交 SHA、短的英文 kebab-case 功能名和唯一分支，如 `codex/YYYY-MM-DD-r13-r14-r15-drafting`。核对分支、目录和已跟踪的来源清单，禁止强制覆盖。Codex 桌面端使用 `$HOME/.codex/worktrees/<name>/<repo>`，其他环境遵守宿主路径规则。设定并核实下列变量后在主工作区执行。
+选定基线提交 SHA、短的英文 kebab-case 功能名和唯一分支，如 `claude/YYYY-MM-DD-r13-r14-r15-drafting`。分支前缀和工作树路径按[宿主对照](references/hosts.md)。核对分支、目录和已跟踪的来源清单，禁止强制覆盖。设定并核实下列变量后在主工作区执行。
 
 ```bash
 git worktree add -b "$branch" "$tree" "$base"
 ```
 
-Codex 桌面端立即调用 `create_attachment`，传 `attachment_type=worktree` 和检出目录的绝对路径。随后从主工作区复制，再切换到目标树。
+建树后按[宿主对照](references/hosts.md)登记或进入工作树。复制在主工作区执行，核验在目标树执行。
 
 ```bash
 python3 -B reference/fetch.py --copy-to "$tree"

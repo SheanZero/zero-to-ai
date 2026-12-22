@@ -1,65 +1,101 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code in this repository. Codex reads [AGENTS.md](AGENTS.md). The block between the `roadmap-dev` markers at the end is identical in both files.
 
 ## What this repo is
 
-`zero-to-ai` is the source workspace for Claude Code and Codex skills. Authors run the writing suite in separate projects called Columns.
+`zero-to-ai` is the source workspace for the `szw-*` writing skills, which run in Claude Code and Codex. Authors use the suite in separate projects called Columns. This repo develops, tests and packages it. There is no package manager. All code is `python3` with the standard library only.
 
-There is no top-level package manager. The [offline installer](README.md#quick-start) puts all 10 writing skills, `szw_core/` and `.szw-manifest.json` in each selected skills directory. The shared Python package has no `SKILL.md`.
+Run writing workflows only in disposable Columns under `/tmp`. This repo and an author's real Column are never test projects.
 
-Run writing workflows only in disposable Columns under `/tmp`. Never use this repo or an author's Column as a test project.
+## Resuming development
 
-## Top-level layout
+Work follows [specs/roadmap.md](specs/roadmap.md): units R01–R27 grouped under milestones M1–M4, with W todos in [TODO.md](TODO.md). The ledgers change with every accepted unit, so read the live status from them.
+
+```bash
+python3 -B skills/workflow/roadmap-dev/scripts/roadmap.py audit
+python3 -B skills/workflow/roadmap-dev/scripts/roadmap.py inspect R06
+git worktree list
+```
+
+`audit` lists passed units, counts per milestone and milestones ready for joint acceptance. `inspect` takes the IDs under consideration and reports their order and blockers. The worktree list shows batches still in flight.
+
+Then read what the task needs.
+
+| Read | When |
+|---|---|
+| Current section of [work/HANDOFF.md](work/HANDOFF.md) | Before continuing any work. It names today's entry points and what earlier validation leaves uncovered. |
+| The unit's row, shared samples and edge cases in the roadmap | Before scoping an R or M. |
+| [specs/mission.md](specs/mission.md), [specs/tech-stack.md](specs/tech-stack.md) | To settle scope, architecture and the validation rules. |
+| [specs/adr/README.md](specs/adr/README.md) | Before touching a shared contract or making a cross-unit choice. |
+| Current section of [study/fan.md](study/fan.md) | For the command inventory, status model and Column layout. |
+| [tests/writing/README.md](tests/writing/README.md) | Before running or extending the regression suite. |
+
+Earlier handoffs, `work/PLAN-*.md`, `work/REVIEW-*.md`, older study notes and `write-progress/` are history.
+
+## Roadmap work goes through roadmap-dev
+
+To start, resume, review or accept any R or M, invoke `/roadmap-dev` ([SKILL.md](skills/workflow/roadmap-dev/SKILL.md)). One batch uses one worktree: dependency check, interview, three spec documents in a dated folder under `specs/`, two independent reviews, the user's approval, implementation by subagents, acceptance by fresh subagents, ledger sync, then one local commit. Push, PR, merge and removal of a worktree or branch each need the user's explicit authorization.
+
+- **Worktree.** Branch `claude/YYYY-MM-DD-<ids>-<feature>` in `.claude/worktrees/<name>`, which is git-ignored. Create it with `git worktree add -b` from the chosen base SHA, then enter it with `EnterWorktree` and `path`. The [host table](skills/workflow/roadmap-dev/references/hosts.md) has the remaining Claude Code and Codex differences.
+- **Earlier batches.** R01–R05 were built with Codex on `codex/` branches under `~/.codex/worktrees/` and are part of `main`. Leave those worktrees and branches in place.
+- **Installation.** `.claude/skills/roadmap-dev` is an untracked symlink in the main workspace, so start sessions there. Recreate a missing link with `mkdir -p .claude/skills && ln -s ../../skills/workflow/roadmap-dev .claude/skills/roadmap-dev`.
+
+## Layout
 
 | Path | Role |
 |---|---|
-| `skills/basic/` | Meta-skills for authoring skills: `new-skills`, `update-skills`. `update-skills/scripts/` contains the validators used across the repo. |
-| `skills/write/` | Ten main skills for setup, help, configuration, progress, article creation, discussion, research, outlining, writing, and review. The shared core sits alongside the skills. |
-| `distribution/` | Build the ZIP with `build.py`. Run `install.py` from the unpacked bundle to install, verify or upgrade. See the [R04 and R05 requirements](specs/2026-12-20-install-handoff/requirements.md). |
-| `specs/` | [Approved requirements](specs/2026-12-16-writing-core/requirements.md) and [decisions](specs/adr/README.md) define the staged R02 and R03 changes. |
-| `study/` | Use the current section of `fan.md` for the command inventory, status model, and directory layout. Older designs are historical. |
-| `work/` | Open the current section of `HANDOFF.md` first to resume work. Earlier handoffs, `PLAN-*.md` files and `REVIEW-*.md` reports record past work. |
-| `write-progress/` | Historical proposals for editorial decisions, `EDITORIAL_CONTEXT.md`, and article flow. |
+| `skills/write/` | The ten `szw-*` skills and the shared `szw_core/` package, which has no `SKILL.md`. This is the distributed code. |
+| `skills/basic/` | `new-skills` and `update-skills`. `update-skills/scripts/` holds the validators used across the repo. |
+| `skills/workflow/roadmap-dev/` | The development workflow with its dependency, spec and review-prompt scripts. Excluded from distribution. |
+| `distribution/` | `build.py` makes the offline ZIP. `install.py` from the unpacked bundle installs, verifies or upgrades. See [distribution/README.md](distribution/README.md). |
+| `specs/` | Mission, tech stack, roadmap, `adr/`, and one dated folder per batch holding `requirements.md`, `plan.md` and `validation.md`. |
+| `tests/writing/` | The current regression suite. |
+| `tests/baseline/` | The frozen R01 package. Leave it unchanged and replay it only through `tests/writing/replay_r01.py`. |
+| `reference/` | Six pinned upstream skills for study, described in [reference/README.md](reference/README.md). Read only the ones named in the unit's roadmap row. Their code is never executed or shipped. |
+| `study/`, `work/`, `write-progress/` | The blueprint, handoff records and historical proposals. |
 
-For [project discovery tests](tests/writing/README.md#r04), check Claude Code's `/szw-help` under `.claude/skills/` and Codex's `$szw-help` under `.agents/skills/`. Personal installations use `--user` with a temporary HOME for offline tests only. `--host gemini` selects the shared directory. Leave Gemini client use to the author.
+## Writing suite contracts
 
-Run [handoff tests](tests/writing/README.md#r05) with controlled CLIs only. R05 and M1 use file-based continuity. They require no separate live cross-host trial. Never copy personal instructions, settings or credentials.
+Apply these when editing anything under `skills/write/` or testing it. The [command catalog](skills/write/szw-help/references/commands-catalog.md) separates available skills from planned capabilities.
 
-## Writing workflow
+**One CLI.** Remove the filename and skill directory from the absolute path of the loaded `SKILL.md` to get `installed`. Every Column operation is `python3 -B "$installed/szw_core/cli.py" <command>` run from the caller's directory. The [CLI](skills/write/szw_core/cli.py) loads modules and templates from the same installation. Retired per-skill scripts, parameters and aliases have no forwarding layer.
 
-The [command catalog](skills/write/szw-help/references/commands-catalog.md) distinguishes 10 available skills and 16 planned capabilities. Remove the filename and skill directory from the absolute path of the loaded `SKILL.md` to get `installed`. Use `python3 -B "$installed/szw_core/cli.py"` from the caller's directory for all Column operations. The [CLI](skills/write/szw_core/cli.py) loads modules and templates from the same installation. Retired per-skill scripts, parameters and aliases have no forwarding layer.
+**Column access.**
 
-- `init "$target"` checks an explicitly chosen existing directory and its ancestors. Never infer permission to initialize from a failed check.
-- Run `check` before reading configuration, pause records, indexes, guides or drafts. It requires independent regular files at the nearest `.zero/FORMAT` (exactly `2` and LF) and `.zero/szw-config.json`. On failure stop there, even for queries or refreshes. Leave older projects untouched, without consulting their contents, falling back to an outer Column, adding a marker or migrating them.
-- Use only filtered `config` output. Never open local settings. Static `help` and a [standalone interview](skills/write/szw-discuss/references/topic-grill.md) using only the conversation need no Column. For guide updates request `szw-init` separately.
-- `new` registers the article, its index row and any requested existing series link before moving an inbox note from `pending` to `done`. Resolve existing drafts by explicit slug, current article directory, unique valid pause record, then sole active draft. Stop at an invalid target or ambiguity. Neither `progress` nor `help --next` grants write permission.
+- `init "$target"` checks an explicitly chosen existing directory and its ancestors. A failed `check` never implies permission to initialize.
+- Run `check` before reading configuration, pause records, indexes, guides or drafts. It requires independent regular files at the nearest `.zero/FORMAT` (exactly `2` and LF) and `.zero/szw-config.json`. On failure stop there, even for queries or refreshes. Leave older projects untouched: no reading their contents, no fallback to an outer Column, no added marker, no migration.
+- Use only filtered `config` output and leave local settings unopened. Static `help` and a [standalone interview](skills/write/szw-discuss/references/topic-grill.md) need no Column. Guide updates are a separate `szw-init` request.
+- `new` registers the article, its index row and any requested existing series link before moving an inbox note from `pending` to `done`. Resolve an existing draft by explicit slug, current article directory, unique valid pause record, then sole active draft. Stop at an invalid target or ambiguity. `progress` and `help --next` recommend and grant no write permission.
 
-## How szw-* skills are structured
+**Five stages** run in the order `discuss`, `research`, `outline`, `write`, `review`. Intent and outline need the author's confirmation. Drafting and polishing need current 01–03. Only confirmed style preferences guide writing.
 
-Keep the following conventions when editing the `szw-*` skills.
+- `prepare <stage>` returns read-only JSON context with a `version`. Keep the target, action and scope such as `--section S2` or `--rerun` identical through submission.
+- `commit <stage>` takes stdin JSON carrying that version. For hand edits, show the changes and recheck the original with `--action revalidate` on both calls after the author confirms. Preserve stale downstream files and re-review changed drafts.
+- Research, writing and review default to manual. Before [enabling one stage](skills/write/szw-config/SKILL.md), confirm the CLI, model and material with the author. Only Claude Code and Codex support automatic calls, and changing the target disables that stage. Queries, preparation, cancellation and revalidation send no material.
+- On an explicit execution request for an authorized stage, call `handoff <stage> --slug <slug>` with the original ordinary preparation version on stdin and the same scope. The core selects the materials. Review the returned `content` locally and keep every decision with the author. On failure explain the manual steps. After a host change, repeat `check`, article selection and preparation.
+- To archive an abandoned draft, use `prepare discuss --action abort` and `abort discuss` with explicit confirmation and a reason. Versions from other actions are invalid.
 
-- **`SKILL.md`** with frontmatter `name` + `description` (must contain a `Use when ...` trigger) and an explicit "When to use / When not to use" section. Validators enforce this.
-- **Five stages** use `discuss`, `research`, `outline`, `write` and `review` in that order. Require confirmation of intent and outline. Drafting and polishing need current 01–03. Only confirmed style preferences guide writing.
-  - `prepare <stage>` returns read-only JSON context, including a `version`. Keep the target, action and scope such as `--section S2` or `--rerun` consistent through submission.
-  - Research, writing and review default to manual. Before [enabling one stage](skills/write/szw-config/SKILL.md), confirm the CLI, model and material with the author. Only Claude Code and Codex support automatic calls. Changing targets disables that stage. Queries, preparation, cancellation and revalidation never send material.
-  - Only on an explicit execution request for an authorized stage, call `handoff <stage> --slug <slug>` with the original ordinary preparation version on stdin and the same scope. Let the core select materials. Review the returned `content` locally and retain all author decisions. On failure explain manual steps. On changing hosts, repeat `check`, article selection and preparation.
-  - `commit <stage>` receives stdin JSON including that version. For hand edits, show changes and recheck the original via `--action revalidate` on both calls with author confirmation. Preserve stale downstream files and re-review changed drafts.
-  - To archive an abandoned draft, use `prepare discuss --action abort` and `abort discuss` with explicit confirmation and a reason. Versions for other actions are invalid.
-- **Templates in `templates/`**, references in `references/`, longer flows split out per the progressive-disclosure rule in `skills/basic/new-skills/SKILL.md`.
-- **Use `python3` and the standard library only.** Keep shared readers and writers in `szw_core/`.
-- **Exit codes are part of the contract.** Check the operation's failure table and the [shared exit codes](specs/adr/ADR-20261216-exit.md) before adding new failure modes. Verify JSON on stdout on success and diagnostics only on stderr on failure. Resolve conflicts (9), prepare again on version mismatch (10), and inspect interrupted writes (11).
+**Article state** lives in two files of the Column. `.zero/STATE.md` lists active and recently completed articles. `articles/<slug>/ARTICLE.md` holds per-article metadata and status, moving `created` → `brief_done` → `research_done` → `outline_done` → `draft_done` → `review_failed` or `review_passed`. Discussion can archive an abandoned article. Publishing, normal completion and pause or resume are still planned.
 
-Two files track article progress in the target Column.
+**Schema changes travel together.** A change to [the index](skills/write/szw-progress/references/state-schema.md) or [article metadata](skills/write/szw-new-article/references/article-md-schema.md) updates every core reader and writer, the [Column templates](skills/write/szw-init/templates/README.md), the [article template](skills/write/szw-new-article/templates/ARTICLE.md), the related `references/*-schema.md`, the blueprint and the fixtures in one change.
 
-- `.zero/STATE.md` lists active and recently completed articles.
-- `articles/<slug>/ARTICLE.md` records per-article metadata and status. The main path is `created` → `brief_done` → `research_done` → `outline_done` → `draft_done` → `review_failed` or `review_passed`. Discussion can archive an abandoned article. Publishing, normal completion, and pause/resume commands are still planned.
+**Exit codes are contract.** Success prints JSON on stdout. Failure prints diagnostics on stderr only. Check the operation's failure table and the [shared exit codes](specs/adr/ADR-20261216-exit.md) before adding a failure mode. Resolve conflicts (9), prepare again on a version mismatch (10), and inspect interrupted writes (11).
 
-If you change [the index](skills/write/szw-progress/references/state-schema.md) or [article metadata](skills/write/szw-new-article/references/article-md-schema.md), update all core readers and writers, the [Column templates](skills/write/szw-init/templates/README.md), [article template](skills/write/szw-new-article/templates/ARTICLE.md), related `references/*-schema.md`, blueprint and fixtures together.
+**Recovery.** All writes share the [recovery rules](specs/adr/ADR-20261216-recovery.md). After an interrupted write, stop, preserve originals and records, and inspect with `recover "$target"`. Use `--apply` only after verifying the operation, confirming that conflicts are empty and getting the author's consent. A new version never resubmits an old result.
 
-## Common commands
+**Guides.** `guides` previews changes to the Column's `CLAUDE.md` and `AGENTS.md` without writing. Preserve all text outside managed blocks, get individual consent before replacing an edited block or removing an obsolete one, and apply only the reviewed selection and version. The [refresh instructions](skills/write/szw-init/SKILL.md) give the exact inputs.
 
-Run these checks from the repository root, substituting the edited skill and any trigger fixture.
+## Skill conventions
+
+- Each skill has a `SKILL.md` with frontmatter `name` and `description`, plus explicit "when to use" and "when not to use" sections. The description follows `[capability]. Use when [contexts]`, and `quick_validate_skill.py` flags a missing `Use when`.
+- Names are kebab-case. The `szw-` prefix belongs to the writing suite alone.
+- `SKILL.md` carries the flow, `templates/` the templates and `references/` the field definitions. Longer flows split out under the progressive-disclosure rule in [new-skills](skills/basic/new-skills/SKILL.md). Deterministic operations and shared readers and writers live in `szw_core/`.
+- Content in `study/`, `work/`, `specs/` and `SKILL.md` files is Chinese with English paths, commands and keys. Match the surrounding file.
+
+## Commands
+
+Run from the repository or worktree root, substituting the edited skill.
 
 ```bash
 skill_dir=skills/write/szw-outline
@@ -70,11 +106,14 @@ fi
 python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 python3 -B tests/writing/replay_r01.py
+python3 -B -m unittest discover -s skills/workflow/roadmap-dev/tests -v
 ```
 
-The two discovery commands run the R02 protections and the full [writing suite](tests/writing/README.md) on the current CLI. Check counts and investigate skips. The last command exports the frozen R01 test inputs from local Git commit `e0de1d1` and replays 32 steps in isolation. Interpret the baseline's instructions and links in that historical checkout.
+The two `tests/writing` discoveries run the R02 protections and the full suite on the current CLI. The full suite takes about seven minutes, so run it in the background. Compare the executed count with [tests/writing/README.md](tests/writing/README.md) and investigate every skip. Discover `tests/writing` only, never all of `tests/`. `replay_r01.py` exports the frozen R01 inputs from local commit `e0de1d1` and replays 32 steps in isolation. The last command covers `roadmap-dev` itself.
 
-For a manual check, set `installed` to the absolute path of a complete test installation under `/tmp`. The following runs in a fresh directory and uses the installed templates.
+Test [installation and discovery](tests/writing/README.md#r04) in isolated projects under `/tmp`: Claude Code finds `/szw-help` under `.claude/skills/`, Codex finds `$szw-help` under `.agents/skills/`. `--user` runs offline with a temporary HOME. `--host gemini` only selects the shared directory, and Gemini client use stays with the author. Run [handoff tests](tests/writing/README.md#r05) with controlled CLIs only. Keep personal instructions, settings and credentials out of tests and evidence.
+
+For a manual check, set `installed` to the absolute path of a complete test installation under `/tmp`.
 
 ```bash
 (
@@ -86,16 +125,6 @@ For a manual check, set `installed` to the absolute path of a complete test inst
   python3 -B "$installed/szw_core/cli.py" guides
 )
 ```
-
-`guides` previews changes to the Column's `CLAUDE.md` and `AGENTS.md` without writing. Preserve all text outside managed blocks and require individual consent before replacing edited blocks or removing obsolete ones. Apply only the reviewed selection and version. Follow the [guide refresh instructions](skills/write/szw-init/SKILL.md) for exact inputs.
-
-All writes share the [recovery rules](specs/adr/ADR-20261216-recovery.md). For interrupted writes stop, preserve originals and records, and inspect with `python3 -B "$installed/szw_core/cli.py" recover "$target"`. Use `--apply` only after verifying the operation, checking that conflicts are empty and obtaining author consent. Never use a new version to resubmit an old result.
-
-## Working conventions
-
-- Skill descriptions follow the `[capability]. Use when [contexts]` pattern enforced by `quick_validate_skill.py` — keep the `Use when` trigger phrase or the validator will flag it.
-- Skill names are kebab-case; the `szw-` prefix is the namespace for the writing-pipeline ecosystem and should not be reused for unrelated skills.
-- Default response language for content in `study/`, `work/`, and `SKILL.md` files is Chinese with English technical terms preserved (paths, command names, frontmatter keys). Match the surrounding file when editing.
 
 <!-- roadmap-dev:start -->
 ## Writing suite decisions
