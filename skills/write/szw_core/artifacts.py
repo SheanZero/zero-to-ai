@@ -4,7 +4,8 @@
 02  ### C1 + C2 — 说明。证据与诊断可各提一次。同一组编号可用逗号分隔。
     诊断字段另由 diagnosis.py 在提交和重验时检查。
 03  #### S1 · C1 是论点小标题。每节 ### §2. 标题 下有且只有一条
-    - **Core claim**：C1 + C2。可把编号放在接下来的缩进行。
+    - **Core claim**：C1 + C2。可把编号放在接下来的缩进行。全是保留标题的节除外。
+    其余字段在这里从宽读取，提交和重验时由 outline.py 检查。
 04  ## §2. 标题 定义 S2，到下一个 H1、H2 或文末为止。允许普通标题。
 05  #### I1 · HIGH · `fact` · `S2 §3`。位置用单个 S 编号加可选说明或 overall。
 
@@ -34,6 +35,11 @@ FILES = {
 }
 # 01 除主旨和主张外的必填小节，依次为读者收获、承诺、待查证据和不写的范围。
 BRIEF_SECTIONS = ("Reader Payoff", "Promise", "Evidence Needed", "Out of Scope")
+# 03 每节恰有一行的字段，键为返回结果里的名称。
+SECTION_FIELDS = {"question": "Reader question", "counter": "Counterargument", "payoff": "Reader payoff"}
+# 02 的 Source 六段在返回结果里的名称，前两段用来与 03 对照。
+SOURCE_KEYS = ("name", "place", "event", "published", "checked", "state")
+SEPARATOR = " | "
 
 _HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*))?$")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
@@ -97,7 +103,12 @@ def fields(text: str, name: str) -> list[str]:
 
 
 def draft_titles(text: str) -> list[str]:
-    """列出作者原稿的 ATX 标题。原稿不是受管文件，未闭合的围栏到文末都算代码，不报错。"""
+    """列出作者原稿的 ATX 标题文字。"""
+    return [title for _, title in draft_headings(text)]
+
+
+def draft_headings(text: str) -> list[tuple[int, str]]:
+    """按先后列出作者原稿标题的级别和文字。原稿不是受管文件，未闭合的围栏到文末都算代码，不报错。"""
     titles = []
     close = None
     for raw in re.split(r"\r\n?|\n", text.removeprefix("\ufeff")):
@@ -111,7 +122,7 @@ def draft_titles(text: str) -> list[str]:
         match = _HEADING.fullmatch(raw)
         if match:
             title = re.sub(r"[ \t]+#+[ \t]*$", "", f" {match[2] or ''}").strip()
-            titles.extend([title] if title else [])
+            titles.extend([(len(match[1]), title)] if title else [])
     return titles
 
 
@@ -235,6 +246,65 @@ def _research(text: str, claims: dict) -> list[str]:
     return research_report(text, claims)[0]
 
 
+def split_parts(value: str) -> list[str]:
+    """按两侧带空格的竖线分段。"""
+    return [part.strip() for part in f" {value} ".split(SEPARATOR)]
+
+
+def research_sources(text: str) -> dict[str, list[dict[str, str]]]:
+    """按编号列出 02 的出处。合并诊断的出处对其中每个编号各列一次，写法不合规的跳过。"""
+    found = {}
+    for ids, body in research_report(text)[1]:
+        rows = [split_parts(line) for line in fields(body, "Source")]
+        sources = [dict(zip(SOURCE_KEYS, row)) for row in rows if len(row) == len(SOURCE_KEYS) and all(row)]
+        for cid in ids:
+            found.setdefault(cid, []).extend(dict(source) for source in sources)
+    return {cid: sources for cid, sources in found.items() if sources}
+
+
+def same_source(one: dict[str, str], other: dict[str, str]) -> bool:
+    """来源和位置都相同才算同一条出处，只忽略连续空白的差异。"""
+    return all(one[key].split() == other[key].split() for key in SOURCE_KEYS[:2])
+
+
+def original_part(marks: list[str | None]) -> str | None:
+    """一节的归类。写法不明的标记不能当作可以改，按混合处理。"""
+    if not marks:
+        return None
+    return marks[0] if set(marks) in ({"edit"}, {"keep"}) else "mixed"
+
+
+def original_lines(body: str) -> list[dict]:
+    """一节里的原稿标题和标记。标题本身可以含竖线，以最后一个为界，缺标记时为空值。"""
+    rows = []
+    for value in fields(body, "Original"):
+        title, bar, mark = value.rpartition(SEPARATOR)
+        rows.append({"title": title.strip(), "mark": mark.strip()} if bar else {"title": value, "mark": None})
+    return rows
+
+
+def section_details(body: str, known: dict[str, list[dict]]) -> dict:
+    """从宽读取一节的字段。缺少、重复、为空或写法不合规时返回空值，不使查询失败。"""
+    details = {}
+    for key, name in SECTION_FIELDS.items():
+        values = fields(body, name)
+        details[key] = values[0] if len(values) == 1 and not is_blank(values[0]) else None
+    sources = []
+    for row in map(split_parts, fields(body, "Source")):
+        if len(row) == 3 and all(row):
+            cited = dict(zip(("claim", *SOURCE_KEYS[:2]), row))
+            matches = [source for source in known.get(row[0], []) if same_source(cited, source)]
+            rest = matches or [dict.fromkeys(SOURCE_KEYS[2:])]
+            sources.extend({**cited, **{key: match[key] for key in SOURCE_KEYS[2:]}} for match in rest)
+    visuals = [row for row in map(split_parts, fields(body, "Visual")) if len(row) == 2 and all(row)]
+    original = original_lines(body)
+    return {
+        "question": details["question"], "sources": sources, "counter": details["counter"],
+        "payoff": details["payoff"], "visuals": [dict(zip(("structure", "purpose"), row)) for row in visuals],
+        "original": original, "part": original_part([item["mark"] for item in original]),
+    }
+
+
 def _sections(text: str, level: int) -> dict[str, Heading]:
     result = {}
     for h in headings(text, level):
@@ -268,7 +338,7 @@ def _outline(text: str, claims: dict) -> dict:
     # 仅把紧随字段的缩进行作为续行，避免把后面的证据说明拼入主张编号。
     positions = {h.start: sid for sid, h in sections.items()}
     sid = None
-    fields = {}
+    found = {}
     continuation = None
     for start, end, line in markdown_lines(text):
         if start in positions:
@@ -279,20 +349,24 @@ def _outline(text: str, claims: dict) -> dict:
         if field:
             if not sid or start >= sections[sid].end:
                 raise Problem(9, "Core claim 不在编号章节中。")
-            if sid in fields:
+            if sid in found:
                 raise Problem(9, f"{sid} 需要唯一的 - **Core claim**：引用。")
-            fields[sid] = field[1]
+            found[sid] = field[1]
             continuation = end
         elif start == continuation and line.startswith("  ") and line.strip():
-            fields[sid] += " " + line.strip()
+            found[sid] += " " + line.strip()
             continuation = end
         else:
             continuation = None
     result = {}
     for sid, h in sections.items():
-        if sid not in fields:
-            raise Problem(9, f"{sid} 缺少 - **Core claim**：引用。")
-        result[sid] = {"title": h.title, "claims": _references(fields[sid], claims)}
+        # 全是保留标题的节不写主张，能否这样写由提交时的检查判断。
+        marks = [row["mark"] for row in original_lines(text[h.body:h.end])]
+        if sid not in found and original_part(marks) != "keep":
+            if set(marks) - {"edit", "keep"}:
+                raise Problem(9, f"{sid} 的 Original 须写作「原稿标题 | edit」或「原稿标题 | keep」，请核对标记。")
+            raise Problem(9, f"{sid} 缺少 - **Core claim**：引用。只有原稿标题全部标为 keep 的节可以省略。")
+        result[sid] = {"title": h.title, "claims": _references(found[sid], claims) if sid in found else []}
     return result
 
 
@@ -364,7 +438,7 @@ def parse_artifacts(files: dict[str, str], *, tolerant: bool = False) -> dict:
     """只解析已提供的阶段。严格模式遇错即停，展示模式保留原文及分阶段诊断。"""
     if files.keys() - FILES.keys():
         raise Problem(9, "阶段名称无效，请按 discuss 至 review 提供稿件。")
-    result = {"files": dict(files), "claims": {}, "research_claims": [], "outline": {},
+    result = {"files": dict(files), "claims": {}, "research_claims": [], "research_sources": {}, "outline": {},
               "draft": {}, "issues": [], "repair_section": None, "errors": {}}
     for stage, field, parser, needs in (
         ("discuss", "claims", _brief, None),
@@ -380,6 +454,13 @@ def parse_artifacts(files: dict[str, str], *, tolerant: bool = False) -> dict:
             if not isinstance(text, str) or not text.strip():
                 raise Problem(9, "材料为空或格式不正确。")
             result[field] = parser(text, result[needs]) if needs else parser(text)
+            if stage == "research":
+                result["research_sources"] = research_sources(text)
+            elif stage == "outline":
+                blocks = _sections(text, 3)
+                result[field] = {sid: {**section, **section_details(text[blocks[sid].body:blocks[sid].end],
+                                                                    result["research_sources"])}
+                                 for sid, section in result[field].items()}
         except Problem as exc:
             message = f"{FILES[stage]} 解析失败，{exc} 请核对该文件后重试。"
             if not tolerant:

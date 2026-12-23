@@ -14,7 +14,7 @@ if __name__ == "__main__":
     core = Path(__file__).resolve().parent
     sys.path.insert(0, str(core))
     for module in ("common", "actions", "artifacts", "column", "commit", "diagnosis", "guides",
-                   "handoff", "initialize", "materials", "moves", "reading", "rules", "scouting",
+                   "handoff", "initialize", "materials", "moves", "outline", "reading", "rules", "scouting",
                    "sidecars", "storage", "transport", "versions"):
         expected = core / f"{module}.py"
         try:

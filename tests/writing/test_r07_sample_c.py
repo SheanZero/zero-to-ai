@@ -6,7 +6,7 @@ import unittest
 
 from flow import DRAFT as FULL, FILES, REPAIR, SECTIONS, STAGES, payload
 from output_fixture import stamped
-from r07_flow import DRAFT, FIELDS, ORIGINAL, S, ImportCase, digest
+from r07_flow import DRAFT, FIELDS, ORIGINAL, S, ImportCase, digest, mapped
 
 
 class SampleTests(ImportCase):
@@ -24,7 +24,8 @@ class SampleTests(ImportCase):
         self.assertEqual(len(self.fields), len(FIELDS))
         for stage in STAGES[:4]:
             prepared = self.trace(stage)
-            self.run_cli("commit", stage, "--slug", S, data=payload(stage, prepared["version"]))
+            self.run_cli("commit", stage, "--slug", S, data=payload(stage, prepared["version"], **(
+                {"content": mapped(["沿堤走"])} if stage == "outline" else {})))
         history = self.root / ".zero/writing-history" / S
         first = {p.name: p.read_bytes() for p in history.iterdir() if p.name != "INDEX.md"}
         self.assertEqual(len(first), 1)

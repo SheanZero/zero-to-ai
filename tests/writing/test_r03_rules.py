@@ -24,8 +24,10 @@ PLATFORMS = ["blog", "wechat"]
 SECTIONS = "## Reader Payoff\n看懂两份记录\n## Promise\n说明差异来自哪里\n## Evidence Needed\n两份原始记录\n## Out of Scope\n不谈成本\n"
 BODY = {
     "discuss": "## Thesis\n对照两份记录。\n" + SECTIONS + "## Supporting Claims\n- 甲\n- 乙\n",
-    "research": "### C1 + C2 — 已核对原文\n",
-    "outline": "### §1. 开头\n- **Core claim**：C1\n### §2. 展开\n- **Core claim**：C2\n",
+    "research": "### C1 + C2 — 已核对原文\n- **Source**: 记录 | 全文 | unknown | unknown | unknown | author\n",
+    "outline": "".join(f"### §{n}. {title}\n- **Core claim**：C{n}\n- **Reader question**：问题\n"
+                       f"- **Source**：C{n} | 记录 | 全文\n- **Counterargument**：只有一份记录。\n"
+                       "- **Reader payoff**：看懂记录。\n" for n, title in ((1, "开头"), (2, "展开"))),
     "write": "引言\r\n## §1. 开头\r\n甲\r\n\r\n## §2. 展开\r\n乙\r\n",
     "review": "## §1 Phase 1 — 通过\n",
 }

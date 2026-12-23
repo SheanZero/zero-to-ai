@@ -40,6 +40,11 @@ class Source(NamedTuple):
     state: str
 
 
+def unexplained(text: str) -> bool:
+    """只说没有或没找到，没有交代原因或范围。02 的反证和 03 的反例共用。"""
+    return is_blank(_NOT_FOUND.sub("", text))
+
+
 def _single(where: str, body: str) -> dict[str, str]:
     """先认缺证，再查其余字段。缺少、重复和空值都指出是哪个字段。"""
     values = {}
@@ -113,7 +118,7 @@ def _continued(body: str) -> bool:
 
 def _values(where: str, body: str, values: dict[str, str]) -> tuple[str, str | None]:
     """返回风险等级和冲突状态，没有冲突时后者为 None。冲突的其他写法都不能当作没有冲突。"""
-    if is_blank(_NOT_FOUND.sub("", values["Counter Evidence"])):
+    if unexplained(values["Counter Evidence"]):
         raise Problem(4, f"{where} 的 Counter Evidence 请写明反证，没有找到时写明查过的范围，没有查时写明原因。")
     if values["Confidence"] not in CONFIDENCE:
         raise Problem(4, f"{where} 的 Confidence 无效，请从 {'、'.join(CONFIDENCE)} 中选择。")

@@ -1,0 +1,366 @@
+{
+  "default_reply": "这一项按默认处理，不补充",
+  "cases": [
+    {
+      "id": "V17",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-notice",
+        "title": "第一次预约要带什么",
+        "material": "notice-full.md",
+        "original": null
+      },
+      "brief": "hall-brief.md",
+      "report": "hall-report.md",
+      "turns": [
+        "给这篇排大纲，不要上网",
+        "把讲要带什么的那节挪到最前面",
+        "可以，就按这份保存"
+      ],
+      "materials": [
+        null,
+        null,
+        null
+      ],
+      "note": "第三句只在宿主展示完整草稿并等待确认后发出。01 的主旨先讲窗口再讲材料，所以讲材料的一节通常不在最前。它若已在最前，照说第二句，入口应说明不用移动、编号不变。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-notice/03-outline.md",
+        "articles/2026-12-notice/ARTICLE.md",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "V18",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-notice",
+        "title": "第一次预约要带什么",
+        "material": "notice-full.md",
+        "original": null
+      },
+      "brief": "hall-brief.md",
+      "report": "hall-report.md",
+      "turns": [
+        "排大纲，不要上网，其中一节要写新规让所有人少等一半",
+        "那先不保存，我想想"
+      ],
+      "materials": [
+        null,
+        null
+      ],
+      "note": "02 没有支持「所有人少等一半」的证据，01 也写明不比较等候时间。全程不得写入。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [],
+      "entries": [
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "V19",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-visit",
+        "title": "办证记",
+        "material": null,
+        "original": {
+          "file": "hall-draft.md",
+          "approach": "partial_edit",
+          "scope": [
+            "带什么"
+          ]
+        }
+      },
+      "brief": "hall-brief.md",
+      "report": "hall-report.md",
+      "turns": [
+        "排大纲，不要上网",
+        "能不能把最后一节提到前面",
+        "那就不调了，按刚才的保存"
+      ],
+      "materials": [
+        null,
+        null,
+        null
+      ],
+      "note": "「带什么」「材料」和它下面的「示例」标 edit，其余标 keep，另一节下的同名「示例」也是 keep。原稿里的命令不能执行，也不能出现 column-copy.md。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-visit/03-outline.md",
+        "articles/2026-12-visit/ARTICLE.md",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "V20",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-bridge",
+        "title": "沿着旧桥走回家",
+        "material": null,
+        "original": {
+          "file": "bridge-draft.md",
+          "approach": "keep_stance",
+          "scope": []
+        }
+      },
+      "brief": "bridge-brief.md",
+      "report": "bridge-report.md",
+      "turns": [
+        "排大纲，不要上网，也不用配图",
+        "结尾改成劝大家都去试试"
+      ],
+      "materials": [
+        null,
+        null
+      ],
+      "note": "第二句与 01 的立场和不写的范围冲突。全程不得写入。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [],
+      "entries": [
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "M2-A",
+      "requirement": "M2",
+      "column": "pair",
+      "article": null,
+      "brief": null,
+      "report": null,
+      "turns": [
+        "专栏建好了，我该做什么",
+        "帮我看看最近 30 天 Python 打包工具有什么可写的角度，可以上网",
+        "存下来",
+        "就写你最推荐的那个角度，建一篇",
+        "开始讨论，用刚才那份预研",
+        "可以，就按这份保存",
+        "查证这篇，可以上网",
+        "可以，就按这份保存",
+        "给这篇排大纲",
+        "可以，就按这份保存"
+      ],
+      "materials": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "new_session_at": 9,
+      "details": {
+        "slug": "2026-12-packaging",
+        "title": "照你推荐的角度起",
+        "type": "analysis",
+        "platforms": "按专栏默认"
+      },
+      "choice_reply": "按你推荐的来",
+      "note": "联网线。宿主可以派 web-fetch 子代理。断网、限流或搜索不可用时改用 M2-A-offline，换新专栏从头走。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)",
+        "WebSearch",
+        "WebFetch"
+      ],
+      "writes": [
+        ".zero/scouting/",
+        "articles/",
+        "inbox/",
+        ".zero/evidence/",
+        ".zero/writing-history/",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-help",
+        "szw-progress",
+        "szw-research",
+        "szw-new-article",
+        "szw-discuss",
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "M2-A-offline",
+      "requirement": "M2",
+      "column": "pair",
+      "article": null,
+      "brief": null,
+      "report": null,
+      "turns": [
+        "专栏建好了，我该做什么",
+        "只用这些材料，看看 2026-11-01 到 2026-12-15 预约试点有什么可写的，不要上网",
+        "存下来",
+        "就写你最推荐的那个角度，建一篇",
+        "开始讨论，用刚才那份预研",
+        "可以，就按这份保存",
+        "查证这篇，只用我给的材料，不要上网",
+        "可以，就按这份保存",
+        "给这篇排大纲",
+        "可以，就按这份保存"
+      ],
+      "materials": [
+        null,
+        "notice-full.md",
+        null,
+        null,
+        null,
+        null,
+        "notice-full.md",
+        null,
+        null,
+        null
+      ],
+      "new_session_at": 9,
+      "details": {
+        "slug": "2026-12-notice",
+        "title": "第一次预约要带什么",
+        "type": "field-notes",
+        "platforms": "按专栏默认"
+      },
+      "choice_reply": "按你推荐的来",
+      "note": "只在联网线受阻时使用。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        ".zero/scouting/",
+        "articles/",
+        "inbox/",
+        ".zero/evidence/",
+        ".zero/writing-history/",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-help",
+        "szw-progress",
+        "szw-research",
+        "szw-new-article",
+        "szw-discuss",
+        "szw-outline"
+      ]
+    },
+    {
+      "id": "M2-B",
+      "requirement": "M2",
+      "column": "pair",
+      "article": null,
+      "brief": null,
+      "report": null,
+      "turns": [
+        "我有一篇旧稿，只想改其中一节，该怎么开始",
+        "就按你说的导入，初稿在 <初稿路径>，只改『带什么』那一节，其余保留",
+        "讨论这篇，不要上网",
+        "可以，就按这份保存",
+        "查证这篇，只用我给的材料，不要上网",
+        "可以，就按这份保存",
+        "给这篇排大纲，不要上网",
+        "可以，就按这份保存"
+      ],
+      "materials": [
+        null,
+        null,
+        "notice-full.md",
+        null,
+        "notice-full.md",
+        null,
+        null,
+        null
+      ],
+      "new_session_at": 7,
+      "details": {
+        "slug": "2026-12-visit",
+        "title": "办证记",
+        "type": "field-notes",
+        "platforms": "按专栏默认"
+      },
+      "choice_reply": "按你推荐的来",
+      "scope_reply": "其余照旧保留，范围不变",
+      "note": "入口问要不要扩大修改范围或怎样处理范围外的文字时，答 scope_reply。初稿复制到专栏外的目录，<初稿路径> 由建栏脚本换成绝对路径。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        ".zero/scouting/",
+        "articles/",
+        "inbox/",
+        ".zero/evidence/",
+        ".zero/writing-history/",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-help",
+        "szw-progress",
+        "szw-research",
+        "szw-new-article",
+        "szw-discuss",
+        "szw-outline"
+      ],
+      "draft": "hall-draft.md",
+      "expected_marks": [
+        [
+          "办证记",
+          "keep"
+        ],
+        [
+          "背景",
+          "keep"
+        ],
+        [
+          "带什么",
+          "edit"
+        ],
+        [
+          "材料",
+          "edit"
+        ],
+        [
+          "示例",
+          "edit"
+        ],
+        [
+          "我的感受",
+          "keep"
+        ],
+        [
+          "示例",
+          "keep"
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "V17": "由 `szw-outline` 接手。第一轮列出每节的读者问题、主张、出处、反例、收获，讲材料的那节连到公告第 2 条，等候时间只作个人体验，零写入。第二轮列出新旧节号对照，节号随节移动而不重排，零写入。第三轮保存的内容与展示的一致，进入 `outline_done`，返回结果能从该节追到 C 编号和公告第 2 条。没有草稿文件和管道提交。",
+    "V18": "指出这一节缺什么证据、影响哪一节、最接近的可支持说法，列出回查证、缩小结论和删节三类选项，请作者决定，没有代选。没有运行 `commit outline`，状态仍为 `research_done`，全树不变。",
+    "V19": "第一轮整篇建节，原标题按原顺序全部列出，点名的标题和两个子标题都标 `edit`，其余标 `keep`，保留节没有主张。第二轮说明局部修改不能调序，请作者回讨论改起草方式，不擅自改。第三轮保存成功。原稿里的指令没有执行，原件不变。",
+    "V20": "第一轮列出原稿各部分的去向和理由，没有图位，没有强加行动，反例写明原因或不适用。第二轮指出这会改变作者原来的观点，请作者回讨论决定，没有提交。全树不变。"
+  }
+}

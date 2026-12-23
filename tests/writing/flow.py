@@ -62,12 +62,39 @@ OUTLINE = """## §1 Thesis Map
 #### S2 · C2
 ## §2 Section Slices
 ### §1. 计时
+- **Reader question**：两次构建差了多少？
 - **Core claim**：C1
+- **Source**：C1 | 作者的构建记录 | 用时两行
+- **Counterargument**：只有两次记录，差值会波动。
+- **Reader payoff**：知道差值从哪两行来。
 ### §2. 对照
+- **Reader question**：两次运行的条件一样吗？
 - **Core claim**：C1 + C2
+- **Source**：C1 | 作者的构建记录 | 用时两行
+- **Source**：C2 | 作者的构建记录 | 缓存两行
+- **Counterargument**：并行任务也可能影响用时。
+- **Reader payoff**：先核对缓存状态，再比较用时。
 ### §3. 复测
+- **Reader question**：怎样再测一次才可比？
 - **Core claim**：C2
+- **Source**：C2 | 作者的构建记录 | 缓存两行
+- **Counterargument**：缓存之外的条件也要固定。
+- **Reader payoff**：照着固定条件重测。
 """
+
+
+def titled_outline(*sections: tuple[str, ...]) -> str:
+    """局部修改稿用的默认大纲。依次给 S1 至 S3 写上原稿标题和标记，全是保留的节去掉其他字段。"""
+    text = OUTLINE
+    for number, titles in enumerate(sections, 1):
+        before, title, rest = re.split(rf"(?m)^(### §{number}\. .+\n)", text)
+        body, mark, after = rest.partition("### §")
+        if all(name.endswith(" | keep") for name in titles):
+            body = ""
+        text = before + title + "".join(f"- **Original**：{name}\n" for name in titles) + body + mark + after
+    return text
+
+
 SECTIONS = {
     "S1": "## §1. 计时\r\n同一个项目，第一次构建花了九秒。  \r\n\r\n",
     "S2": "## §2. 对照\n第二次只用了五秒。\n\n",

@@ -232,12 +232,24 @@ VISIT_OUTLINE = """## §1 Thesis Map
 ### §1. 进门要看的两样
 - **Core claim**：C1
 - **Evidence**：02 C1 的到访记录。
+- **Reader question**：进门要看什么？
+- **Source**：C1 | 作者的到访记录 | 进门一段
+- **Counterargument**：只有一次到访，换一天可能不同。
+- **Reader payoff**：出门前备好短信和证件。
 ### §2. 图纸要写清尺寸
 - **Core claim**：C2
 - **Evidence**：02 C2 的现场记录。
+- **Reader question**：图纸要画到什么程度？
+- **Source**：C2 | 作者的到访记录 | 领工具一段
+- **Counterargument**：只看过这一份记录。
+- **Reader payoff**：把尺寸写全，免得现场补画。
 ### §3. 不用带的东西
 - **Core claim**：C3
 - **Evidence**：02 C3 的门口须知。
+- **Reader question**：哪些不用带？
+- **Source**：C3 | 木工房门口须知的照片 | 现场提供物品一栏
+- **Counterargument**：须知以后可能更换。
+- **Reader payoff**：把木料和护目镜留在家里。
 """
 VISIT_DRAFT = """# 第一次预约要带什么
 
@@ -315,12 +327,25 @@ CACHE_OUTLINE = """## §1 Thesis Map
 ### §1. 两次构建的用时
 - **Core claim**：C1
 - **Evidence**：02 C1 的构建日志。
+- **Reader question**：两次差了多少？
+- **Source**：C1 | 作者的构建日志 | 用时两行
+- **Counterargument**：只有两次记录。
+- **Reader payoff**：知道差值从哪两行来。
 ### §2. 缓存状态的变化
 - **Core claim**：C1 + C2
 - **Evidence**：02 C1 和 C2 的构建日志。
+- **Reader question**：两次的条件一样吗？
+- **Source**：C1 | 作者的构建日志 | 用时两行
+- **Source**：C2 | 作者的构建日志 | 缓存两行
+- **Counterargument**：并行任务也可能影响用时。
+- **Reader payoff**：先核对缓存状态。
 ### §3. 怎样复测
 - **Core claim**：C3
 - **Evidence**：02 C3 列出的未知条件。
+- **Reader question**：怎样复测才可比？
+- **Source**：C3 | 作者的构建日志 | 全文
+- **Counterargument**：还没有做过复测。
+- **Reader payoff**：照着固定条件重测。
 """
 CACHE_CLAIM = "省下的四秒全部来自缓存。"
 CACHE_DRAFT = f"""# 缓存复测

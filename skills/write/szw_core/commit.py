@@ -13,6 +13,7 @@ from artifacts import FILES, headings
 import column
 from common import FORMAT_HEADER, ORIGINAL, Problem, markdown_output, safe_path
 import diagnosis
+import outline
 import rules
 import sidecars
 import storage
@@ -132,6 +133,16 @@ def _research(slug: str, content: str, claims: dict[str, str], request: dict) ->
         raise Problem(5, f"{slug} 无高风险主张，请核对结论后使用 passed。")
 
 
+def _check_original(root: Path, meta: dict, files: dict[str, str]) -> None:
+    """放在普通提交、重验和原样重交都会经过的位置，改过范围后不能沿用旧标记。"""
+    parsed = artifacts.parse_artifacts({stage: files[stage] for stage in ("discuss", "research", "outline")})
+    path = safe_path(root, f"articles/{meta['slug']}/{ORIGINAL}")
+    try:
+        outline.check_original(parsed["outline"], meta, path.read_bytes().decode() if outline.scoped(meta) else None)
+    except Problem as exc:
+        raise Problem(exc.code, f"{meta['slug']} 的 {FILES['outline']} {exc}") from exc
+
+
 def _gates(stage: str, slug: str, files: dict[str, str], request: dict) -> None:
     """核对请求中的业务判断。原文、确认和 HIGH 问题由 rules.advance 校验。"""
     content = files[stage]
@@ -215,6 +226,8 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
         elif stage == "research":
             diagnosis.check_update(target, files.get(stage), content, request.get("updated_claims"))
         final = {**files, stage: content}
+        if stage == "outline":
+            _check_original(root, meta, final)
         _gates(stage, target, final, request)
         if (stage == "discuss" and "target_platforms" in request
                 and request["target_platforms"] != meta["target_platforms"]):

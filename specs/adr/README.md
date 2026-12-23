@@ -43,6 +43,10 @@
 | <a id="report-update"></a>[ADR-20261223-report-update](ADR-20261223-report-update.md) | R11 起 02 的普通提交，R16、R17、R18 | 更新须声明主张编号，其余段落逐字相同。覆盖前留 `research-` 快照，不混入写稿快照。 |
 | <a id="evidence-bank"></a>[ADR-20261223-evidence-bank](ADR-20261223-evidence-bank.md) | R11 起的证据库，R25 | 条目可带原文位置和核验日，省略时格式不变。两项不进查证交接材料，复用须重新核对。 |
 | <a id="handoff-diagnosis"></a>[ADR-20261223-handoff-diagnosis](ADR-20261223-handoff-diagnosis.md) | 已授权的写稿和审稿交接 | 证据材料整段发送，含出处位置、日期、核验状态和作者对冲突的决定。升级后首次交接前告知作者。 |
+| <a id="outline-fields"></a>[ADR-20261223-outline-fields](ADR-20261223-outline-fields.md) | R12 起 03 的提交、重验和首次起稿的前置检查，R13、R14、R17 | 每节须有读者问题、出处、反例和读者收获，出处与 02 逐条核对。没有正文的旧 03 补齐后才能起稿。调序不改节号。 |
+| <a id="outline-visual"></a>[ADR-20261223-outline-visual](ADR-20261223-outline-visual.md) | R12 的大纲，R15、R17 | 图位可选，只写图形结构和读者要看懂什么。风格、配色和密度留给 R15。 |
+| <a id="outline-original"></a>[ADR-20261223-outline-original](ADR-20261223-outline-original.md) | 局部修改的导入稿，R12–R14、R17 | 整篇建节，原标题按原顺序全部列出并标 `edit` 或 `keep`，点名的标题包含其子标题，一节可含多个标题，允许混合。不能调序、加节或拆节。全是保留的节不写主张。 |
+| <a id="handoff-sections"></a>[ADR-20261223-handoff-sections](ADR-20261223-handoff-sections.md) | 已授权的写稿和审稿交接 | 只发全部标为 `edit` 的节，其余节号由 `local_sections` 返回并留在本地。03 的新字段随节发送，原标题除外。 |
 
 ## 替代关系
 
@@ -55,3 +59,5 @@
 | [output-format](#output-format) 的旧输入条款、[install](#install) 的升级范围 | [greenfield](#greenfield) | 2026-12-22 13:03，开发期不承诺兼容此前专栏和跨文件集升级。原文留存。 |
 | [approach](#approach) 第 6 条「建文后不可改」 | [approach-change](#approach-change) | 2026-12-23 09:29，讨论提交时可改。其余条款继续生效，原文留存。 |
 | [handoff](#handoff)、[handoff-type](#handoff-type) 的写稿和审稿材料范围 | [handoff-diagnosis](#handoff-diagnosis) | 2026-12-23 09:29，02 的新字段随证据卡发出。其余条款继续生效。 |
+| [handoff](#handoff)、[handoff-diagnosis](#handoff-diagnosis) 的写稿和审稿材料范围 | [handoff-sections](#handoff-sections) | 2026-12-23 19:26，含保留节时只发要改的节，03 新字段随节发出，原标题除外。其余条款继续生效。 |
+| [approach](#approach) 第 3 条对点名范围的说明 | [outline-original](#outline-original) | 2026-12-23 19:42，点名的标题包含其子标题。匹配规则和其余条款继续生效。 |

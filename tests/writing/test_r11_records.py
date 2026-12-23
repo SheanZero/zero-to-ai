@@ -53,11 +53,11 @@ class RecordTests(DocumentCase):
             text = current(name)
             with self.subTest(file=name):
                 self.check(text, "预研", "`updated_claims`" if name != "specs/mission.md" else "逐字保留",
-                           "R12–R14、R17", "S 编号（R12、R13）", "逐字保留（R13、R14）", "须另行决定")
+                           "R13、R14、R17", "逐字保留（R13、R14）", "须另行决定")
         for name in ("CLAUDE.md", "AGENTS.md"):
-            self.check(read(ROOT / name), "`updated_claims`", "`scout`", "`.zero/scouting/", "R12–R14, R17", "R12, R13",
+            self.check(read(ROOT / name), "`updated_claims`", "`scout`", "`.zero/scouting/", "R13, R14, R17",
                        "R13, R14", "needs its own decision", "only in an ordinary `commit discuss`", "`Conflict`")
-        self.check(read(ROOT / "README.md"), "recent angles", "R12–R14, R17", "`.zero/scouting/`", "separate decision")
+        self.check(read(ROOT / "README.md"), "recent angles", "R13, R14, R17", "`.zero/scouting/`", "separate decision")
 
     def test_v38_handoff_note_opens_with_this_batch(self) -> None:
         text = read(ROOT / "work/HANDOFF.md")

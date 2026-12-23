@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 import unittest
 
-from flow import STAGES, payload
+from flow import SECTIONS, STAGES, payload, titled_outline
 from r05_flow import HandoffCase
-from r07_flow import DRAFT, FIELDS, MARK, ORIGINAL, S, STATE, ImportCase, digest
+from r07_flow import DRAFT, FIELDS, MARK, ORIGINAL, S, STATE, ImportCase, digest, mapped
 
 T = "2026-12-idea"
-MIXED = "\ufeff\r\n# 雨后的河堤\r\n\r\n## 沿堤走\r\n\r\n我走了四十分钟。\r\n\r\n".encode()
+MIXED = "\ufeff\r\n# 雨后的河堤\r\n\r\n## 沿堤走\r\n\r\n我走了四十分钟。\r\n\r\n## 回程\r\n\r\n天黑前到家。\r\n".encode()
 SENTENCE = "河堤第七级台阶上有一只蓝色搪瓷杯"
 
 
@@ -19,6 +19,12 @@ class PreparedCase(ImportCase):
         super().setUp()
         self.bring(self.write("mixed.md", MIXED), "partial_edit", "--scope=沿堤走")
         self.original = self.folder() / ORIGINAL
+
+    def submit(self, stage: str, slug: str, **changes) -> dict:
+        """导入稿的大纲要逐个对应原稿标题，其余阶段沿用默认正文。"""
+        if (stage, slug) == ("outline", S):
+            changes.setdefault("content", mapped(["沿堤走"]))
+        return super().submit(stage, slug, **changes)
 
     def expected(self) -> dict:
         return {"path": f"articles/{S}/{ORIGINAL}", "source": "mixed.md", "sha256": digest(MIXED), "intact": True}
@@ -180,8 +186,9 @@ class ImportHandoffTests(HandoffCase):
         if args[0] == "new":
             source = self.base / MARK / "draft.md"
             source.parent.mkdir()
-            source.write_text(f"## 计时\n\n{SENTENCE}。\n", encoding="utf-8")
-            args = (*args, "--from-file", str(source), "--approach", "partial_edit", "--scope=计时")
+            source.write_text(f"## 计时\n\n{SENTENCE}。\n\n## 对照\n\n## 复测\n", encoding="utf-8")
+            args = (*args, "--from-file", str(source), "--approach", "partial_edit",
+                    "--scope=计时", "--scope=对照", "--scope=复测")
         return super().command(*args, **options)
 
     def test_v14_original_is_never_sent(self) -> None:
@@ -192,12 +199,15 @@ class ImportHandoffTests(HandoffCase):
                     self.configure(stage)
                     prepared = self.prepare(stage)
                     self.assertIn(SENTENCE, prepared["article"]["original"]["content"])
-                    self.handoff(prepared)
+                    # 局部修改稿的全文候选只含所发的节，不带文首和附录。
+                    self.handoff(prepared, reply=json.dumps({"content": "".join(SECTIONS.values())})
+                                 if stage == "write" else None)
                     self.assertTrue(self.received)
                     sent = json.dumps(self.received, ensure_ascii=False)
                     for private in (SENTENCE, ORIGINAL, MARK, prepared["article"]["original"]["sha256"]):
                         self.assertNotIn(private, sent)
-            self.submit(stage)
+            self.submit(stage, **({"content": titled_outline(("计时 | edit",), ("对照 | edit",), ("复测 | edit",))}
+                                  if stage == "outline" else {}))
 
 
 if __name__ == "__main__":

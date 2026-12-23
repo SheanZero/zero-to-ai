@@ -103,7 +103,9 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(report["claims"], {"C1": "甲\n多行论点\n- 补充", "C2": "乙"})
         self.assertEqual(report["research_claims"], ["C2", "C1"])
         self.assertEqual(list(report["outline"]), ["S2", "S1"])
-        self.assertEqual(report["outline"]["S2"], {"title": "先讲乙", "claims": ["C2", "C1"]})
+        self.assertEqual(report["outline"]["S2"], {
+            "title": "先讲乙", "claims": ["C2", "C1"], "question": None, "sources": [], "counter": None,
+            "payoff": None, "visuals": [], "original": [], "part": None})
         self.assertEqual(report["outline"]["S1"]["claims"], ["C1"])
         self.assertEqual(list(report["draft"]), ["S2", "S1"])
         self.assertEqual(report["draft"]["S2"]["content"], MIDDLE)

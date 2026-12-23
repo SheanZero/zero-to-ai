@@ -2,7 +2,27 @@
 
 > 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
-## 0. R09–R11 预研、讨论与查证（2026-12-23）
+## 0. R12 可追溯的协作大纲（2026-12-23）
+
+[范围与决定](../specs/2026-12-23-traceable-outline/requirements.md) · [实施与接续](../specs/2026-12-23-traceable-outline/plan.md) · [验收记录](../specs/2026-12-23-traceable-outline/validation.md)。状态以验收记录和路线图为准。
+
+- **节字段。** 03 的每节须有读者问题、主张、出处、反例和读者收获，提交和重验都检查。出处写「C 编号 | 来源 | 位置」，须是 02 里该主张自己的出处。图位可选，只写图形结构和用途，制图属于 R15。
+- **追溯。** `artifacts.outline` 从 S 编号给出主张和出处，附 02 的日期和核验状态，`artifacts.research_sources` 按 C 编号列出全部出处。调序时编号跟着节走，停用的节号记进 Decision Log。
+- **缺证。** 某节缺关键证据时停下，由作者选回查证、缩小结论或删节，不写 03。
+- **导入稿。** 从零起草只当线索，保留立场可以重排并先列对照。局部修改整篇建节，每个原稿标题用 `Original` 标 `edit` 或 `keep`，点名的标题包含子标题，不能调序、加节或拆节。
+- **旧大纲。** 升级前确认的 03 缺新字段时，还没有 04 的先用 `/szw-outline` 补齐才能起稿，已有 04 的照常使用。
+- **交接。** 写稿和审稿带出 03 的新字段。局部修改稿只发全部要改的节，其余由 `local_sections` 列出，留在本地补完。以前已开启这两个阶段的专栏，升级后第一次交接前先告诉作者。
+- **决定。** 四项新决定见[决策索引](../specs/adr/README.md)的 outline-fields 至 handoff-sections。
+- **升级限制。** 新增两份运行文件：`outline.py` 和 `references/imported-draft.md`。此前的安装执行 `upgrade` 和 `verify` 以 9 失败，不受损，须另装到新目录，不做迁移。
+- **不变的部分。** 预研、简报必填小节和 `updated_claims` 更新规则见 0.1。
+- **M2 联合验收。** 新想法联网、导入稿离线各实走一次，都到 `outline_done`。随之改了三处入口说明：讨论入口不推荐扩大修改范围；六个入口在命令被拒后每次都完整重给；预研写某个来源没有说明某事之前，先读过它的全文。
+- **登记的例外。** M2 联网线的预研记录有一句把没有读全的来源写成「不说明」，与原文相反，用户批准为例外。对应的新说明只有静态检查。这类措辞只能靠入口文字约束，日后仍可能出现。
+- **嵌套会话事实。** 宿主会写自动记忆并带进下一个会话，对话验收须设 `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`。准备结果约 50 KB 以上时，宿主会把输出转存到自己的目录再读回。`new` 能由宿主直接执行，带 JSON 的保存仍会被拒，须由验收者代为执行。
+- **留给后续单元。** 写稿、审稿按方式和范围使用原件（R13、R14、R17），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定）。04 怎样还原原稿的标题层级、「衔接必需的字句」怎样处理属于 R13、R14。制图属于 R15。
+- **已知限制。** 核心只核对出处在 02 里存在，能否支撑结论由作者和宿主判断。停用的节号有没有重复使用，核心不检查，重做后也不留旧 03。所发的返修意见或证据若引用了保留的原文，核心识别不了。审稿候选不覆盖没有送审的节，只靠入口文字约束。
+- Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
+
+## 0.1 R09–R11 预研、讨论与查证（2026-12-23）
 
 [范围与决定](../specs/2026-12-23-topic-research/requirements.md) · [实施与接续](../specs/2026-12-23-topic-research/plan.md) · [验收记录](../specs/2026-12-23-topic-research/validation.md)。状态以验收记录和路线图为准。
 
@@ -19,7 +39,7 @@
 - **嵌套会话事实。** 受限的 Claude Code 会话能直接执行带引号和 `&` 的 `scout window`，带 JSON 的标准输入调用仍会被拒。`scout save`、`commit discuss`、`commit research` 可由验收者核对后代为执行并登记。
 - Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
 
-## 0.1 R08 自然语言导航与进度查询（2026-12-22）
+## 0.2 R08 自然语言导航与进度查询（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-navigation/requirements.md) · [实施与接续](../specs/2026-12-22-navigation/plan.md) · [验收记录](../specs/2026-12-22-navigation/validation.md)。状态以验收记录和路线图为准。
 
@@ -30,7 +50,7 @@
 - **登记的例外。** 导航第 3 条只豁免照录 `progress` 查询返回的 `next_action`，没有写明不带 `--slug` 的 `help --next`，与 `szw-help`「按需推荐下一步」的说法不完全一致，最多使宿主多查一次。下次改这两个入口时一并对齐。
 - **已知限制。** 宿主可能不触发任何 `szw-*` 入口而直接调用核心。预检时出现过，本批只靠两个导航入口的 `description` 处理。两轮验收各跑一次六例对话，都由导航入口接手，因此写稿、审稿和讨论入口新增的说明只有静态检查。触发样例只校验格式，不测实际触发。Codex 和 Antigravity 未做对话层实测。
 
-## 0.2 R07 建文与原稿导入（2026-12-22）
+## 0.3 R07 建文与原稿导入（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-article-import/requirements.md) · [实施与接续](../specs/2026-12-22-article-import/plan.md) · [验收记录](../specs/2026-12-22-article-import/validation.md)。状态以验收记录和路线图为准。
 
@@ -44,7 +64,7 @@
 - **嵌套会话事实。** 受限的 Claude Code 会话能直接执行带单引号标题（含反引号）和专栏外路径的 `new`。带 `echo` 的复合命令会被拒，入口改为单条重发。
 - Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
 
-## 0.3 R06 多领域专栏初始化（2026-12-22）
+## 0.4 R06 多领域专栏初始化（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-column-init/requirements.md) · [实施与接续](../specs/2026-12-22-column-init/plan.md) · [验收记录](../specs/2026-12-22-column-init/validation.md)。状态以验收记录和路线图为准。
 
@@ -93,7 +113,7 @@
 正常流程从 `created` 经 `brief_done`、`research_done`、`outline_done` 到 `draft_done`，审稿可退回 `review_failed` 或通过 `review_passed`。加上 `paused` 和 `published` 共 9 个活动态。终态 `completed` 与 `archived` 在最近完成表分别记作 `published` 和 `archived`。仅讨论明确弃稿可以直接转到 `archived`。其余规划状态的约束见蓝图 §3.0。
 
 1. 用 `prepare <阶段> --slug <标识>` 只读核实 `changed`、`stale`、`artifacts`、`context`。按照 [01](../skills/write/szw-discuss/references/brief-schema.md)、[02](../skills/write/szw-research/references/research-schema.md)、[03](../skills/write/szw-outline/references/outline-schema.md)、[04](../skills/write/szw-write/references/write-schema.md)、[05](../skills/write/szw-review/references/review-schema.md) 的字段说明生成正文。只在确认意图和大纲后分别提交 01、03。只有作者确认的[风格规则](../skills/write/szw-review/references/style-profile-schema.md)进入写稿上下文。
-2. 01 的主张按顺序编号 C1…Cn，02、03 可用子集和组合。03 的 `### §n.` 定义 S 编号，04 的 `## §n.` 与 05 的返修位置依此回查。缺有效 01–03 不得起稿或润色。已有有效全文时可只改 S2，准备和提交两端都加 `--section S2`，其他字节不变。
+2. 01 的主张按顺序编号 C1…Cn，02、03 可用子集和组合。03 的 `### §n.` 定义 S 编号，每节[逐条写出处](../skills/write/szw-outline/references/outline-schema.md)，04 的 `## §n.` 与 05 的返修位置依此回查。缺有效 01–03 不得起稿或润色。已有有效全文时可只改 S2，准备和提交两端都加 `--section S2`，其他字节不变。
 3. `commit <阶段> --slug <标识>` 从标准输入接收带原 `version` 的 JSON。显式重做在两端都加 `--rerun`。更新已有的 02 另带 `updated_claims`。弃稿单独用 `prepare discuss --action abort`，核实版本、作者确认和理由，再用 `abort discuss`。保留整篇至 `articles/archived/<slug>/`。取消追问不等于弃稿。
 4. 上游内容改变时同步退回状态并标明下游过期，保留旧文件。已审 04 改变后回到 `draft_done`，过期 05 不再放行。准备识别手改后若作者希望保留，按该阶段原文复核并确认，准备与提交都用 `--action revalidate`，不用 `--section` 或 `--rerun`，不传替代正文。重验 01 后从查证继续，重验 04 后复审。
 

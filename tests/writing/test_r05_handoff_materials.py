@@ -28,9 +28,15 @@ CARDS = ["### C1 — 耗时\n- **Claim C1**: 第二次构建快了四秒。\n"
          "- **Source**: 作者的构建记录 | 缓存两行 | 2026-12-10 | unknown | 2026-12-10 | author\n"
          "- **Counter Evidence**: 未找到。看过两次运行的全部记录。\n"
          "- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L"]
-SLICES = {"S1": "### §1. 计时\n- **Core claim**：C1",
-          "S2": "### §2. 对照\n- **Core claim**：C1 + C2",
-          "S3": "### §3. 复测\n- **Core claim**：C2"}
+SLICES = {"S1": "### §1. 计时\n- **Reader question**：两次构建差了多少？\n- **Core claim**：C1\n"
+                "- **Source**：C1 | 作者的构建记录 | 用时两行\n- **Counterargument**：只有两次记录，差值会波动。\n"
+                "- **Reader payoff**：知道差值从哪两行来。",
+          "S2": "### §2. 对照\n- **Reader question**：两次运行的条件一样吗？\n- **Core claim**：C1 + C2\n"
+                "- **Source**：C1 | 作者的构建记录 | 用时两行\n- **Source**：C2 | 作者的构建记录 | 缓存两行\n"
+                "- **Counterargument**：并行任务也可能影响用时。\n- **Reader payoff**：先核对缓存状态，再比较用时。",
+          "S3": "### §3. 复测\n- **Reader question**：怎样再测一次才可比？\n- **Core claim**：C2\n"
+                "- **Source**：C2 | 作者的构建记录 | 缓存两行\n- **Counterargument**：缓存之外的条件也要固定。\n"
+                "- **Reader payoff**：照着固定条件重测。"}
 THESIS = "把构建耗时拆开看，才能解释两次运行的差异。"
 STYLE_RULE = "句子简短，保留具体数字。"
 
@@ -127,9 +133,7 @@ class MaterialTests(HandoffCase):
         self.configure("write")
         third = "第三条主张 THIRD_CLAIM。"
         claims = dict(CLAIMS, C3=third)
-        slices = dict(SLICES, S3=SLICES["S3"].replace("C2", "C3"))
         self.submit("discuss", content=BRIEF + "- " + third + "\n")
-        outline = OUTLINE.replace(SLICES["S3"], slices["S3"])
         separate = (f"### C3 — 复测\n- **Claim C3**: {third}\n- **Evidence Available**: THIRD_ONLY_457\n"
                     "- **Source**: 作者的复测记录 | 全文 | 2026-12-10 | unknown | 2026-12-10 | author\n"
                     "- **Counter Evidence**: 只复测了一次。\n"
@@ -139,6 +143,11 @@ class MaterialTests(HandoffCase):
         for mixed, cards, update in ((False, CARDS + [separate], {}),
                                      (True, [combined, CARDS[1]], {"updated_claims": ["C1", "C3"]})):
             with self.subTest(mixed=mixed):
+                # C3 的出处随所在的卡片变化，两轮各用与 02 相配的大纲。
+                place = "C3 | 作者的构建记录 | 用时两行" if mixed else "C3 | 作者的复测记录 | 全文"
+                slices = dict(SLICES, S3=SLICES["S3"].replace("C2 | 作者的构建记录 | 缓存两行", place)
+                              .replace("**Core claim**：C2", "**Core claim**：C3"))
+                outline = OUTLINE.replace(SLICES["S3"], slices["S3"])
                 report = "## §1 Evidence Cards\n" + "\n".join(cards) + "\n"
                 self.submit("research", content=report, **update)
                 self.submit("outline", content=outline)

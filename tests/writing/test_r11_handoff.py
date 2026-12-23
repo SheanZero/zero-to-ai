@@ -6,7 +6,7 @@ import json
 import re
 import unittest
 
-from flow import BRIEF, FILES, HISTORY, S, SECTIONS, STYLE
+from flow import BRIEF, FILES, HISTORY, OUTLINE, S, SECTIONS, STYLE
 from output_fixture import KIND
 from r05_flow import HandoffCase
 from test_r02_scope import WRITE
@@ -79,6 +79,9 @@ SECOND = ["### C2 — 缓存\nUNSELECTED_CARD 记录写着先未命中后命中�
           "### C2 — 缓存\n- **Claim C2**: 两次运行的缓存状态不同。\n- **Evidence Available**: 记录先未命中后命中。\n"
           "- **Source**: 作者的构建记录 | UNSELECTED_PLACE | 2026-12-10 | unknown | 2026-12-10 | author\n"
           "- **Counter Evidence**: 未找到。看过全部记录。\n- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L"]
+# 默认大纲的出处换成本文件 REPORT 里的。
+SLICES = (OUTLINE.replace("C1 | 作者的构建记录 | 用时两行", "C1 | 构建对照 https://example.org/build-time | PLACE_71 第 3 段")
+          .replace("C2 | 作者的构建记录 | 缓存两行", "C2 | 作者的构建记录 | UNSELECTED_PLACE"))
 MARKERS = ("PLACE_71", "| 2026-12-10 | original", "DECISION_72")
 SCOUTED = "".join(f"## {title}\nPRIVATE_SCOUTING\n" for title in
                   ("Angles", "Events", "Discussion", "Counterexamples", "Access Limits"))
@@ -165,9 +168,10 @@ class DiagnosisDeliveryTests(HandoffCase):
         (history / "research-01-2026-12-10T09-00.md").write_text("PRIVATE_SNAPSHOT\n", encoding="utf-8")
         self.submit("discuss")
 
-    def finish(self, report: str) -> None:
+    def finish(self, report: str, outline: str = SLICES) -> None:
         update = {"updated_claims": ["C1"]} if (self.article / FILES["research"]).exists() else {}
-        for stage, changes in (("research", {"content": report, **update}), ("outline", {}), ("write", {})):
+        for stage, changes in (("research", {"content": report, **update}), ("outline", {"content": outline}),
+                               ("write", {})):
             self.submit(stage, **changes)
 
     def test_v27_drafting_and_review_receive_whole_diagnoses(self) -> None:
@@ -193,7 +197,7 @@ class DiagnosisDeliveryTests(HandoffCase):
         url = "https://example.org/build-time"
         for tail in ("?id=1", "#s2"):
             self.submit("discuss", content=BRIEF + f"\n## Notes\n核对 {tail}。\n", rerun=True)
-            self.finish(REPORT.replace(url, url + tail))
+            self.finish(REPORT.replace(url, url + tail), SLICES.replace(url, url + tail))
             for stage, section in (("write", None), ("write", "S1"), ("review", None)):
                 with self.subTest(tail=tail, stage=stage, section=section):
                     self.configure(stage)

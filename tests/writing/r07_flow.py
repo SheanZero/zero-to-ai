@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
+from flow import titled_outline
 from r06_flow import ANALYSIS, ESSAY, ColumnCase
 
 MARK = "outside-7f3a91c2"
@@ -14,6 +15,12 @@ STATE = ".zero/STATE.md"
 ORIGINAL = "00-original.md"
 FIELDS = ("approach", "edit_scope", "original_source", "original_sha256")
 DRAFT = "# 雨后的河堤\n\n那天的水位比平时高。\n\n## 沿堤走\n\n我走了四十分钟。\n\n## 回程\n\n天黑前到家。\n".encode()
+
+
+def mapped(scope: list[str]) -> str:
+    """与 DRAFT 的三个二级以内标题逐个对应的大纲，范围内的标为要改。"""
+    titles = ("雨后的河堤", "沿堤走", "回程")
+    return titled_outline(*((f"{title} | {'edit' if title in scope else 'keep'}",) for title in titles))
 
 
 def digest(data: bytes) -> str:
@@ -74,4 +81,4 @@ class ImportCase(ColumnCase):
         return [line for line in self.header(slug) if line.partition(":")[0] in FIELDS]
 
 
-__all__ = ["ANALYSIS", "DRAFT", "ESSAY", "FIELDS", "ImportCase", "MARK", "ORIGINAL", "S", "STATE", "digest"]
+__all__ = ["ANALYSIS", "DRAFT", "ESSAY", "FIELDS", "ImportCase", "MARK", "ORIGINAL", "S", "STATE", "digest", "mapped"]

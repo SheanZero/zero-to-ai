@@ -47,6 +47,7 @@ class PackageTests(unittest.TestCase):
         self.runtime.add("szw-new-article/references/draft-import.md")
         self.runtime.update({"szw_core/scouting.py", "szw-research/references/scouting.md"})
         self.runtime.add("szw_core/diagnosis.py")
+        self.runtime.update({"szw_core/outline.py", "szw-outline/references/imported-draft.md"})
         for old, new in RENAMED.items():
             self.runtime.remove(ADRS + old)
             self.runtime.add(ADRS + new)

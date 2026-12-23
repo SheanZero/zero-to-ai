@@ -1,0 +1,58 @@
+[
+  {
+    "query": "给 2026-12-notice 排个大纲，材料都查证过了。",
+    "should_trigger": true
+  },
+  {
+    "query": "把讲材料的那一节挪到最前面，其他不变。",
+    "should_trigger": true
+  },
+  {
+    "query": "这篇的第二节站不住，帮我重新安排一下论证顺序。",
+    "should_trigger": true
+  },
+  {
+    "query": "大纲里标一下哪几节需要配图，各用什么图。",
+    "should_trigger": true
+  },
+  {
+    "query": "查证更新了，按新的 02 重做大纲。",
+    "should_trigger": true
+  },
+  {
+    "query": "进度说这篇要先补齐大纲再起稿，帮我补。",
+    "should_trigger": true
+  },
+  {
+    "query": "Arrange the verified claims into sections and show me the outline before drafting.",
+    "should_trigger": true
+  },
+  {
+    "query": "大纲确认了，开始写正文吧。",
+    "should_trigger": false
+  },
+  {
+    "query": "核对一下 C1 有没有证据支撑。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我把第二节的句子改顺一点。",
+    "should_trigger": false
+  },
+  {
+    "query": "给第二节画一张流程图。",
+    "should_trigger": false
+  },
+  {
+    "query": "我还没想好这篇要表达什么，先聊聊。",
+    "should_trigger": false
+  },
+  {
+    "query": "这个系列后面几篇怎么安排？",
+    "should_trigger": false
+  },
+  {
+    "query": "审一下这篇稿子的事实和推论。",
+    "should_trigger": false
+  }
+]

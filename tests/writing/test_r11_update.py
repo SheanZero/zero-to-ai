@@ -6,9 +6,13 @@ import signal
 import unittest
 
 from faults import pause
-from flow import DRAFT, FILES, OUTLINE
+from flow import DRAFT, FILES
+from flow import OUTLINE as BUILD_OUTLINE
 from r11_flow import CLAIMS, OWN, READY, REPORT, ResearchCase, brief, entry, report, snapshot, stamped
 
+PLACE = "办事大厅公告 https://hall.example.org/notice/20261110 | 第"
+OUTLINE = (BUILD_OUTLINE.replace("作者的构建记录 | 用时两行", f"{PLACE} 2 条")
+           .replace("作者的构建记录 | 缓存两行", f"{PLACE} 1 条"))
 HISTORY = f".zero/writing-history/{READY}"
 NAME = r"research-{:02d}-\d{{4}}-\d\d-\d\dT\d\d-\d\d\.md"
 FIRST = (REPORT.replace("公告第 2 条写明「首次预约请准备", "更新版公告第 2 条仍写明「首次预约请准备")

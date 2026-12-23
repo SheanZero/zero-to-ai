@@ -13,6 +13,7 @@ from artifacts import (FILES, brief_thesis, check_brief, markdown_lines, parse_a
                        thesis_map_claims)
 from column import PAUSABLE, STEPS, next_action, valid_platforms
 from common import Problem
+import outline
 
 STAGES = tuple(FILES)
 DONE = {"discuss": "brief_done", "research": "research_done", "outline": "outline_done",
@@ -83,7 +84,16 @@ def inspect_stages(meta: dict, files: dict[str, str], *, parsed: dict | None = N
             if stage in stale or stage not in required or stage not in files:
                 action = f"/szw-{stage} {slug}"
                 break
+    if status == "outline_done" and "write" not in files and not (changed or stale) and _outline_gaps(
+            meta, files, parsed):
+        action = f"/szw-outline {slug}"
     return {"changed": changed, "stale": stale, "next_action": action}
+
+
+def _outline_gaps(meta: dict, files: dict[str, str], parsed: dict | None = None) -> list[str]:
+    """首次起稿前，03 须有全部必填字段。已有 04 的旧稿照常使用。"""
+    parsed = parsed if parsed is not None else _parse(meta["slug"], files, STAGES[:3])
+    return outline.missing(parsed["outline"], meta)
 
 
 def _check_content(stage: str, parsed: dict) -> None:
@@ -102,10 +112,15 @@ def _check_content(stage: str, parsed: dict) -> None:
         missing = cited.difference(parsed["research_claims"])
         if missing:
             raise Problem(5, f"03-outline.md 的 {', '.join(sorted(missing))} 缺证，请先查证大纲引用的主张。")
+        outline.check(content, parsed)
 
 
-def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitting: bool = False) -> dict:
-    """只严格检查本次依赖和候选。保留的过期稿可能沿用已失效的编号。"""
+def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitting: bool = False,
+           scope: list[str] | None = None) -> dict:
+    """只严格检查本次依赖和候选。保留的过期稿可能沿用已失效的编号。
+
+    scope 只供外部候选使用，写明 04 应当恰好包含的节，不传时为 03 的全部章节。
+    """
     try:
         parsed = parse_artifacts({s: files[s] for s in stages})
         if submitting:
@@ -114,7 +129,7 @@ def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitt
         raise Problem(exc.code, f"{slug} 的 {exc}") from exc
     if "write" in stages:
         draft = parsed["draft"]
-        if draft.keys() != parsed["outline"].keys():
+        if draft.keys() != (parsed["outline"].keys() if scope is None else set(scope)):
             raise Problem(9, f"{slug} 的 04-draft.md 请按 03 的节号补齐全部章节。")
         for sid, section in draft.items():
             if len(section["content"].strip().splitlines()) < 2:
@@ -139,6 +154,8 @@ def require_stage(meta: dict, files: dict[str, str], stage: str, action: str = "
         if (dep not in required or dep in check["changed"] or dep in check["stale"]
                 or dep not in files):
             raise Problem(9, f"{slug} 缺少有效 {FILES[dep]}，请先执行 {check['next_action']}。")
+    if stage == "write" and stage not in files and (gaps := _outline_gaps(meta, files)):
+        raise Problem(9, f"{slug} 的 {FILES['outline']} 缺少 {'；'.join(gaps)}，请先用 /szw-outline {slug} 补齐并确认。")
     if action == "revalidate" and stage not in files:
         raise Problem(9, f"{slug} 没有 {FILES[stage]} 可重验，请先用 /szw-{stage} {slug}。")
     if (action == "revalidate" and stage == "review"

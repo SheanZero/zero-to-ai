@@ -58,6 +58,7 @@ szw-new-article/references/article-md-schema.md
 szw-new-article/references/draft-import.md
 szw-new-article/templates/ARTICLE.md
 szw-outline/SKILL.md
+szw-outline/references/imported-draft.md
 szw-outline/references/outline-schema.md
 szw-outline/references/section-slice-pattern.md
 szw-progress/SKILL.md
@@ -85,6 +86,7 @@ szw_core/handoff.py
 szw_core/initialize.py
 szw_core/materials.py
 szw_core/moves.py
+szw_core/outline.py
 szw_core/reading.py
 szw_core/rules.py
 szw_core/scouting.py

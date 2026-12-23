@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 import artifacts
 from common import Problem
+import outline
 import reading
 import rules
 
@@ -125,11 +126,13 @@ def _cards(report: str, claims: dict) -> list[str]:
     return cards
 
 
-def _feedback(report: str, parsed: dict, section: str | None) -> list[str]:
-    """按已校验的位置截取第一部分的返修意见，不带审稿中的风格候选。"""
+def _feedback(report: str, parsed: dict, scope: list[str] | None) -> list[str]:
+    """按已校验的位置截取第一部分的返修意见，不带审稿中的风格候选。
+
+    scope 为空表示整篇，含 overall。限定范围时 overall 可能引用范围外的原句，不能带出。
+    """
     result = []
-    ids = {issue["id"] for issue in parsed["issues"]
-           if section is None or issue["section"] == section}
+    ids = {issue["id"] for issue in parsed["issues"] if scope is None or issue["section"] in scope}
     for h in artifacts.headings(report):
         if h.title.startswith("§1 Phase 1"):
             body = report[h.body:h.end]
@@ -137,6 +140,10 @@ def _feedback(report: str, parsed: dict, section: str | None) -> list[str]:
                 if issue.title.partition("·")[0].strip() in ids:
                     result.append(body[issue.start:issue.end].strip())
     return result
+
+
+def _slice(text: str, partial: bool) -> str:
+    return (outline.without_original(text) if partial else text).strip()
 
 
 def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
@@ -157,24 +164,30 @@ def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
         valid = {key: text for key, text in files.items()
                  if key not in state["changed"] and key not in state["stale"]}
         parsed = artifacts.parse_artifacts(valid)
-        outline = artifacts._sections(valid["outline"], 3)
-        scope = [section] if section else list(outline)
+        blocks = artifacts._sections(valid["outline"], 3)
+        sent, local = outline.split_scope(parsed["outline"], meta)
+        if section in local or not sent:
+            raise Problem(9, f"{section or '全部章节'} 含有保留的原稿或没有写明原稿标题，不能交给外部工具。")
+        # 局部修改稿的文首、附录和其他节都是保留的原稿，只按节取材。
+        partial = outline.scoped(meta)
+        scope = [section] if section else sent
         ids = {cid for sid in scope for cid in parsed["outline"][sid]["claims"]}
         claims = {cid: claim for cid, claim in parsed["claims"].items() if cid in ids}
         data = {
             "intent": artifacts.brief_thesis(valid["discuss"]),
-            "outline": {sid: valid["outline"][outline[sid].start:outline[sid].end].strip()
-                        for sid in scope},
+            "outline": {sid: _slice(valid["outline"][blocks[sid].start:blocks[sid].end], partial) for sid in scope},
             "claims": claims, "evidence": _cards(valid["research"], claims),
         }
         if section:
             data["section"] = section
         if "write" in valid:
-            data["draft"] = parsed["draft"][section]["content"] if section else valid["write"]
+            data["draft"] = ("".join(item["content"] for sid, item in parsed["draft"].items() if sid in scope)
+                             if section or partial else valid["write"])
         if stage == "write":
             if style := reading._confirmed_style(root):
                 data["style"] = style
-            if "review" in valid and (feedback := _feedback(valid["review"], parsed, section)):
+            if "review" in valid and (feedback := _feedback(
+                    valid["review"], parsed, scope if section or partial else None)):
                 data["feedback"] = feedback
     data = {"article_type": {key: kind[key] for key in ("label", "note")}, **data}
     _check_all(data, root)

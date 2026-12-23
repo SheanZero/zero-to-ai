@@ -11,7 +11,7 @@ import unittest
 
 from faults import pause
 from flow import STAGES
-from r07_flow import digest
+from r07_flow import digest, mapped
 from r10_flow import (BRIEF, DRAFT, FILES, ORIGINAL, S, STATE, UNTITLED, DiscussCase, payload, snapshot, stamped)
 
 CORE = Path(__file__).resolve().parents[2] / "skills/write/szw_core"
@@ -32,6 +32,13 @@ def options(approach: str, scope: list[str] | str | None = None) -> tuple[str, .
 
 
 class ApproachCase(DiscussCase):
+    def submit(self, stage: str, slug: str, **changes) -> dict:
+        """以标题为范围时，大纲要逐个对应原稿标题。"""
+        scope = self.meta(slug).get("edit_scope") if stage == "outline" else None
+        if isinstance(scope, list):
+            changes.setdefault("content", mapped(scope))
+        return super().submit(stage, slug, **changes)
+
     def verify(self, approach: str, scope: list[str] | str | None, data: bytes, slug: str = S,
                stages: tuple[str, ...] = ("discuss", "research")) -> None:
         """磁盘元数据、准备结果和原件三处分别核对。"""

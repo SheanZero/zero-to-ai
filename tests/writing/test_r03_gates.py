@@ -9,7 +9,9 @@ from flow import (BRIEF, DRAFT, FILES, RESEARCH, SECTIONS, T, PipelineCase, argu
 from output_fixture import stamped
 
 C1_ONLY = RESEARCH.partition("### C2")[0]
-SLICE = "## §2 Section Slices\n### §1. 计时\n- **Core claim**：C1\n"
+SLICE = ("## §2 Section Slices\n### §1. 计时\n- **Core claim**：C1\n- **Reader question**：差了多少？\n"
+         "- **Source**：C1 | 作者的构建记录 | 用时两行\n- **Counterargument**：只有两次记录。\n"
+         "- **Reader payoff**：知道差值从哪来。\n")
 MAP = "## §1 Thesis Map\n### Supporting\n#### S1 · C2\n未经查证的主张\n"
 EXAMPLES = "~~~md\n## Thesis\n#### S1 · C9\n依据为SOURCE_NEEDED。\n~~~\n> #### S1 · C9\n"
 
@@ -108,7 +110,11 @@ class ContentGateTests(PipelineCase):
         self.assertEqual(self.submit("outline", action="revalidate")["status"], "outline_done")
         self.assertEqual(path.read_bytes(), raw)
         sections = self.prepare("write")["artifacts"]["outline"]
-        self.assertEqual(sections, {"S1": {"title": "计时", "claims": ["C1"]}})
+        self.assertEqual(sections, {"S1": {
+            "title": "计时", "claims": ["C1"], "question": "差了多少？", "counter": "只有两次记录。",
+            "sources": [{"claim": "C1", "name": "作者的构建记录", "place": "用时两行", "event": "2026-12-10",
+                         "published": "unknown", "checked": "2026-12-10", "state": "author"}],
+            "payoff": "知道差值从哪来。", "visuals": [], "original": [], "part": None}})
         draft = SECTIONS["S1"] + EXAMPLES
         self.assertEqual(self.submit("write", content=draft)["status"], "draft_done")
         self.assertEqual((self.article / FILES["write"]).read_bytes(), stamped(draft).encode())
