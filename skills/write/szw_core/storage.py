@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import BinaryIO, Callable, Iterator, Optional
 
 import moves
-from common import (JOURNAL_NAME, ORIGINAL, Problem, has_journal as pending, nearest_root,
+from common import (JOURNAL_NAME, ORIGINAL, SCOUTING, Problem, has_journal as pending, nearest_root,
                     require_format, safe_path)
 
 
@@ -76,7 +76,7 @@ def _snapshot(root: Path, name: str, *, staged: Path | None = None) -> tuple[byt
 def _allowed(name: str, *, directory: bool = False) -> bool:
     """恢复只认业务实际使用的相对路径，不能借日志处理作者的其他资料。"""
     if directory:
-        return (name in (".zero/evidence", ".zero/writing-history")
+        return (name in (".zero/evidence", ".zero/writing-history", SCOUTING)
                 or bool(re.fullmatch(r"(articles|\.zero/writing-history)/[a-z0-9][a-z0-9-]*", name)))
     if name in {"CLAUDE.md", "AGENTS.md", ".zero/guides.json", ".zero/szw-config.json",
                 ".zero/STATE.md", ".zero/style-profile.md"}:
@@ -86,6 +86,8 @@ def _allowed(name: str, *, directory: bool = False) -> bool:
     parent, _, filename = name.rpartition("/")
     if re.fullmatch(r"articles/[a-z0-9][a-z0-9-]*", parent):
         return filename in ("ARTICLE.md", ORIGINAL) or filename in FILES.values()
+    if parent == SCOUTING:
+        return bool(re.fullmatch(r"[a-z0-9][a-z0-9-]*\.md", filename))
     if re.fullmatch(r"series/[^/\\]+", parent):
         return filename == "INDEX.md"
     return bool((parent == ".zero/evidence" or re.fullmatch(

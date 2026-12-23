@@ -10,6 +10,7 @@ import artifacts
 import column
 import commit
 from common import FORMAT_LINE, FormatConflict, Problem
+import diagnosis
 import materials
 import rules
 import transport
@@ -19,9 +20,20 @@ import versions
 TASK = {
     "research": (
         "逐项核对 claims 与所给摘录和出处，禁止编造来源。指出缺口、反证及风险。"
-        "用 ## §1 Evidence Cards 开头，每个所选编号一段，依次写三个独立行"
-        "「### C编号 — 说明」「- **Evidence Available**: 证据及出处」「- **Risk**: L」。"
-        "编号照抄 claims 的键，风险按实际选 L、M 或 H，H 给出更稳妥的表述。"
+        "用 ## §1 Evidence Cards 开头，每个所选编号一段，以「### C编号 — 说明」起行，编号照抄 claims 的键。"
+        "段内每个字段独占一行，写成「- **字段名**: 内容」，字段名照抄下列英文，除 Source 外各写一行。"
+        "Claim C编号：照抄该编号的主张原文，换行处改成一个空格。"
+        "Evidence Available：现有证据。"
+        "Source：每条出处一行，用「 | 」分成六段，依次为来源、原文位置、事件日、发文日、核验日、状态。"
+        "日期写 YYYY-MM-DD，不知道的写 unknown，不留空，文字里的竖线改用「｜」。"
+        "状态写 excerpt（只见摘录或转述）、unavailable（有出处但没有看到内容）或 author（作者自己的经历或观点），"
+        "你没有打开原文，不能写 original。没有出处时来源写「未提供出处」，状态写 unavailable，Risk 选 H。"
+        "Counter Evidence：反证，没有找到时写明看过哪些材料。"
+        "Confidence：high、medium 或 low。"
+        "Conflict：没有冲突只写 none，来源互相冲突写「unresolved：双方分歧」，不替作者决定。"
+        "Risk：L、M 或 H。"
+        "Safer Rewrite：更稳妥的表述，Risk 为 H 时必写。"
+        "只要有一条 Source 不是 author，Confidence 就不能选 high，Risk 不能选 L，并且必写 Safer Rewrite。"
     ),
     "write": (
         "依据意图、提纲、主张和证据写稿，保留事实边界。有原稿时结合意见润色。"
@@ -65,13 +77,13 @@ def _candidate(answer: str, stage: str, slug: str, files: dict,
         parsed = rules._parse(slug, {**files, stage: content}, chain, submitting=True)
         verdict = None
         if stage in commit.VERDICTS:
-            fields = commit._fields(content, "Verdict")
+            fields = artifacts.fields(content, "Verdict")
             if fields:
                 verdict = fields[0].strip("`")
                 if len(fields) != 1 or verdict not in commit.VERDICTS[stage]:
                     raise ValueError
         if stage == "research":
-            diagnoses, summary = commit.research_risks(slug, content)
+            diagnoses, summary = diagnosis.check(slug, content, parsed["claims"], candidate=True)
             high = {cid for cid, risk in diagnoses.items() if risk == "H"}
             if diagnoses.keys() != claims.keys() or (summary is not None and high != set(summary)):
                 raise ValueError

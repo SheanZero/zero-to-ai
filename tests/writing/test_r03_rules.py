@@ -21,8 +21,9 @@ finally:
 
 SLUG = "2026-12-sample"
 PLATFORMS = ["blog", "wechat"]
+SECTIONS = "## Reader Payoff\n看懂两份记录\n## Promise\n说明差异来自哪里\n## Evidence Needed\n两份原始记录\n## Out of Scope\n不谈成本\n"
 BODY = {
-    "discuss": "## Thesis\n对照两份记录。\n## Supporting Claims\n- 甲\n- 乙\n",
+    "discuss": "## Thesis\n对照两份记录。\n" + SECTIONS + "## Supporting Claims\n- 甲\n- 乙\n",
     "research": "### C1 + C2 — 已核对原文\n",
     "outline": "### §1. 开头\n- **Core claim**：C1\n### §2. 展开\n- **Core claim**：C2\n",
     "write": "引言\r\n## §1. 开头\r\n甲\r\n\r\n## §2. 展开\r\n乙\r\n",
@@ -227,7 +228,7 @@ class RulesTests(unittest.TestCase):
 
     def test_v12_strict_target_and_stale_references(self) -> None:
         meta, files = fixture("review_passed")
-        files["discuss"] = "## Thesis\n核对一份记录。\n## Supporting Claims\n- 仅此主张\n"
+        files["discuss"] = "## Thesis\n核对一份记录。\n" + SECTIONS + "## Supporting Claims\n- 仅此主张\n"
         meta.update(advance(meta, files, "discuss", action="revalidate", confirmed=True))
         require_stage(meta, files, "research")
         with self.assertRaisesRegex(Problem, "C2"):

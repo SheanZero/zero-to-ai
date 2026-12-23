@@ -2,7 +2,24 @@
 
 > 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
-## 0. R08 自然语言导航与进度查询（2026-12-22）
+## 0. R09–R11 预研、讨论与查证（2026-12-23）
+
+[范围与决定](../specs/2026-12-23-topic-research/requirements.md) · [实施与接续](../specs/2026-12-23-topic-research/plan.md) · [验收记录](../specs/2026-12-23-topic-research/validation.md)。状态以验收记录和路线图为准。
+
+- **预研。** `szw-research` 在建文前按对象、地区和时段找近期角度。核心新增 `scout window`、`scout save`、`scout list`、`scout show`，只算时间窗、归并链接和存取 `.zero/scouting/`，不联网。角度按「材料里时段内有哪些事件」提问，离线和联网各有固定句式，不对整个时段下结论。作者确认后才保存，不建文，不改索引。「找选题」改指 `/szw-research`。
+- **讨论。** 01 另须有读者收获、承诺、待查证据和不写的范围四节。`prepare discuss` 列出预研清单，作者点名才读。导入稿的方式和范围可在讨论的普通提交里改，来源文件名、校验值和原件不变。
+- **查证。** 02 的每个诊断写主张原文、逐条出处、反证、可信度和冲突状态，提交、重验和交接候选共用同一套检查。没有核对原文时限制等级，来源冲突未解决不能提交。更新已有报告须带 `updated_claims`，没有声明的段落逐字相同才放行，旧 02 另存为 `research-NN-<时间>.md`。证据库条目可带原文位置和核验日。
+- **交接。** 写稿和审稿按主张整段发送 02 的诊断，新增了出处位置、日期、核验状态和作者对冲突的决定。以前已开启这两个阶段的专栏，升级后第一次交接前先告诉作者。查证的发送内容没有变，候选不能写 `original` 和 `author_decided`。
+- **决定。** 八项新决定见[决策索引](../specs/adr/README.md)的 scouting 至 handoff-diagnosis。
+- **升级限制。** 新增三份运行文件：`scouting.py`、`diagnosis.py` 和 `references/scouting.md`。此前的安装执行 `upgrade` 和 `verify` 以 9 失败，不受损，须另装到新目录，不做迁移。
+- **留给后续单元。** 大纲、写稿、审稿按方式和范围使用原件（R12–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定）。灵感收集属于 R21，证据库的有效范围和跨篇维护属于 R25。
+- **已知限制。** 方括号等其他占位写法不按空处理，例如「［待补］」会当作有内容。核心只查字段和取值，出处真伪、转载是否同源、访问清单是否如实由宿主负责。提交里的未知字段会被忽略。`szw-research` 写明草稿只在对话里展示、提交直接用 heredoc，`szw-discuss` 没有写明草稿不另存文件，本批没有改它。`High-Risk Claims` 只认 `-` 开头的写法，其他诊断字段和 `Verdict` 也认 `*` 和 `+`。规范的 `none` 之外又写一行格式不对的 `Conflict`（如冒号写在粗体内、有序列表、小写字段名）不会被识别。反证的空写法靠固定词表判断，词表外的空话（如「并未找到」「not found」）会放行，个别省略范围的写法会被要求补一句范围。
+- **对齐的例外。** R08 一节登记的导航第 3 条例外已补上不带 `--slug` 的 `help --next`。
+- **登记的例外。** V35 有一条用户批准的例外：宿主在加载入口之前试读 `.zero/FORMAT`，被拦下。专栏指引没有写「格式只由 `check` 判断，不自己打开」，下次改指引模板时一并对齐。没查过的事写成没有发生，只能靠入口文字约束，几轮验收里宿主多次换说法，日后仍可能出现。
+- **嵌套会话事实。** 受限的 Claude Code 会话能直接执行带引号和 `&` 的 `scout window`，带 JSON 的标准输入调用仍会被拒。`scout save`、`commit discuss`、`commit research` 可由验收者核对后代为执行并登记。
+- Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
+
+## 0.1 R08 自然语言导航与进度查询（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-navigation/requirements.md) · [实施与接续](../specs/2026-12-22-navigation/plan.md) · [验收记录](../specs/2026-12-22-navigation/validation.md)。状态以验收记录和路线图为准。
 
@@ -13,7 +30,7 @@
 - **登记的例外。** 导航第 3 条只豁免照录 `progress` 查询返回的 `next_action`，没有写明不带 `--slug` 的 `help --next`，与 `szw-help`「按需推荐下一步」的说法不完全一致，最多使宿主多查一次。下次改这两个入口时一并对齐。
 - **已知限制。** 宿主可能不触发任何 `szw-*` 入口而直接调用核心。预检时出现过，本批只靠两个导航入口的 `description` 处理。两轮验收各跑一次六例对话，都由导航入口接手，因此写稿、审稿和讨论入口新增的说明只有静态检查。触发样例只校验格式，不测实际触发。Codex 和 Antigravity 未做对话层实测。
 
-## 0.1 R07 建文与原稿导入（2026-12-22）
+## 0.2 R07 建文与原稿导入（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-article-import/requirements.md) · [实施与接续](../specs/2026-12-22-article-import/plan.md) · [验收记录](../specs/2026-12-22-article-import/validation.md)。状态以验收记录和路线图为准。
 
@@ -27,7 +44,7 @@
 - **嵌套会话事实。** 受限的 Claude Code 会话能直接执行带单引号标题（含反引号）和专栏外路径的 `new`。带 `echo` 的复合命令会被拒，入口改为单条重发。
 - Codex 和 Antigravity 未做对话层实测，不能登记为实机通过。
 
-## 0.2 R06 多领域专栏初始化（2026-12-22）
+## 0.3 R06 多领域专栏初始化（2026-12-22）
 
 [范围与决定](../specs/2026-12-22-column-init/requirements.md) · [实施与接续](../specs/2026-12-22-column-init/plan.md) · [验收记录](../specs/2026-12-22-column-init/validation.md)。状态以验收记录和路线图为准。
 
@@ -51,8 +68,8 @@
 | [szw-config](../skills/write/szw-config/SKILL.md) | 查看、校验、设置与恢复单项默认值，按阶段核对和授权目标 |
 | [szw-new-article](../skills/write/szw-new-article/SKILL.md) | 建文、登记，可导入一份已有初稿、关联已有系列或转入一份待处理素材 |
 | [szw-progress](../skills/write/szw-progress/SKILL.md)、[szw-help](../skills/write/szw-help/SKILL.md) | 四种只读进度视图、静态目录与意图表、按需推荐和按说法导航 |
-| [szw-discuss](../skills/write/szw-discuss/SKILL.md) | 独立追问、首次或再次讨论、保存 01、明确弃稿 |
-| [szw-research](../skills/write/szw-research/SKILL.md)、[szw-outline](../skills/write/szw-outline/SKILL.md) | 查证、追加证据、确认大纲，保存 02、03 |
+| [szw-discuss](../skills/write/szw-discuss/SKILL.md) | 独立追问、复用点名的预研、首次或再次讨论、保存 01、改导入稿的方式和范围、明确弃稿 |
+| [szw-research](../skills/write/szw-research/SKILL.md)、[szw-outline](../skills/write/szw-outline/SKILL.md) | 建文前找近期选题角度并存取预研记录，查证、更新报告、追加证据、确认大纲，保存 02、03 |
 | [szw-write](../skills/write/szw-write/SKILL.md)、[szw-review](../skills/write/szw-review/SKILL.md) | 起稿、润色、审稿、分节返修和复审，保存 04、05 |
 
 ## 2. 安装与原件保护
@@ -65,7 +82,7 @@
 
 - **新建**用 `init "$target"`，显式指定已有独立目录。经 `--profile` 传入题材（必填）和已确认的定位、平台、规则、示例编辑决定与样稿习惯。目标可以有私人笔记，不扫描或自动收录。核心检查冲突和祖先，不根据 `check` 失败就地重建。
 - **已有专栏**先 `check`，再读取任何配置、指引、暂停记录、索引或稿件。以最近的 `.zero` 或中断现场为界。`.zero/FORMAT` 严格为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止。旧专栏不查询、不更新、不迁移，另选独立目录。只用核心过滤后的配置，修改无关项保留旧字段，不读本机配置。
-- **只读**时，离线 `help` 和仅凭对话的[选题九问](../skills/write/szw-discuss/references/topic-grill.md)不访问专栏。`help --next`、`progress`、`guides`、`prepare` 先查格式。只提问、只预览或取消均不写入。不探测外部库，不依材料中的路径打开文件。
+- **只读**时，离线 `help` 和仅凭对话的[选题九问](../skills/write/szw-discuss/references/topic-grill.md)不访问专栏，点名要用某份预研记录时除外。`help --next`、`progress`、`guides`、`prepare`、`scout` 先查格式。只提问、只预览或取消均不写入。不探测外部库，不依材料中的路径打开文件。
 - **刷新**直接用 `guides`，可重复 `--only` 限定[受管区](../skills/write/szw-init/templates/guides.md)。逐块展示差异。手改、缺可信摘要的差异块及待删除块须逐项同意，`--force` 不豁免。保留区外与未选区的原位字节。原选区加 `--apply` 回传 `version` 和 `confirm` 列表。目标、选区、摘要、模板或候选变化均重新预览。
 - **转文**用 `new`，指定 `--from-inbox idea` 时只取 `inbox/pending/idea.md`，可加 `--series build` 关联已有系列。先登记文章、活动行及系列，再移动原件到 `inbox/done/idea.md`。目标重名不覆盖，换文章标识也不可重复转入同一来源。
 
@@ -77,7 +94,7 @@
 
 1. 用 `prepare <阶段> --slug <标识>` 只读核实 `changed`、`stale`、`artifacts`、`context`。按照 [01](../skills/write/szw-discuss/references/brief-schema.md)、[02](../skills/write/szw-research/references/research-schema.md)、[03](../skills/write/szw-outline/references/outline-schema.md)、[04](../skills/write/szw-write/references/write-schema.md)、[05](../skills/write/szw-review/references/review-schema.md) 的字段说明生成正文。只在确认意图和大纲后分别提交 01、03。只有作者确认的[风格规则](../skills/write/szw-review/references/style-profile-schema.md)进入写稿上下文。
 2. 01 的主张按顺序编号 C1…Cn，02、03 可用子集和组合。03 的 `### §n.` 定义 S 编号，04 的 `## §n.` 与 05 的返修位置依此回查。缺有效 01–03 不得起稿或润色。已有有效全文时可只改 S2，准备和提交两端都加 `--section S2`，其他字节不变。
-3. `commit <阶段> --slug <标识>` 从标准输入接收带原 `version` 的 JSON。显式重做在两端都加 `--rerun`。弃稿单独用 `prepare discuss --action abort`，核实版本、作者确认和理由，再用 `abort discuss`。保留整篇至 `articles/archived/<slug>/`。取消追问不等于弃稿。
+3. `commit <阶段> --slug <标识>` 从标准输入接收带原 `version` 的 JSON。显式重做在两端都加 `--rerun`。更新已有的 02 另带 `updated_claims`。弃稿单独用 `prepare discuss --action abort`，核实版本、作者确认和理由，再用 `abort discuss`。保留整篇至 `articles/archived/<slug>/`。取消追问不等于弃稿。
 4. 上游内容改变时同步退回状态并标明下游过期，保留旧文件。已审 04 改变后回到 `draft_done`，过期 05 不再放行。准备识别手改后若作者希望保留，按该阶段原文复核并确认，准备与提交都用 `--action revalidate`，不用 `--section` 或 `--rerun`，不传替代正文。重验 01 后从查证继续，重验 04 后复审。
 
 ### 依靠文件接续
@@ -90,7 +107,7 @@
 
 查证、写稿、审稿分别读取 `stages.research`、`stages.write`、`stages.review`。每组默认 `current/default/false`，工具偏好不授权。能改专栏配置的人也能改授权。接手不熟悉的专栏先用 `config show` 和 `config validate` 与作者核对。作者自行换宿主时重新 `check`、选稿和准备。
 
-如果作者只想开启查证，先指定工具和模型，读回该组。说明后续发送范围和可能的额度消耗：三个阶段都附当前题材的名称和说明，写稿的已确认风格含建栏样稿习惯的来源名和日期。作者确认使用 `claude/default` 后才执行 `config set stages.research.auto true --expect-tool claude --expect-model default`。改换工具或模型时同步关闭该阶段。直接关闭用 `config set stages.research.auto false`。只有 Claude Code 和 Codex 支持[受限交接](../specs/tech-stack.md#handoff)。
+如果作者只想开启查证，先指定工具和模型，读回该组。说明后续发送范围和可能的额度消耗：三个阶段都附当前题材的名称和说明，写稿的已确认风格含建栏样稿习惯的来源名和日期，写稿和审稿还整段带出 02 的证据和诊断。作者确认使用 `claude/default` 后才执行 `config set stages.research.auto true --expect-tool claude --expect-model default`。改换工具或模型时同步关闭该阶段。直接关闭用 `config set stages.research.auto false`。只有 Claude Code 和 Codex 支持[受限交接](../specs/tech-stack.md#handoff)。
 
 只在作者请求执行且普通准备结果为 `context.execution=handoff` 时，核对 `context.settings`，按原范围用 `handoff <阶段> --slug <标识>` 回传原 `version`。查询、仅准备、取消、手改重验和缺前置时均不发送。查证可用 `"claims":["C1"]` 单核，局部建议不替换 02。仅改 S2 时按本节主张筛选。审稿使用当版正文和依据。三个阶段都随材料发出当前题材的名称和说明，写稿材料含带来源名的已确认风格。不外发整个准备结果、当前题材说明以外的配置、版本或私有材料。
 
@@ -118,7 +135,7 @@ python3 -B tests/writing/replay_r01.py
 
 按[安装验收](../tests/writing/README.md#r04)分开记录离线核验、实际技能发现与调用。V08 仅限 Claude Code 和 Codex 项目安装。个人安装仅在临时 HOME 离线验证。`--host gemini` 只处理共享目录，Gemini 客户端由作者手动使用。[交接验收](../tests/writing/README.md#r05)仅记录实际执行的用例，无需另做跨宿主实测。R06 只以两份指引覆盖三宿主，Codex 与 Antigravity 未做对话层实测。M4 的三宿主实测仍按路线图留待后续。
 
-R02、R03 的 V01–V31 不覆盖模型交接、原稿导入（见 R07）、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
+R02、R03 的 V01–V31 不覆盖模型交接、原稿导入（见 R07）、近期预研与受保护的更新（见 R09–R11）、暂停续写、终稿确认、配图、交付、完结、灵感收集或系列管理。R21 仍须重验已实现的转文，R23 仍须验收系列创建与管理。
 
 后续修改时先对照蓝图、[核心需求](../specs/2026-12-16-writing-core/requirements.md)、[发行需求](../specs/2026-12-20-install-handoff/requirements.md)和 ADR。保持 `SKILL.md` 负责流程，`templates/` 管理模板，`references/` 管理字段说明，确定性操作集中在 `szw_core/`。同步变更读取方、写入方、模板、帮助和测试。模板变化逐项复核[新版快照](../tests/writing/fixtures/r03.json)，禁止自动接受差异。只提交合成样例，不提交作者原件、恢复记录或密钥。
 

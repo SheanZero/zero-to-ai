@@ -297,6 +297,7 @@ class DiscussionTests(unittest.TestCase):
                     self.assertIn("write", context["changed"])
                 thesis = "重写初稿" if rerun else "讨论初稿"
                 content = (f"## Thesis\n{thesis}\n\n## Reader Payoff\n看懂记录\n\n"
+                           "## Promise\n读完能核对记录\n\n"
                            "## Supporting Claims\n- 可核对\n\n## Counterargument\n反例\n\n"
                            "## Evidence Needed\n- 记录\n\n## Out of Scope\n- 成本\n\n"
                            "## 附录 A 选题问答\n### Standard\nQ1 如何核对？\n> 查记录\n\n"

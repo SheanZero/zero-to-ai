@@ -13,9 +13,9 @@ import sys
 if __name__ == "__main__":
     core = Path(__file__).resolve().parent
     sys.path.insert(0, str(core))
-    for module in ("common", "actions", "artifacts", "column", "commit", "guides", "handoff",
-                   "initialize", "materials", "moves", "reading", "rules", "sidecars", "storage",
-                   "transport", "versions"):
+    for module in ("common", "actions", "artifacts", "column", "commit", "diagnosis", "guides",
+                   "handoff", "initialize", "materials", "moves", "reading", "rules", "scouting",
+                   "sidecars", "storage", "transport", "versions"):
         expected = core / f"{module}.py"
         try:
             spec = find_spec(module) if expected.is_file() and not expected.is_symlink() else None
@@ -34,6 +34,7 @@ import guides
 import handoff
 import initialize
 import reading
+import scouting
 import storage
 
 
@@ -42,7 +43,8 @@ class Parser(argparse.ArgumentParser):
 
     def error(self, message: str) -> None:
         command = sys.argv[1] if len(sys.argv) > 1 else ""
-        if command in ("check", "guides", "config", "new", "progress", "prepare", "abort", "commit", "handoff"):
+        if command in ("check", "guides", "config", "new", "progress", "prepare", "abort", "commit",
+                       "handoff", "scout"):
             find_root(Path.cwd())
         raise Problem(2 if command == "config" else 9,
                       f"{self.prog} 参数无效，请运行 {self.prog} --help 核对命令和必需字段。")
@@ -105,6 +107,19 @@ def arguments() -> argparse.Namespace:
         choices = ("commit", "revalidate", "abort") if command == "prepare" else ("commit", "revalidate")
         phase.add_argument("--action", choices=choices, default="commit",
                            help="选择操作，版本不能互用。重验仅确认并核对磁盘原件")
+    scout = commands.add_parser("scout", allow_abbrev=False, help="近期选题预研：计算时间窗，保存和读取记录")
+    operations = scout.add_subparsers(dest="operation", required=True)
+    span = operations.add_parser("window", allow_abbrev=False, help="只读计算时间窗，核对材料日期并归并同一链接")
+    span.add_argument("--as-of", help="截止日，默认为本地今天")
+    span.add_argument("--days", help=f"含截止日往前的天数，1 到 {scouting.MAX_DAYS}，默认 {scouting.DEFAULT_DAYS}")
+    span.add_argument("--since", help="指定区间的首日，与 --until 成对使用")
+    span.add_argument("--until", help="指定区间的末日，不晚于截止日")
+    span.add_argument("--item", action="append", default=[],
+                      help="一条材料，可重复，写作 --item='<发文日> <事件日> <链接>'，不知道的写 -")
+    operations.add_parser("save", allow_abbrev=False, help="作者确认后，从标准输入读取 JSON 并保存一份新记录")
+    operations.add_parser("list", allow_abbrev=False, help="只读列出已存的预研记录，不含正文")
+    shown = operations.add_parser("show", allow_abbrev=False, help="只读打开一份预研记录")
+    shown.add_argument("--name", required=True, help="scout list 列出的记录名")
     argv = sys.argv[1:]
     # 模型位置上的开关是非法值，不能被解析成帮助请求等 CLI 选项。
     if (len(argv) == 4 and argv[:2] == ["config", "set"]
@@ -131,7 +146,7 @@ def target(value: str) -> Path:
 
 
 def payload(operation: str) -> dict:
-    code = 4 if operation.startswith(("abort ", "commit ")) else 9
+    code = 4 if operation.startswith(("abort ", "commit ", "scout ")) else 9
     try:
         data = sys.stdin.buffer.read()
         if not data.strip():
@@ -145,6 +160,18 @@ def payload(operation: str) -> dict:
     if not isinstance(result, dict):
         raise Problem(code, f"{operation} 输入类型无效，请提供 JSON 对象。")
     return result
+
+
+def scout(root: Path, args: argparse.Namespace) -> dict:
+    """只有 save 写入。核心不联网，查找由宿主完成。"""
+    if args.operation == "save":
+        return scouting.save(root, payload("scout save"))
+    if args.operation == "list":
+        return {"records": scouting.records(root)}
+    if args.operation == "show":
+        return scouting.show(root, args.name)
+    return scouting.window(as_of=args.as_of, days=args.days, since=args.since, until=args.until,
+                           items=args.item)
 
 
 def run(args: argparse.Namespace) -> dict:
@@ -176,6 +203,8 @@ def run(args: argparse.Namespace) -> dict:
         expected = (args.expect_tool[0] if args.expect_tool else None,
                     args.expect_model[0] if args.expect_model else None)
         return actions.config(root, args.operation, args.path, args.value, expected=expected)
+    if args.command == "scout":
+        return scout(root, args)
     if args.command == "new":
         return actions.new(root, args.slug, args.article_type, title=args.title,
                            platforms=args.platforms, source=args.from_inbox, series=args.series,

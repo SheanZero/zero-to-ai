@@ -16,7 +16,7 @@ DRAFTED = ["draft_done", "review_failed", "review_passed"]
 INTENTS = [
     ("progress", "问进度", True, "/szw-progress", False, None),
     ("continue", "继续写", True, None, True, None),
-    ("topic", "找选题", True, "/szw-discuss", False, None),
+    ("topic", "找选题", True, "/szw-research", False, None),
     ("polish", "润色", True, "/szw-write", True, DRAFTED),
     ("illustrate", "配图", False, None, False, None),
     ("review", "审稿", True, "/szw-review", True, ["draft_done"]),
@@ -28,7 +28,7 @@ COMMANDS = {
     "/szw-progress": "查看进度与下一步建议",
     "/szw-help": "查看入口和规划",
     "/szw-discuss": "讨论选题、确认意图或弃稿，也可单独追问选题",
-    "/szw-research": "核对论点和证据",
+    "/szw-research": "找近期选题角度，核对论点和证据",
     "/szw-outline": "编排论证顺序并确认大纲",
     "/szw-write": "全文或分节起稿、润色",
     "/szw-review": "审稿并整理待确认的风格候选",
@@ -81,10 +81,10 @@ class IntentTests(ColumnCase):
                 if not item["available"]:
                     self.assertIsNone(item["entry"])
                     self.assertNotIn("/szw-", item["note"])
-        for key in ("continue", "topic", "illustrate"):
+        for key in ("continue", "illustrate"):
             self.assertIn("规划", intents[key]["note"], key)
         self.assertIn("next_action", intents["continue"]["note"])
-        for phrase in ("近期选题预研仍在规划中", "从近期公开材料里找角度"):
+        for phrase in ("从近期公开材料里找角度", "须已建栏", "没建栏或只想凭对话理想法时用 /szw-discuss"):
             self.assertIn(phrase, intents["topic"]["note"])
 
     def test_v02_statuses_are_active(self) -> None:

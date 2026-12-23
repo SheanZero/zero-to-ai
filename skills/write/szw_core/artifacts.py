@@ -1,7 +1,8 @@
 """读写端共用的阶段引用规则。files 按 discuss/research/outline/write/review 存原文。
 
-01  ## Supporting Claims 下顶格的 - 列表按顺序定义 C1…Cn，续行可缩进。
+01  ## Supporting Claims 下顶格的 - 列表按顺序定义 C1…Cn，续行可缩进。提交时另查必填小节。
 02  ### C1 + C2 — 说明。证据与诊断可各提一次。同一组编号可用逗号分隔。
+    诊断字段另由 diagnosis.py 在提交和重验时检查。
 03  #### S1 · C1 是论点小标题。每节 ### §2. 标题 下有且只有一条
     - **Core claim**：C1 + C2。可把编号放在接下来的缩进行。
 04  ## §2. 标题 定义 S2，到下一个 H1、H2 或文末为止。允许普通标题。
@@ -21,7 +22,7 @@ import re
 from typing import NamedTuple
 from unicodedata import category, normalize
 
-from common import Problem, find_root, identifier, read_markdown, safe_path
+from common import Problem, find_root, identifier, is_blank, read_markdown, safe_path
 
 
 FILES = {
@@ -31,9 +32,13 @@ FILES = {
     "write": "04-draft.md",
     "review": "05-review.md",
 }
+# 01 除主旨和主张外的必填小节，依次为读者收获、承诺、待查证据和不写的范围。
+BRIEF_SECTIONS = ("Reader Payoff", "Promise", "Evidence Needed", "Out of Scope")
 
 _HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*))?$")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)$")
+# 字段行的开头。三种列表符号都算，也可以不用列表。
+FIELD_START = r" {0,3}(?:[-+*][ \t]+)?"
 
 
 class Heading(NamedTuple):
@@ -83,6 +88,12 @@ def headings(text: str, level: int = 2) -> list[Heading]:
     if current:
         result.append(Heading(*current, len(text)))
     return result
+
+
+def fields(text: str, name: str) -> list[str]:
+    """只取结构字段，忽略围栏代码及引用里的示例。"""
+    pattern = re.compile(FIELD_START + r"\*\*" + re.escape(name) + r"\*\*[:：]\s*(.*)")
+    return [match[1].strip() for _, _, line in markdown_lines(text) if (match := pattern.fullmatch(line))]
 
 
 def draft_titles(text: str) -> list[str]:
@@ -141,6 +152,17 @@ def brief_thesis(text: str) -> str:
     if len(blocks) != 1 or not (thesis := text[blocks[0].body:blocks[0].end].strip()):
         raise Problem(9, "01-brief.md 请只保留一个非空的 ## Thesis。")
     return thesis
+
+
+def check_brief(text: str) -> None:
+    """只在提交和重验 01 时检查有无，内容是否成立由作者确认。旧 01 缺节不拦下游准备。"""
+    found = headings(text)
+    for title in BRIEF_SECTIONS:
+        blocks = [text[h.body:h.end] for h in found if h.title == title]
+        if len(blocks) != 1:
+            raise Problem(9, f"01-brief.md 须有且只有一个 ## {title}，请补齐或合并后重试。")
+        if is_blank(blocks[0]):
+            raise Problem(9, f"01-brief.md 的 ## {title} 没有内容，请补充，确实没有时写明原因。")
 
 
 def _brief(text: str) -> dict[str, str]:

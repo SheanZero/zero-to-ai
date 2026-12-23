@@ -65,6 +65,7 @@ szw-progress/references/state-schema.md
 szw-research/SKILL.md
 szw-research/references/evidence-bank.md
 szw-research/references/research-schema.md
+szw-research/references/scouting.md
 szw-review/SKILL.md
 szw-review/references/review-schema.md
 szw-review/references/style-profile-schema.md
@@ -78,6 +79,7 @@ szw_core/cli.py
 szw_core/column.py
 szw_core/commit.py
 szw_core/common.py
+szw_core/diagnosis.py
 szw_core/guides.py
 szw_core/handoff.py
 szw_core/initialize.py
@@ -85,6 +87,7 @@ szw_core/materials.py
 szw_core/moves.py
 szw_core/reading.py
 szw_core/rules.py
+szw_core/scouting.py
 szw_core/sidecars.py
 szw_core/storage.py
 szw_core/transport.py

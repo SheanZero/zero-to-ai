@@ -95,7 +95,13 @@ To refresh just `CLAUDE.md` and `AGENTS.md`, ask `/szw-init` for a [guide previe
 
 [`szw-help`](skills/write/szw-help/SKILL.md) and [`szw-progress`](skills/write/szw-progress/SKILL.md) sort everyday requests into six intents: progress, continue writing, find a topic, polish, illustrate and review. The [intent table](skills/write/szw-help/references/commands-catalog.md#按说法找入口) says which command handles each one. These two entries only suggest. You start the writing command yourself. If you name an article by title or keyword, they ask you to confirm it first.
 
-Inside `articles/<slug>/`, `help --next` recommends that article. Elsewhere it ranks all active articles. `selected_by` in the result says which rule applied. Illustrations, research into recent topics and resuming a paused draft are still planned. For a topic, `szw-discuss` can interview you from the conversation alone.
+Inside `articles/<slug>/`, `help --next` recommends that article. Elsewhere it ranks all active articles. `selected_by` in the result says which rule applied. Illustrations and resuming a paused draft are still planned. To find a topic, ask `szw-research` (see below), or let `szw-discuss` interview you from the conversation alone.
+
+### Find a recent topic
+
+In a column, ask [`/szw-research`](skills/write/szw-research/SKILL.md) for recent angles on a subject, for example `/szw-research What could I write about library opening hours this month?` It asks only for the subject if you leave it out, and covers the last 30 days by default. Asking for this lets the host search the web. Say so if you want it to stay offline. The answer keeps events and discussion apart and lists sources, counterexamples and what it could not open.
+
+Nothing is saved until you ask. A saved record goes to `.zero/scouting/`, and you can name it later when you discuss an article. It creates no article.
 
 ### 3. Create an article
 
@@ -141,13 +147,13 @@ After registering an article, continue with `szw-discuss`. Use one request at a 
 | Claude Code | Codex | What to check before continuing | Saved in the article folder |
 | --- | --- | --- | --- |
 | [`/szw-new-article`](skills/write/szw-new-article/SKILL.md) | `$szw-new-article` | Title, article type, source material, and target platforms | `ARTICLE.md` |
-| [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) | `$szw-discuss` | Who the piece is for, what it argues, and what falls outside its scope | `01-brief.md` |
-| [`/szw-research`](skills/write/szw-research/SKILL.md) | `$szw-research` | Sources for each claim, counterevidence, and gaps that need more work | `02-research.md` |
+| [`/szw-discuss`](skills/write/szw-discuss/SKILL.md) | `$szw-discuss` | Who the piece is for, what readers gain, what it promises, which claims need evidence, and what falls outside its scope | `01-brief.md` |
+| [`/szw-research`](skills/write/szw-research/SKILL.md) | `$szw-research` | Sources for each claim with location, dates and whether the original was read, counterevidence, conflicts for you to decide, and gaps | `02-research.md` |
 | [`/szw-outline`](skills/write/szw-outline/SKILL.md) | `$szw-outline` | What each section contributes and which evidence supports it | `03-outline.md` |
 | [`/szw-write`](skills/write/szw-write/SKILL.md) | `$szw-write` | The draft, its wording, and whether it still sounds like you | `04-draft.md` |
 | [`/szw-review`](skills/write/szw-review/SKILL.md) | `$szw-review` | Factual errors, weak arguments, and sections to revise | `05-review.md` |
 
-Confirm the brief and outline before saving each one. Drafting and polishing require a current brief, research report and outline. By default, the host where you started each stage does the work.
+Confirm the brief and outline before saving each one. When you update one claim in a saved research report, the evidence for the others stays word for word and the old report is kept as a snapshot. Drafting and polishing require a current brief, research report and outline. By default, the host where you started each stage does the work.
 
 To polish an existing second section, ask `/szw-write 2026-12-build-cache S2 --mode polish`, then run `/szw-review 2026-12-build-cache`. A changed draft needs a fresh review. A HIGH issue blocks a passing verdict. The current workflow ends with a reviewed draft.
 
@@ -170,7 +176,7 @@ For example, in Codex, make these requests separately. In Claude Code use `/` in
 3. After confirming the brief, ask `$szw-research 2026-12-build-cache Check only C1 and bring back a suggestion`. The receiving CLI gets the label and note of the article's type, that claim and any matching public source excerpts. A partial check leaves the full research report intact.
 4. To stop future calls, use `$szw-config set stages.research.auto false`. Changing the tool or model also switches off that stage. Check the new target before enabling it again.
 
-For writing, `stages.write` covers the label and note of the article's type, the intent, relevant outline, claims, evidence, confirmed style (habits taken from setup samples carry their source name and date) and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the label and note of the article's type, the current draft and its supporting material. Other article types, your positioning and your editorial rules stay local. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
+For writing, `stages.write` covers the label and note of the article's type, the intent, relevant outline, claims, the full evidence and diagnosis for those claims in `02-research.md`, confirmed style (habits taken from setup samples carry their source name and date) and any needed draft or feedback. A section edit limits the material to that section. For review, `stages.review` covers the label and note of the article's type, the current draft and its supporting material, including the same evidence and diagnosis. These carry source locations, the dates you checked them and your decisions on conflicting sources. If you enabled either stage before this version, the skill tells you about this before the first call. Other article types, your positioning and your editorial rules stay local. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
 
 Only automatic calls require [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. The suite does not retry or switch tools on its own.
 
@@ -186,8 +192,9 @@ Only automatic calls require [this release's isolation settings](specs/tech-stac
 | --- | --- |
 | `articles/<slug>/` | The files above, including [stage dependencies and status](skills/write/szw-new-article/references/article-md-schema.md) |
 | `.zero/STATE.md` | Active articles, next steps, and recent completions or archives |
-| `.zero/writing-history/<slug>/` | Snapshots of full drafts and individual section edits |
+| `.zero/writing-history/<slug>/` | Snapshots of full drafts and individual section edits, plus earlier research reports (`research-NN-…`) |
 | `.zero/evidence/` | Sources saved for reuse across articles |
+| `.zero/scouting/` | Topic research you chose to save |
 | `.zero/style-profile.md` | Review observations and preferences. Only confirmed preferences guide future drafts |
 
 Use [`/szw-config`](skills/write/szw-config/SKILL.md) to inspect or change settings. [`/szw-help`](skills/write/szw-help/SKILL.md) lists the [10 available skills and 16 planned capabilities](skills/write/szw-help/references/commands-catalog.md) offline. Ask for a next step to consult the column.
@@ -213,12 +220,11 @@ All ten skills share [one CLI](skills/write/szw_core/cli.py). Update existing au
 
 For example, to polish S2, run `prepare write --slug "$slug" --section S2` with the CLI prefix shown above. Review the result and send the [write request](skills/write/szw-write/references/write-schema.md) as JSON on stdin to `commit write --slug "$slug" --section S2`. Include the original `version` and `"mode": "polish"`. If the version expires, prepare again and review the new text. [Integration details](specs/tech-stack.md) cover preparation versions, hand edits and [exit codes](specs/adr/ADR-20261216-exit.md).
 
-Draft import (R07) covers saving the original, recording its source and approach, carrying it into the discussion, and holding back drafting and review until the earlier stages are done. Later units still own five parts of it:
+Draft import covers saving the original, recording its source and approach, carrying it into the discussion, and holding back drafting and review until the earlier stages are done. You can change the approach or the headings to edit when you save a discussion, and research uses the original according to the approach. Later units still own four parts of it:
 
-- using the original according to its approach and scope in research, outlining, writing and review (R11–R14, R17)
+- using the original according to its approach and scope in outlining, writing and review (R12–R14, R17)
 - mapping the scope to section numbers (R12, R13)
 - keeping everything outside the scope word for word (R13, R14)
-- changing the approach or scope after import (R10)
 - sending the original in a handoff, which needs a separate decision
 
 Other future work includes idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.

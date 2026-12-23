@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import os
 import re
 import stat
@@ -24,6 +25,9 @@ DECISIONS = {
     "0003": "0003-no-fear-appeal.md",
 }
 DOCUMENTS = ("COLUMN.md", "EDITORIAL_CONTEXT.md", "ROADMAP.md", ".zero/STATE.md")
+SCOUTING = ".zero/scouting"  # 近期选题预研记录，每份一个文件，不属于任何文章。
+# 去掉列表、强调符号和句末标点后等于这些词，与没有填写相同。写明原因的「无，……」不受影响。
+BLANKS = frozenset({"", "无", "没有", "暂无", "待定", "待补", "none", "n/a", "todo", "tbd"})
 ORIGINAL = "00-original.md"  # 导入的作者原稿，不属于五个阶段的产物。
 
 
@@ -88,7 +92,7 @@ def markdown_output(name: str, body: bytes, header: bytes = FORMAT_HEADER) -> by
 def managed_document(name: str) -> bool:
     """只识别受管的专栏资料。作者另建的术语、编辑决定及附件保持原样。"""
     return (name in DOCUMENTS or name == ".zero/style-profile.md"
-            or name.startswith((".zero/evidence/", ".zero/writing-history/"))
+            or name.startswith((".zero/evidence/", ".zero/writing-history/", f"{SCOUTING}/"))
             or name in (f"editorial-adr/{file}" for file in DECISIONS.values()))
 
 
@@ -131,6 +135,24 @@ def visible_line(value: object) -> bool:
     """作者原稿的标题和文件名。可含全角等空格和组合表情的连接符，不含换行、控制和隐藏字符。"""
     return (isinstance(value, str) and bool(value.strip())
             and all(c.isprintable() or c == "\u200d" or category(c) == "Zs" for c in value))
+
+
+def is_blank(text: str) -> bool:
+    """逐行判断，每行都没有实际内容才算空，加了括号的「（无）」同样算空。多行的「无」不能凑成一节正文。"""
+    def bare(line: str) -> str:
+        line = re.sub(r"^(?:[\s*_~`+•(（-]|[0-9]{1,3}[.)](?!\S))+", "", line)
+        return re.sub(r"[\s*_~`。．.！!？?…；;)）]+$", "", line).lower()
+
+    return all(bare(line) in BLANKS for line in text.splitlines())
+
+
+def calendar_day(value: object) -> date | None:
+    """只接受与 YYYY-MM-DD 逐字相同的真实日期。标准库在不同版本接受的写法不同。"""
+    try:
+        found = date.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    return found if found is not None and found.isoformat() == value else None
 
 
 def clean_config(data: dict) -> dict:

@@ -1,6 +1,6 @@
 ---
 name: szw-help
-description: Say which writing command fits a request and whether it can be done now, without changing the column. Use when the author asks which command to use (该用哪个命令), whether an article named by title or slug can be polished or reviewed yet (能否润色或审稿), whether a picture can be added (配图), how to find a topic (找选题), or what is available or planned. Answer such questions through this skill before calling the core directly. Not for direct requests to draft, polish or review an article.
+description: Say which writing command fits a request and whether it can be done now, without changing the column. Use when the author asks which command to use (该用哪个命令), whether an article named by title or slug can be polished or reviewed yet (能否润色或审稿), whether a picture can be added (配图), which command finds a topic (找选题用哪个命令), or what is available or planned. Answer such questions through this skill before calling the core directly. Not for direct requests to draft, polish or review an article, or to look for recent topic angles.
 ---
 
 # szw-help
@@ -9,10 +9,10 @@ description: Say which writing command fits a request and whether it can be done
 
 作者用日常说法发问时（问进度、继续写、找选题、润色、配图、审稿），先按本节处理。查稿前按下文定位 `$installed` 并运行 `check`。
 
-1. **先分类。** 运行 `python3 -B "$installed/szw_core/cli.py" help`，按返回的 `intents` 判断说法属于哪一类、现在能不能做。`available` 为 `false` 时说明仍在规划中，不编造命令，不代做。
+1. **先分类。** 运行 `python3 -B "$installed/szw_core/cli.py" help`，按返回的 `intents` 判断说法属于哪一类、现在能不能做。`available` 为 `false` 时说明仍在规划中，不编造命令，不代做。「找选题」不用查稿，先运行 `check`：通过时给出 `/szw-research`，未建栏时指向 `/szw-init`，两种情况都说明只想凭对话理想法可用 `/szw-discuss`。
 2. **作者用标题或关键词指稿时，先确认，确认前不写命令。** 先用 `progress active` 查出候选，报出标题和 `slug` 请作者确认。确认前不带该 `slug` 查询，也不为它推荐命令：回复里不写任何写作命令，核心返回的 `next_action` 和带 `<slug>` 占位的通用写法都不写。作者同时问该用哪个命令时，说明确认后再给。零篇时说明没有找到并列出活动稿。只有多篇时例外：列出各篇的标题、状态、`slug` 和已返回的 `next_action`，等作者选择。
-3. **核对过才给命令。** 没有用 `progress article` 或 `help --next --slug` 核对过的稿件，不写任何阶段命令，顺带建议下一步也一样；照录 `progress` 查询为各稿返回的 `next_action` 不受本条限制（第 2 条照旧）。要给就先核对，再按[按说法找入口](../szw-help/references/commands-catalog.md#按说法找入口)的对照表和建议规则推出，润色命令的完整写法只来自建议规则表。对照表的常规状态（`statuses`）不是硬性限制，不要说成只有某个状态才能做，原因以该稿的状态和 `next_action` 为准。「继续写」只用 `progress article` 定位，列出多篇时请作者选，不取排序第一的稿件。
-4. **停在建议。** 只给建议，不进入写作入口，不运行 `prepare`、`commit`、`handoff`、`new`、`abort`。即使作者说的是「继续写」或「润色」，也只说明稿件、状态、原因和可用命令，由作者自己发起。
+3. **核对过才给命令。** 没有用 `progress article` 或 `help --next --slug` 核对过的稿件，不写任何阶段命令，顺带建议下一步也一样；照录 `progress` 查询为各稿返回的 `next_action` 不受本条限制，照录不带 `--slug` 的 `help --next` 为推荐稿返回的 `next_action` 也一样（第 2 条照旧）。要给就先核对，再按[按说法找入口](../szw-help/references/commands-catalog.md#按说法找入口)的对照表和建议规则推出，润色命令的完整写法只来自建议规则表。对照表的常规状态（`statuses`）不是硬性限制，不要说成只有某个状态才能做，原因以该稿的状态和 `next_action` 为准。「继续写」只用 `progress article` 定位，列出多篇时请作者选，不取排序第一的稿件。
+4. **停在建议。** 只给建议，不进入写作入口，不运行 `prepare`、`commit`、`handoff`、`new`、`abort`、`scout`，不联网查找。即使作者说的是「继续写」或「润色」，也只说明稿件、状态、原因和可用命令，由作者自己发起。
 
 ## 何时使用（When to use）
 
@@ -32,7 +32,7 @@ description: Say which writing command fits a request and whether it can be done
 python3 -B "$installed/szw_core/cli.py" help
 ```
 
-按 `commands` 和 `planned` 分开介绍 [10 个可用入口及 16 项规划](references/commands-catalog.md)。作者只问某一项时，查安装副本中相应的 `SKILL.md`，说明适用时机、必要输入和后续步骤。规划项只说明用途，不生成调用命令。可单独请求 `/szw-init` 预览或刷新双指引，也可请 `/szw-discuss` 只追问选题。
+按 `commands` 和 `planned` 分开介绍 [10 个可用入口及 16 项规划](references/commands-catalog.md)。作者只问某一项时，查安装副本中相应的 `SKILL.md`，说明适用时机、必要输入和后续步骤。规划项只说明用途，不生成调用命令。可单独请求 `/szw-init` 预览或刷新双指引，也可请 `/szw-discuss` 只追问选题。已建栏时可请 `/szw-research` 做近期选题预研。
 
 作者询问工具切换时，说明可以为每条指令自选工具，按[接续规则](references/commands-catalog.md#跨工具接续)重新取上下文，无需历史会话、开启 `auto` 或工具互调。查证、写稿和审稿可另选自动调用，明确手动时跳过 `handoff`。查看帮助或推荐下一步都不发送材料。要查实际目标和自动开关，走 `szw-config` 的只读流程。
 

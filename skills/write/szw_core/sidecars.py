@@ -9,7 +9,7 @@ import re
 
 from artifacts import _sections, headings, markdown_lines, research_report
 from column import SLUG, read_config
-from common import Problem, markdown_output, plain_line, safe_path
+from common import Problem, calendar_day, checked_directory, markdown_output, plain_line, safe_path
 from reading import CONFIRMED_STYLE, _history, _text
 
 PROFILE = ".zero/style-profile.md"
@@ -18,6 +18,7 @@ CATEGORIES = ("vocab", "sentence", "rhythm", "punctuation", "anti-pattern")
 HABIT_FIELDS = ("category", "pattern", "source")
 PENDING_TABLE = ("## " + PENDING + "\n\n"
                  "| 日期 | Article | Category | Detail | Frequency |\n|---|---|---|---|---|\n")
+CHECKED = re.compile(r"(?m)^- \*\*Checked\*\*: \d{4}-\d\d-\d\d\n")
 INDEX_HEADER = "| # | When | Mode | Target | Sections | Diff summary |"
 INDEX_RULE = "|---|---|---|---|---|---|"
 
@@ -107,16 +108,18 @@ def validate(stage: str, request: dict) -> None:
                         or not re.fullmatch(r"C[1-9][0-9]*", source["from_claim"])
                         or source.get("confidence") not in ("high", "medium", "low")):
                     raise Problem(4, "research 请核对证据 title、url、quote、from_claim 和 confidence。")
-                if "date" in source:
-                    try:
-                        if date.fromisoformat(source["date"]).isoformat() != source["date"]:
-                            raise ValueError
-                    except (TypeError, ValueError) as exc:
-                        raise Problem(4, "research 证据日期有误，请使用 YYYY-MM-DD 或省略。") from exc
+                if "date" in source and not calendar_day(source["date"]):
+                    raise Problem(4, "research 证据日期有误，请使用 YYYY-MM-DD 或省略。")
+                if "locator" in source and not _line(source["locator"]):
+                    raise Problem(4, "research 证据 locator 有误，请写单行原文位置或省略。")
+                if "checked" in source:
+                    checked = calendar_day(source["checked"])
+                    if not checked or checked > date.today():
+                        raise Problem(4, "research 证据 checked 有误，请写不晚于今天的 YYYY-MM-DD 核验日或省略。")
 
 
 def _evidence(root: Path, slug: str, content: str, bank: list[dict]) -> dict[str, bytes]:
-    """同主题可分批提交。同一来源的不同引文、主张和文章分别保留。"""
+    """同主题可分批提交。同一来源的不同引文、位置、主张和文章分别保留，只差核验日或加入日的算同一条。"""
     claims, _, _ = research_report(content)
     grouped = {}
     for entry in bank:
@@ -126,21 +129,24 @@ def _evidence(root: Path, slug: str, content: str, bank: list[dict]) -> dict[str
     for topic, sources in grouped.items():
         path = f".zero/evidence/{topic}.md"
         old = _text(root, path) or f"# Evidence: {topic}\n\n## Sources\n"
-        existing = "\n" + old.replace("\r\n", "\n")
+        existing = CHECKED.sub("", "\n" + old.replace("\r\n", "\n"))
         additions = {}
         for source in sources:
             claim = source["from_claim"]
             if claim not in claims:
                 raise Problem(9, f"{slug} 的 {path} 引用了未知主张 {claim}，请核对 02。")
-            block = (
+            locator = f"- **Locator**: {_inline(source['locator'])}\n" if "locator" in source else ""
+            checked = f"- **Checked**: {source['checked']}\n" if "checked" in source else ""
+            body = (
                 f"### {_inline(source['title'])} ({source.get('date', 'unknown')})\n"
                 f"- **URL**: {_inline(source['url'])}\n"
-                f"- **Quote**: > {_inline(source['quote'])}\n"
+                f"- **Quote**: > {_inline(source['quote'])}\n{locator}"
                 f"- **Confidence**: {source['confidence']}\n"
-                f"- **Used in**: `{slug}` (claim {claim}, added "
             )
-            if "\n" + block not in existing:
-                additions[block] = f"{block}{today})"
+            used = f"- **Used in**: `{slug}` (claim {claim}, added "
+            key = body + used
+            if "\n" + key not in existing and key not in additions:
+                additions[key] = f"{body}{checked}{used}{today})"
         if additions:
             gap = "\n" if old.endswith("\n") else "\n\n"
             updates[path] = (old + gap + "\n\n".join(additions.values()) + "\n").encode()
@@ -220,17 +226,31 @@ def _snapshot(root: Path, slug: str, content: str, request: dict) -> dict[str, b
     return {path: (header + content).encode(), f"{folder}/INDEX.md": (before + row + after).encode()}
 
 
-def outputs(root: Path, slug: str, stage: str, content: str,
-            request: dict) -> tuple[dict[str, bytes], list[str]]:
-    """仅用于通过版本与阶段检查的实质提交。重验、重放均不追加附属资料。"""
+def _previous_report(root: Path, slug: str, old: str) -> dict[str, bytes]:
+    """覆盖前留下旧 02 的正文。文件名带 research- 前缀，不参与写稿快照的编号、索引和审稿对比。"""
+    folder = f".zero/writing-history/{slug}"
+    directory = checked_directory(root, folder)
+    found = [re.match(r"research-([0-9]+)-", path.name) for path in directory.iterdir()] if directory.exists() else []
+    number = max((int(match[1]) for match in found if match), default=0) + 1
+    return {f"{folder}/research-{number:02d}-{datetime.now():%Y-%m-%dT%H-%M}.md": old.encode()}
+
+
+def outputs(root: Path, slug: str, stage: str, content: str, request: dict,
+            old: str | None = None) -> tuple[dict[str, bytes], list[str]]:
+    """仅用于通过版本与阶段检查的实质提交。重验、重放均不追加附属资料。old 是将被覆盖的阶段稿。"""
     if not isinstance(slug, str) or not SLUG.fullmatch(slug):
         raise Problem(9, "请核对文章标识。")
     if stage == "write":
         updates = _snapshot(root, slug, content, request)
         dirs = [".zero/writing-history", f".zero/writing-history/{slug}"]
-    elif stage == "research" and request.get("evidence_bank_writes"):
-        updates = _evidence(root, slug, content, request["evidence_bank_writes"])
-        dirs = [".zero/evidence"]
+    elif stage == "research":
+        updates, dirs = {}, []
+        if old is not None:
+            updates.update(_previous_report(root, slug, old))
+            dirs += [".zero/writing-history", f".zero/writing-history/{slug}"]
+        if request.get("evidence_bank_writes"):
+            updates.update(_evidence(root, slug, content, request["evidence_bank_writes"]))
+            dirs.append(".zero/evidence")
     elif stage == "review" and request.get("style_candidates"):
         updates = _style(root, slug, request["style_candidates"])
         dirs = []

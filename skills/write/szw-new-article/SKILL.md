@@ -46,7 +46,7 @@ python3 -B "$installed/szw_core/cli.py" new --slug 2026-12-river --type essay --
 
 `new` 单独作为一条命令发出，不与其他命令串接。被宿主拒绝时停下，原样给出完整命令，请作者自己执行后贴回输出，不换写法重试。
 
-核心把原件按原字节存为 `articles/<slug>/00-original.md`，作者自己的文件不动。`ARTICLE.md` 只记来源文件名、校验值、方式和范围，建文后都不能修改，改主意时弃稿，再换一个 `slug` 重新导入。退出 0 后报告 `original.path`、`original.sha256`、`approach` 和 `edit_scope`，并说明导入稿仍要依次完成讨论、查证和大纲，之后才能起稿、润色或审稿。下一步是 `/szw-discuss` 并带实际 `slug`，不自动继续，也不把初稿另存为 `04-draft.md`。
+核心把原件按原字节存为 `articles/<slug>/00-original.md`，作者自己的文件不动。`ARTICLE.md` 只记来源文件名、校验值、方式和范围。来源文件名、校验值和原件建文后都不能修改。方式和范围在讨论提交时可以改，作者改主意时用 `/szw-discuss <slug>`，不必弃稿。退出 0 后报告 `original.path`、`original.sha256`、`approach` 和 `edit_scope`，并说明导入稿仍要依次完成讨论、查证和大纲，之后才能起稿、润色或审稿。下一步是 `/szw-discuss` 并带实际 `slug`，不自动继续，也不把初稿另存为 `04-draft.md`。
 
 ## 建文和登记
 

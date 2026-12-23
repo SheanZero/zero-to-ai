@@ -1,0 +1,66 @@
+[
+  {
+    "query": "最近一个月社区图书馆有什么新动向可以写？帮我找几个角度。",
+    "should_trigger": true
+  },
+  {
+    "query": "我想写点东西但还没想好写什么，能帮我找个选题吗？",
+    "should_trigger": true
+  },
+  {
+    "query": "帮我做一次近期选题预研，对象是共享单车停放。",
+    "should_trigger": true
+  },
+  {
+    "query": "看看 11 月这一个月里关于垃圾分类有哪些值得写的公开材料。",
+    "should_trigger": true
+  },
+  {
+    "query": "把刚才那份预研结果存下来，名字叫 library-hours。",
+    "should_trigger": true
+  },
+  {
+    "query": "Find me a few recent angles worth writing about on home composting.",
+    "should_trigger": true
+  },
+  {
+    "query": "核对一下 2026-12-sample 的论点有没有证据支撑。",
+    "should_trigger": true
+  },
+  {
+    "query": "这条数据能不能说明第二次更快？只核对这一条。",
+    "should_trigger": true
+  },
+  {
+    "query": "想找个选题，该用哪个命令？",
+    "should_trigger": false
+  },
+  {
+    "query": "只问我几个问题，帮我把观点想清楚，不用查资料。",
+    "should_trigger": false
+  },
+  {
+    "query": "我这几篇稿子现在都写到哪了？",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我把这份初稿导入成一篇新文章。",
+    "should_trigger": false
+  },
+  {
+    "query": "把 2026-12-visit 这篇润色一下。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我审这篇 2026-12-visit 的稿子。",
+    "should_trigger": false
+  },
+  {
+    "query": "论点都查证过了，帮我排一下大纲。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我调研一下哪款数据库适合这个后端项目。",
+    "should_trigger": false
+  }
+]

@@ -28,6 +28,7 @@ SHOW = ("config", "show")
 EDIT = ("config", "set", "writing_lang", "en")
 GUIDES = ("guides",)
 APPLY = ("guides", "--apply")
+SCOUT = (("scout", "window"), ("scout", "save"), ("scout", "list"), ("scout", "show", "--name", "a1"))
 FORMAT = ".zero/FORMAT"
 SETTINGS = ".zero/szw-config.json"
 LOCAL = ".zero/szw-config.local.json"
@@ -133,10 +134,10 @@ class FormatTests(unittest.TestCase):
                    NEXT, ("progress", "validate"), ("progress", "completed"),
                    ("progress", "article", "--slug", S), HELP, (*HELP, "--slug", S),
                    SHOW, ("config", "validate"), ("config", "get", "writing_lang"),
-                   EDIT, ("config", "reset", "writing_lang"), CREATE, *STAGES, PREPARE_ABORT, ABORT)
+                   EDIT, ("config", "reset", "writing_lang"), CREATE, *STAGES, PREPARE_ABORT, ABORT, *SCOUT)
         self.assertEqual({entry[0] for entry in entries}, {
             "check", "init", "guides", "recover", "progress", "help", "config",
-            "new", "prepare", "commit", "abort",
+            "new", "prepare", "commit", "abort", "scout",
         })
         self.assertEqual(len(STAGES), 10)
         offline = self.invoke(self.base, ("help",), 0)
@@ -182,11 +183,11 @@ class FormatTests(unittest.TestCase):
         self.invoke(child, CHECK, 9, watch=forbidden)
 
     def test_v04_no_root_and_incomplete_write(self) -> None:
-        for entry in (CHECK, CREATE, NEXT, HELP, SHOW, STAGES[0], GUIDES):
+        for entry in (CHECK, CREATE, NEXT, HELP, SHOW, STAGES[0], GUIDES, *SCOUT):
             with self.subTest(entry=entry):
                 self.assertIn("未建栏", self.invoke(self.base, entry, 1))
         (self.new / ".szw-journal").write_bytes(b"interrupted")
-        for entry in (CHECK, CREATE, NEXT, HELP, EDIT, STAGES[0], STAGES[1], ABORT, GUIDES):
+        for entry in (CHECK, CREATE, NEXT, HELP, EDIT, STAGES[0], STAGES[1], ABORT, GUIDES, *SCOUT):
             with self.subTest(entry=entry):
                 self.assertIn("recover", self.invoke(self.child, entry, 11,
                               watch=(self.new / SETTINGS, self.new / ARTICLE, self.new / STATE)))

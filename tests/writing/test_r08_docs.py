@@ -244,7 +244,7 @@ class StageEntryTests(unittest.TestCase):
     def test_v09_topic_request_names_the_gap(self) -> None:
         text = section(skill("discuss"), "## 何时使用（When to use）")
         for phrase in ("帮我找个选题", "独立选题追问", "开始追问前用一句话告诉作者",
-                       "近期选题预研仍在规划中，这次只凭对话追问"):
+                       "`/szw-research` 的近期选题预研", "这次只凭对话，不查近期材料"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 

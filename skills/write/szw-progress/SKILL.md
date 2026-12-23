@@ -9,10 +9,10 @@ description: Check where each article stands, which one needs rework and what co
 
 作者用日常说法发问时（问进度、继续写、找选题、润色、配图、审稿），先按本节处理。查稿前按下文定位 `$installed` 并运行 `check`。
 
-1. **先分类。** 运行 `python3 -B "$installed/szw_core/cli.py" help`，按返回的 `intents` 判断说法属于哪一类、现在能不能做。`available` 为 `false` 时说明仍在规划中，不编造命令，不代做。
+1. **先分类。** 运行 `python3 -B "$installed/szw_core/cli.py" help`，按返回的 `intents` 判断说法属于哪一类、现在能不能做。`available` 为 `false` 时说明仍在规划中，不编造命令，不代做。「找选题」不用查稿，先运行 `check`：通过时给出 `/szw-research`，未建栏时指向 `/szw-init`，两种情况都说明只想凭对话理想法可用 `/szw-discuss`。
 2. **作者用标题或关键词指稿时，先确认，确认前不写命令。** 先用 `progress active` 查出候选，报出标题和 `slug` 请作者确认。确认前不带该 `slug` 查询，也不为它推荐命令：回复里不写任何写作命令，核心返回的 `next_action` 和带 `<slug>` 占位的通用写法都不写。作者同时问该用哪个命令时，说明确认后再给。零篇时说明没有找到并列出活动稿。只有多篇时例外：列出各篇的标题、状态、`slug` 和已返回的 `next_action`，等作者选择。
-3. **核对过才给命令。** 没有用 `progress article` 或 `help --next --slug` 核对过的稿件，不写任何阶段命令，顺带建议下一步也一样；照录 `progress` 查询为各稿返回的 `next_action` 不受本条限制（第 2 条照旧）。要给就先核对，再按[按说法找入口](../szw-help/references/commands-catalog.md#按说法找入口)的对照表和建议规则推出，润色命令的完整写法只来自建议规则表。对照表的常规状态（`statuses`）不是硬性限制，不要说成只有某个状态才能做，原因以该稿的状态和 `next_action` 为准。「继续写」只用 `progress article` 定位，列出多篇时请作者选，不取排序第一的稿件。
-4. **停在建议。** 只给建议，不进入写作入口，不运行 `prepare`、`commit`、`handoff`、`new`、`abort`。即使作者说的是「继续写」或「润色」，也只说明稿件、状态、原因和可用命令，由作者自己发起。
+3. **核对过才给命令。** 没有用 `progress article` 或 `help --next --slug` 核对过的稿件，不写任何阶段命令，顺带建议下一步也一样；照录 `progress` 查询为各稿返回的 `next_action` 不受本条限制，照录不带 `--slug` 的 `help --next` 为推荐稿返回的 `next_action` 也一样（第 2 条照旧）。要给就先核对，再按[按说法找入口](../szw-help/references/commands-catalog.md#按说法找入口)的对照表和建议规则推出，润色命令的完整写法只来自建议规则表。对照表的常规状态（`statuses`）不是硬性限制，不要说成只有某个状态才能做，原因以该稿的状态和 `next_action` 为准。「继续写」只用 `progress article` 定位，列出多篇时请作者选，不取排序第一的稿件。
+4. **停在建议。** 只给建议，不进入写作入口，不运行 `prepare`、`commit`、`handoff`、`new`、`abort`、`scout`，不联网查找。即使作者说的是「继续写」或「润色」，也只说明稿件、状态、原因和可用命令，由作者自己发起。
 
 ## 何时使用（When to use）
 

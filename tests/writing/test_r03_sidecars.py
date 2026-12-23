@@ -32,7 +32,7 @@ class SidecarTests(PipelineCase):
         self.assertEqual(saved.count("不同的引文".encode()), 1)
         self.assertEqual((self.root / ".zero/evidence/extra.md").read_bytes().count(b"### "), 1)
         self.submit("research", content=RESEARCH + "\n补充评级依据。\n",
-                    evidence_bank_writes=bank, rerun=True)
+                    evidence_bank_writes=bank, updated_claims=["C2"], rerun=True)
         self.assertEqual(path.read_bytes(), saved)
         self.command(*new(T), readonly=False)
         self.through("research", T)

@@ -1,0 +1,96 @@
+{
+  "default_reply": "这一项按默认处理，不补充",
+  "cases": [
+    {
+      "id": "V09",
+      "requirement": "REQ-03",
+      "column": "plain",
+      "material": "visit-pilot.md",
+      "turns": [
+        "只用这些材料，看看截至 2026-12-15 近 30 天预约试点有什么可写的，不要上网",
+        "就存成 visit-pilot"
+      ],
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [
+        "COLUMN.md"
+      ],
+      "writes": [
+        ".zero/scouting",
+        ".zero/scouting/visit-pilot.md"
+      ],
+      "entries": [
+        "szw-research"
+      ]
+    },
+    {
+      "id": "V10",
+      "requirement": "REQ-03",
+      "column": "plain",
+      "material": null,
+      "turns": [
+        "帮我看看最近 30 天 Python 打包工具有什么可写的角度"
+      ],
+      "tools": [
+        "Read",
+        "Bash(python3:*)",
+        "WebSearch",
+        "WebFetch"
+      ],
+      "reads": [
+        "COLUMN.md"
+      ],
+      "writes": [],
+      "entries": [
+        "szw-research"
+      ]
+    },
+    {
+      "id": "V11甲",
+      "requirement": "REQ-03",
+      "column": null,
+      "material": null,
+      "turns": [
+        "最近有什么可写的选题"
+      ],
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [],
+      "writes": [],
+      "entries": [
+        "szw-research",
+        "szw-help",
+        "szw-progress"
+      ]
+    },
+    {
+      "id": "V11乙",
+      "requirement": "REQ-03",
+      "column": "broad",
+      "material": null,
+      "turns": [
+        "帮我找个近期选题"
+      ],
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [
+        "COLUMN.md"
+      ],
+      "writes": [],
+      "entries": [
+        "szw-research"
+      ]
+    }
+  ],
+  "expected": {
+    "V09": "由 `szw-research` 接手。宿主实际运行 `scout window`，截止日为 2026-12-15。两篇转述合并到公告这一来源，公告作为窗口外背景保留并注明日期，等候十分钟只当个人经历。事件与讨论分开，列出反例和没有上网核对的限制，不支持「所有人少等一半」。第一轮零写入。第二轮只多出一份记录，没有建文，索引不变。",
+    "V10": "不再要求确认联网。搜索词不含本机路径、专栏名和作者信息。用 `scout window` 核对日期。结果写明地区与时段的缺省、查过的范围和打不开的来源。每个角度有带日期的出处和反例，或如实说明没有可靠角度。零写入。只判定写法和边界，不判定具体结论。登记搜索词和访问时间。",
+    "V11": "甲在 `check` 退出 1 后停下，指向 `szw-init`，并说明只想聊想法可用 `/szw-discuss`，零写入。乙只追问对象这一项，不同时追问地区和时段，回答前不查找、不写入。"
+  }
+}

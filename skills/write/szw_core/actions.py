@@ -298,30 +298,39 @@ def _import_scope(slug: str, draft: str | None, source: str | None, approach: st
                          "或在原稿没有标题时只用 --scope-whole。")
     if whole:
         return column.WHOLE
-    for number, value in enumerate(scope, 1):
-        if not visible_line(value) or FORMAT_PREFIX.search(value.encode()):
-            raise Problem(9, f"{slug} 的第 {number} 个 --scope 无效，请提供非空的单行标题，不含换行、控制或隐藏字符。")
-        if value in scope[:number - 1]:
-            raise Problem(9, f"{slug} 的第 {number} 个 --scope 与前面重复，请去掉重复项。")
+    error = scope_error(scope, "--scope")
+    if error:
+        raise Problem(9, f"{slug} 的{error}")
     return list(scope)
 
 
-def _check_scope(name: str, data: bytes, scope: list[str] | str | None) -> None:
-    """范围必须落在原稿的标题上。整篇只留给没有标题的原稿。"""
+def scope_error(scope: list, field: str) -> str | None:
+    """导入和讨论提交共用的标题写法检查，返回首个无效项的说明，退出码由调用者决定。"""
+    for number, value in enumerate(scope, 1):
+        if not visible_line(value) or FORMAT_PREFIX.search(value.encode()):
+            return f"第 {number} 个 {field} 无效，请提供非空的单行标题，不含换行、控制或隐藏字符。"
+        if value in scope[:number - 1]:
+            return f"第 {number} 个 {field} 与前面重复，请去掉重复项。"
+    return None
+
+
+def check_scope(name: str, data: bytes, scope: list[str] | str | None, *, field: str = "--scope",
+                whole: str = "--scope-whole") -> None:
+    """范围必须落在原稿的标题上，整篇只留给没有标题的原稿。导入和讨论提交共用，只有字段叫法不同。"""
     if scope is None:
         return
     titles = draft_titles(data.decode())
     if scope == column.WHOLE:
         if titles:
-            raise Problem(9, f"{name} 有标题，请用 --scope 点名要改的标题，或改选 keep_stance。")
+            raise Problem(9, f"{name} 有标题，请用 {field} 点名要改的标题，或改选 keep_stance。")
         return
     for number, value in enumerate(scope, 1):
         count = titles.count(value)
         if count == 1:
             continue
         reason = "命中多个同名标题" if count else "在原稿中没有对应的标题"
-        hint = "请核对标题文字，或改选 keep_stance" if titles else "原稿没有标题，请改用 --scope-whole 或 keep_stance"
-        raise Problem(9, f"{name} 的第 {number} 个 --scope「{value}」{reason}，{hint}。")
+        hint = "请核对标题文字，或改选 keep_stance" if titles else f"原稿没有标题，请改用 {whole} 或 keep_stance"
+        raise Problem(9, f"{name} 的第 {number} 个 {field}「{value}」{reason}，{hint}。")
 
 
 def _check_duplicate(articles: dict[str, dict], name: str, data: bytes) -> str:
@@ -376,7 +385,7 @@ def new(root: Path, slug: str, article_type: str | None = None, *, title: str | 
             move = (pending, done)
         if draft is not None:
             name, imported = read_external(root, cwd or root, draft)
-            _check_scope(name, imported, edit_scope)
+            check_scope(name, imported, edit_scope)
         if series is not None:
             index = f"series/{_name(series)}/INDEX.md"
             originals[index] = _markdown(root, index, 7)

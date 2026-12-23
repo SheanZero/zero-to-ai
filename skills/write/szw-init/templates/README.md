@@ -18,7 +18,7 @@
 
 `check` 先确认专栏边界。仅在最近的 `.zero/FORMAT` 严格为 `2` 加 LF 且标志和配置都是独立普通文件时，才读取专栏内的输入。随后各命令按需核对文件版本。
 
-- 专栏资料、索引、示例决定、01–05、证据、风格档案、写稿快照和历史索引采用 Markdown。核心在首行写入 `<!-- szw-format: 2 -->` 和 LF。读取时也接受 CRLF。[双指引](./guides.md)和 `.gitignore` 在新增内容开头分别用同一注释和 `# szw-format: 2`，保留作者前缀。
+- 专栏资料、索引、示例决定、01–05、证据、预研记录、风格档案、写稿快照、查证快照和历史索引采用 Markdown。核心在首行写入 `<!-- szw-format: 2 -->` 和 LF。读取时也接受 CRLF。[双指引](./guides.md)和 `.gitignore` 在新增内容开头分别用同一注释和 `# szw-format: 2`，保留作者前缀。
 - [文章元数据](../../szw-new-article/references/article-md-schema.md)在前置区用 `format_version: 2`。`.zero/szw-config.json` 和 `.zero/guides.json` 在顶层用整数 `format_version`。版本由核心维护，不放入 `--profile` 或阶段 `content`。
 - 旧版和无标记输入直接使用，不因版本追问、补标或迁移。只有实际生成或改写的输出才用当前格式。单节替换、指引局部刷新和手改重验都保留范围外原字节。原始素材移件不改内容。
 - 版本号必须为正整数。文件版本高于 2 时停止并提示升级工具。格式声明重复、错位或无效时退出 9，保留原件。若有歧义或不确定之处，按[接续规则](../../szw-help/references/commands-catalog.md#跨工具接续)提问。版本号不替代作者确认或 `prepare` 与 `guides` 返回的操作 `version`。
@@ -108,3 +108,7 @@ series/
 summaries/
 .zero/{evidence,audits,writing-history}/
 ```
+
+`.zero/scouting/` 存放[近期选题预研记录](../../szw-research/references/scouting.md)，建栏时不创建，首次保存记录时才建立。
+
+更新 `02-research.md` 时，核心把旧 02 的正文存为 `.zero/writing-history/<slug>/research-NN-<时间>.md`。它不进写稿快照的索引和编号，`.gitignore` 不排除，随专栏一起进入 Git，因为旧证据没有别的副本。

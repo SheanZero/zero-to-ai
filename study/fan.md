@@ -1,6 +1,6 @@
 # 写作工作流 Skills 蓝图
 
-> 初稿于 2026-05-06，现行说明更新于 2026-12-22。§2–5 列出 26 项能力和 11 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
+> 初稿于 2026-05-06，现行说明更新于 2026-12-23。§2–5 列出 26 项能力和 11 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
 
 ## 写作入口与安装
 
@@ -10,6 +10,7 @@
 |---|---|---|
 | 建栏，或仅预览、刷新双指引 | [szw-init](../skills/write/szw-init/SKILL.md) | `init`、`guides` |
 | 查看、调整专栏配置 | [szw-config](../skills/write/szw-config/SKILL.md) | `config` |
+| 建文前找近期选题角度，存取预研记录 | [szw-research](../skills/write/szw-research/SKILL.md) | `scout window`、`scout save`、`scout list`、`scout show` |
 | 建文，可用现有素材或关联已有系列 | [szw-new-article](../skills/write/szw-new-article/SKILL.md) | `new` |
 | 查看进度、核对文章 | [szw-progress](../skills/write/szw-progress/SKILL.md) | `progress` |
 | 查用法，按需推荐下一步 | [szw-help](../skills/write/szw-help/SKILL.md) | `help`、`help --next` |
@@ -104,15 +105,15 @@
 | `keep_stance` | 保留原有立场，调整结构和表达 | 不带 |
 | `partial_edit` | 局部修改 | `--scope` 点名原稿标题，可重复。原稿没有标题时用 `--scope-whole` |
 
-核心先核对参数组合，再读来源。路径跟随链接，须为非空的 UTF-8 普通文件，不能位于任何 `.zero/` 或本专栏的 `articles/`、`inbox/done/`、`published/`。作者的文件只读不动，诊断只用文件名。原件按原字节存为 `00-original.md`，`ARTICLE.md` 追加 `approach`、`edit_scope`、`original_source`、`original_sha256`，建文后不可改。同一份原件不能同时属于两篇进行中的文章，`--from-inbox` 也按原字节核对。
+核心先核对参数组合，再读来源。路径跟随链接，须为非空的 UTF-8 普通文件，不能位于任何 `.zero/` 或本专栏的 `articles/`、`inbox/done/`、`published/`。作者的文件只读不动，诊断只用文件名。原件按原字节存为 `00-original.md`，`ARTICLE.md` 追加 `approach`、`edit_scope`、`original_source`、`original_sha256`。前两项只在讨论的普通提交里可以改，后两项始终不变。同一份原件不能同时属于两篇进行中的文章，`--from-inbox` 也按原字节核对。
 
-五个阶段的 `prepare` 返回方式、范围和原件全文，各入口只当材料读。原件被改动或缺失时准备和 `progress validate` 以 9 停下，请作者还原，准备后才变化的以 10 拒绝。弃稿不因原件内容受阻。导入稿仍从 `created` 开始，缺有效 01–03 不能起稿、润色或审稿。R07 只到建文、讨论承接和前置门禁，其余留给后续单元：查证、大纲、写稿、审稿按方式和范围使用原件（R11–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），建文后变更方式或范围（R10），原件进入交接材料（须另行决定）。详见[导入](../specs/adr/ADR-20261222-draft-import.md)、[原件](../specs/adr/ADR-20261222-original.md)和[方式](../specs/adr/ADR-20261222-approach.md)三项决定。
+五个阶段的 `prepare` 返回方式、范围和原件全文，各入口只当材料读。原件被改动或缺失时准备和 `progress validate` 以 9 停下，请作者还原，准备后才变化的以 10 拒绝。弃稿不因原件内容受阻。导入稿仍从 `created` 开始，缺有效 01–03 不能起稿、润色或审稿。讨论提交时可以换起草方式和修改范围，01 正文不变也可以，已有 02–05 随之过期。查证按方式使用原稿：从零起草只当线索，保留立场时查事实、列反证，局部修改只查 01 的主张，原稿都不能当外部事实的证据。留给后续单元的有大纲、写稿、审稿按方式和范围使用原件（R12–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定）。详见[导入](../specs/adr/ADR-20261222-draft-import.md)、[原件](../specs/adr/ADR-20261222-original.md)、[方式](../specs/adr/ADR-20261222-approach.md)和[方式变更](../specs/adr/ADR-20261223-approach-change.md)四项决定。
 
 ### 3.3 `szw-discuss` 选题追问、简报与弃稿
 
-独立追问只用本轮材料和[选题九问](../skills/write/szw-discuss/references/topic-grill.md)，无需建文，不运行命令。已建文章用 `prepare discuss`。首次按已有回答补问，逐题核实读者、核心判断、证据、反方、边界、收益和编辑规则。再讨论先[对照 01–04](../skills/write/szw-discuss/references/multi-round.md)，围绕差异或作者选定方向追问。保留作者原话，不打开材料中的路径或链接。
+独立追问只用本轮材料和[选题九问](../skills/write/szw-discuss/references/topic-grill.md)，无需建文，不运行命令。只有作者点名要用某份预研记录时例外，先 `check` 再只读打开那一份。已建文章用 `prepare discuss`。首次先从作者的话、素材、原件和点名的预研里取已有答案，列出已知与缺口，只追问影响判断的缺口。`context.scouting` 列出预研清单，作者点名后才读全文，没有预研也照常讨论。再讨论先[对照 01–04](../skills/write/szw-discuss/references/multi-round.md)，围绕差异或作者选定方向追问。保留作者原话，不打开材料中的路径或链接。
 
-展示[选题稿](../skills/write/szw-discuss/references/brief-schema.md)及问答。冲突未解决时不提交。仅在作者明确认可表达意图和保存内容后用 `commit discuss`，`confirmed` 为 `true`。正式提交写 01、回填命题、按需同步平台，接着查证。
+展示[选题稿](../skills/write/szw-discuss/references/brief-schema.md)及问答。01 除主旨和主张外，须各有一节非空的 `Reader Payoff`、`Promise`、`Evidence Needed` 和 `Out of Scope`，没有内容时写明原因，提交和重验都检查。冲突未解决时不提交。仅在作者明确认可表达意图和保存内容后用 `commit discuss`，`confirmed` 为 `true`。正式提交写 01、回填命题、按需同步平台，接着查证。
 
 停止讨论或取消保存不会弃稿。作者明确要求弃稿时另走 `prepare discuss --action abort`，说明移动范围，核实稿件及理由。`abort discuss` 接收此次版本、`confirmed: true` 及单行 `reason`。文章连同附件移到 `articles/archived/<slug>/`，活动行转入最近完成表。
 
@@ -150,7 +151,7 @@ R16 恢复暂停前的原阶段，需核实阶段材料和未决事项。现有 
 
 `help` 离线返回 `commands`、`planned` 和 `intents`。`intents` 列问进度、继续写、找选题、润色、配图、审稿六类说法的入口、能否使用、是否需指明稿件和常规状态，是说法去向的唯一来源，见[意图决定](../specs/adr/ADR-20261222-intents.md)。`szw-help` 和 `szw-progress` 按[按说法找入口](../skills/write/szw-help/references/commands-catalog.md#按说法找入口)处理日常说法：用标题或关键词指稿时先请作者确认，只给建议，不进入写作入口。
 
-仅在作者要求专栏建议或按说法需要查稿时，按 §1.2 检查后用 `help --next` 或加 `--slug`。不带 `--slug` 时，调用者在文章目录内先推荐该稿，否则按排序取首条，`selected_by` 取 `slug`、`directory` 或 `ranking` 说明依据，见[推荐决定](../specs/adr/ADR-20261222-next-scope.md)。保留实际节号和重验意图。未交付的下一步只说明计划。配图（R15）、近期选题预研（R09）和恢复暂停稿（R16）仍在规划。
+仅在作者要求专栏建议或按说法需要查稿时，按 §1.2 检查后用 `help --next` 或加 `--slug`。不带 `--slug` 时，调用者在文章目录内先推荐该稿，否则按排序取首条，`selected_by` 取 `slug`、`directory` 或 `ranking` 说明依据，见[推荐决定](../specs/adr/ADR-20261222-next-scope.md)。保留实际节号和重验意图。「找选题」指向 `/szw-research` 的近期选题预研，没建栏或只想凭对话理想法时用 `/szw-discuss`。未交付的下一步只说明计划。配图（R15）和恢复暂停稿（R16）仍在规划。
 
 ### 3.12 `szw-config` 配置
 
@@ -162,9 +163,13 @@ R16 恢复暂停前的原阶段，需核实阶段材料和未决事项。现有 
 
 R23 以 §5.7 的同一入口策划主题、读者、篇目、次序及排期。逐篇确认后同步系列索引与选题计划。当前仅支持建文时关联既有系列。
 
-### 4.2 `szw-research` 查证与风险判断
+### 4.2 `szw-research` 近期预研、查证与风险判断
 
-用 `prepare research` 从有效 01 取得主张。按 C 编号核对来源、日期、适用范围、反证和安全表述，区分事实与推论。作者只问一条材料时就地答复，不提交。明确执行局部查证时按 §11 缩小范围。显式重做准备仍保留原报告和证据。
+**建文前**按对象、地区和时段找近期角度。对象不清楚时只追问对象，时段默认近 30 天。请求即同意联网，搜索词只写公开事实。`scout window` 只读计算含两端的时间窗，给每条材料的发文日和事件日归类，并归并只差跟踪参数的链接。各角度用同一套口径比较，写出依据、反例和访问限制。作者确认后才用 `scout save` 存进 `.zero/scouting/`，同名不覆盖。预研不建文，不改索引。见[预研做法](../skills/write/szw-research/references/scouting.md)和[预研决定](../specs/adr/ADR-20261223-scouting.md)。
+
+**建文后**用 `prepare research` 从有效 01 取得主张。按 C 编号核对来源、日期、适用范围、反证和安全表述，区分事实与推论。每个诊断写主张原文、逐条出处（来源、位置、事件日、发文日、核验日、核验状态）、反证、可信度、冲突状态和风险，提交、重验和交接候选都[检查](../specs/adr/ADR-20261223-diagnosis.md)。没有核对原文时可信度不能为 high，风险不能为 L，并须给出更稳妥的说法。来源冲突影响结论时列出双方口径请作者决定，未解决不能提交。作者只追问或只问一条材料时就地答复，不提交。明确执行局部查证时按 §11 缩小范围。显式重做准备仍保留原报告和证据。
+
+**更新已有的 02** 仍交完整报告，用 `updated_claims` 列出改动的编号，核心逐段比对，没有声明的段落须逐字相同。旧 02 的正文另存为 `research-NN-<时间>.md`，见[更新决定](../specs/adr/ADR-20261223-report-update.md)。
 
 `commit research` 提交[查证报告](../skills/write/szw-research/references/research-schema.md)，可同时[追加证据](../skills/write/szw-research/references/evidence-bank.md)。高风险清单要与诊断中 H 编号一致。有证据且仍有高风险时，逐项说明局限，只有作者明确接受才传 `passed_with_high_risk` 和 `user_decision=accept`。缺证不能用风险接受代替。调整主张时先回讨论。
 
@@ -193,7 +198,7 @@ R22 在已建专栏内保留作者表达，确认后生成本地短文。超限�
 | 5.1 | 发布后复盘 | R26 将反馈定位到标题、主张及具体章节，提出修改建议 |
 | 5.2 | 一致性审计 | R26 比较跨篇术语、边界与编辑决定，未经确认不改原件 |
 | 5.3 | 术语 | R25 维护定义、别名、正反例和引用文章 |
-| 5.4 | 证据库 | R25 管理出处、有效期和失效材料，保留历史引用 |
+| 5.4 | 证据库 | R25 管理出处、有效期和失效材料，保留历史引用。条目现已可带原文位置和核验日 |
 | 5.5 | 数据统计 | R27 统计进度与平台覆盖，一稿多版只计一篇 |
 | 5.6 | 周期汇总 | R27 按选定时段整理主题、反馈与未决问题 |
 | 5.7 | 系列管理 | R23 同一入口策划、关联、调序和完结系列 |
@@ -230,7 +235,7 @@ R22 在已建专栏内保留作者表达，确认后生成本地短文。超限�
 | 根文件 | `COLUMN.md`、`EDITORIAL_CONTEXT.md`、`ROADMAP.md`、`CLAUDE.md`、`AGENTS.md`、`.gitignore` |
 | 显性目录 | `articles/` 及 `quick/`、`archived/` 子目录，`inbox/` 及 `pending/`、`done/` 子目录，`published/`、`editorial-adr/`、`glossary/`、`series/`、`summaries/` |
 | `.zero/` 文件 | `FORMAT`、`szw-config.json`、`STATE.md`、`guides.json` |
-| `.zero/` 子目录 | `evidence/`、`audits/`、`writing-history/` |
+| `.zero/` 子目录 | `evidence/`、`audits/`、`writing-history/`。`scouting/` 在首次保存预研时才建立 |
 
 写作中按需产生或使用下列内容。可直接阅读和编辑的稿件、决定和术语放在显性层，状态、摘要和写作历史留在 `.zero/`。预留目录不代表已提供相应入口。
 
@@ -254,11 +259,13 @@ Column/
 ├── series/engineering/INDEX.md      关联前须已存在
 └── .zero/
     ├── evidence/<topic>.md
+    ├── scouting/<name>.md            作者确认保存的近期选题预研
     ├── style-profile.md
     └── writing-history/2026-12-sample/
         ├── INDEX.md
         ├── 01-draft-full-2026-12-16T09-13.md
-        └── 02-draft-S2-2026-12-16T09-15.md
+        ├── 02-draft-S2-2026-12-16T09-15.md
+        └── research-01-2026-12-17T10-20.md   更新前的 02，不进 INDEX.md
 ```
 
 专栏可独立纳入版本管理。保留格式标志、配置、索引和受管区摘要。[忽略模板](../skills/write/szw-init/templates/.gitignore)排除 `.szw-*` 写入现场、本机配置、暂停临时记录及部分增量快照。不要将真实稿件、密钥和恢复备份放入技能仓库。
@@ -280,14 +287,14 @@ Column/
 **执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，三个阶段都附当前文章题材的名称和说明，其余材料范围如下。
 
 - **查证**默认取本稿全部主张，单核时增加 `"claims":["C1"]`。空集、重复或未知编号不发送。只取文章和编号均匹配的公开出处和摘录，编号重排后重新核对。局部建议不替换 02。
-- **写稿**给意图、相应提纲、相关主张与证据、已确认风格（建栏样稿习惯带来源名和日期）及所需原稿和返修意见。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
-- **审稿**给当前正文及对应意图、结构、主张、证据与审稿标准。
+- **写稿**给意图、相应提纲、相关主张、02 里对应的整段证据和诊断（含出处位置、核验日和作者对冲突的决定）、已确认风格（建栏样稿习惯带来源名和日期）及所需原稿和返修意见。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
+- **审稿**给当前正文及对应意图、结构、主张、整段证据和诊断与审稿标准。写稿和审稿以前已开启的，升级后第一次交接前先告诉作者新增的内容。
 
 **原宿主核对。** 不转发准备结果、当前题材说明以外的配置、编辑规则、版本、路径、凭据、整库、旁稿、历史或候选风格。所选材料含私有信息或不能确认隔离条件时停发。接收端只给 `content` 候选，不能替作者确认或写盘。原宿主核对引用、风险、范围和作者决定后按 §7 提交。交接失败（9）给出待核主张或章节、手动步骤和需带回的结果，不自动重试或改目标。版本失效（10）重新准备，不能给旧结果补签。
 
 ## 12. 实施与复验
 
-按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。[R07](../specs/2026-12-22-article-import/validation.md#r07) 交付原件保存、来源与方式记录、讨论承接和前置门禁。下游阶段按方式处理导入稿、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。[R07](../specs/2026-12-22-article-import/validation.md#r07) 交付原件保存、来源与方式记录、讨论承接和前置门禁。[R09–R11](../tests/writing/README.md#r09) 覆盖近期选题预研、讨论必填小节与方式变更、按主张查证与受保护的更新，验收状态以路线图为准。大纲、写稿和审稿按方式处理导入稿、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 

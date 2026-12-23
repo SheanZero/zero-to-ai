@@ -174,14 +174,22 @@ class PipelineTests(PipelineCase):
             original = {s: (self.article / FILES[s]).read_bytes() for s in downstream}
             revised = CONTENTS[n] + "\n## 复核\n对照同一环境下的两次记录。\n"
             before = snapshot(self.root)
-            result = self.submit(stage, rerun=True, content=revised)
+            result = self.submit(stage, rerun=True, content=revised,
+                                 **({"updated_claims": []} if stage == "research" else {}))
             self.assert_status(result, DONE[n], downstream)
             self.assertEqual(result["next_action"], f"/szw-{downstream[0]} {S}")
             for item in downstream:
                 self.assertEqual((self.article / FILES[item]).read_bytes(), original[item])
             after = snapshot(self.root)
             changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
-            self.assertEqual(changed, {self.article / "ARTICLE.md", self.state, self.article / FILES[stage]})
+            expected = {self.article / "ARTICLE.md", self.state, self.article / FILES[stage]}
+            if stage == "research":  # 只多出一份旧 02 的快照。
+                kept, = changed - expected
+                self.assertEqual(kept.parent, self.root / HISTORY)
+                self.assertRegex(kept.name, r"^research-01-\d{4}-\d\d-\d\dT\d\d-\d\d\.md$")
+                self.assertEqual(kept.read_bytes(), stamped(CONTENTS[n]).encode())
+                expected.add(kept)
+            self.assertEqual(changed, expected)
             args, data = self.request(stage, rerun=True, content=revised)
             self.assertFalse(self.command(*args, data=data)["written"])
             self.command(*arguments("review", prepare=True), code=9)
@@ -421,7 +429,11 @@ class PipelineTests(PipelineCase):
             changed = {p for p in saved.keys() | after.keys() if saved.get(p) != after.get(p)}
             self.assertEqual(changed, {self.state, self.article / "ARTICLE.md"})
             if stage == "discuss":
-                for current in STAGES[1:]:
+                # 手改接在最后一条主张后面，02 须照抄新的 C2。
+                claim = self.prepare("research")["artifacts"]["claims"]["C2"]
+                self.submit("research", content=RESEARCH.replace("两次运行的缓存状态不同。", " ".join(claim.split())),
+                            updated_claims=["C2"])
+                for current in STAGES[2:]:
                     self.submit(current)
             else:
                 self.assertGreater(self.prepare("review")["context"]["comparison"]["diff_pct"], 0)

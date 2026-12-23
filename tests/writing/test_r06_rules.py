@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+from flow import BRIEF
 from r06_flow import (BANNED, CONFIG, ESSAY, PAIR, RULES, STAGES, WRITE, ColumnCase, snapshot)
 
 FIELDS = {
@@ -34,7 +35,7 @@ class RuleTests(ColumnCase):
     def commit_old(self, version: str) -> None:
         self.run_cli("commit", "discuss", "--slug", S, code=10,
                      data={"version": version, "confirmed": True,
-                           "content": "## Thesis\n主旨\n## Supporting Claims\n- 甲\n"})
+                           "content": BRIEF})
 
     def test_v07_index_and_type_in_all_five_stages(self) -> None:
         self.init(**FIELDS)

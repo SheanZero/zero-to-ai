@@ -85,7 +85,7 @@ def _check_all(data: dict, root: Path) -> None:
 
 
 def _sources(root: Path, slug: str, claims: dict) -> list[dict]:
-    """逐条匹配 Used in。旧条目不含主张摘要，01 重做后不能凭相同编号推断关系。"""
+    """逐条匹配 Used in。位置和核验日只留在本地。旧条目不含主张摘要，01 重做后不能凭相同编号推断关系。"""
     article = reading._text(root, f"articles/{slug}/ARTICLE.md") or ""
     log = article.rpartition("## Status Log")[2]
     if len(re.findall(r"(?m)^- \d{4}-\d\d-\d\d: brief_done via /szw-discuss ", log)) != 1:
@@ -93,7 +93,9 @@ def _sources(root: Path, slug: str, claims: dict) -> list[dict]:
     record = re.compile(
         r"- \*\*URL\*\*: ([^\r\n]+)\r?\n"
         r"- \*\*Quote\*\*: > ([^\r\n]+)\r?\n"
+        r"(?:- \*\*Locator\*\*: [^\r\n]+\r?\n)?"
         r"- \*\*Confidence\*\*: (high|medium|low)\r?\n"
+        r"(?:- \*\*Checked\*\*: \d{4}-\d\d-\d\d\r?\n)?"
         r"- \*\*Used in\*\*: `([a-z0-9-]+)` \(claim (C[1-9][0-9]*), added \d{4}-\d\d-\d\d\)"
     )
     result = []

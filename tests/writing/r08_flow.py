@@ -175,23 +175,44 @@ VISIT_BRIEF = """## Thesis
 ## Reader Payoff
 第一次去的读者出门前能照着清单收拾好东西，不用中途折返。
 
+## Promise
+读完就知道哪三样必须带，哪些可以留在家里。
+
 ## Supporting Claims
 - 入口会核对预约短信和证件。
 - 工作人员按图纸上的尺寸分配工具，没有图纸要先在现场补画。
 - 木料和护目镜由木工房提供，第一次去不用自己带。
+
+## Evidence Needed
+作者到访当天的记录，以及木工房门口须知的照片。
 
 ## Out of Scope
 不比较各家木工房的价格，也不教具体的木工做法。
 """
 VISIT_RESEARCH = """## §1 Evidence Cards
 ### C1 — 入口核对
+- **Claim C1**: 入口会核对预约短信和证件。
 - **Evidence Available**: 作者 11 月 14 日的到访记录写着，前台先看预约短信，再核对证件姓名。
+- **Source**: 作者的到访记录 | 进门一段 | 2026-11-14 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 只有这一次到访，换一天可能不同。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 ### C2 — 图纸
+- **Claim C2**: 工作人员按图纸上的尺寸分配工具，没有图纸要先在现场补画。
 - **Evidence Available**: 同一份记录写着，邻桌没带图纸，在现场补画了二十分钟才领到工具。
+- **Source**: 作者的到访记录 | 领工具一段 | 2026-11-14 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 未找到。只看过这一份记录。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 ### C3 — 现场提供的物品
+- **Claim C3**: 木料和护目镜由木工房提供，第一次去不用自己带。
 - **Evidence Available**: 木工房门口的须知列出护目镜和练习木料由现场提供，作者拍了照片。
+- **Source**: 木工房门口须知的照片 | 现场提供物品一栏 | 2026-11-14 | unknown | 2026-12-10 | original
+- **Counter Evidence**: 未找到。看过整张须知。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 
 ## §2 Recommended Action
@@ -237,23 +258,44 @@ CACHE_BRIEF = """## Thesis
 ## Reader Payoff
 读者看到构建变快时，会先记下缓存状态，再判断原因。
 
+## Promise
+开头交代两次用时，结尾给出一套能照做的复测步骤。
+
 ## Supporting Claims
 - 第一次构建用了九秒，第二次用了五秒。
 - 第一次构建没有命中缓存，第二次命中了缓存。
 - 复测时只改变缓存状态，两次用时才可以比较。
+
+## Evidence Needed
+两次构建的日志，以及当时有没有并行任务。
 
 ## Out of Scope
 不比较不同构建工具的速度。
 """
 CACHE_RESEARCH = """## §1 Evidence Cards
 ### C1 — 两次用时
+- **Claim C1**: 第一次构建用了九秒，第二次用了五秒。
 - **Evidence Available**: 作者 12 月 10 日的构建日志记录首次九秒，第二次五秒。
+- **Source**: 作者的构建日志 | 用时两行 | 2026-12-10 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 未找到。看过两次运行的全部日志。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 ### C2 — 缓存状态
+- **Claim C2**: 第一次构建没有命中缓存，第二次命中了缓存。
 - **Evidence Available**: 同一份日志先显示缓存未命中，后显示缓存命中。
+- **Source**: 作者的构建日志 | 缓存两行 | 2026-12-10 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 未找到。看过两次运行的全部日志。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 ### C3 — 复测条件
+- **Claim C3**: 复测时只改变缓存状态，两次用时才可以比较。
 - **Evidence Available**: 日志没有写明当时是否有并行任务，因此无法排除缓存以外的原因。
+- **Source**: 作者的构建日志 | 全文 | 2026-12-10 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 没有做过复测，其他条件的影响还不清楚。
+- **Confidence**: medium
+- **Conflict**: none
 - **Risk**: M
 
 ## §2 Recommended Action

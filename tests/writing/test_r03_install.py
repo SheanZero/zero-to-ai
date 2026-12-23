@@ -22,6 +22,7 @@ COMMANDS = {
     "szw-new-article": ("new",),
     "szw-progress": ("progress active",),
     **{f"szw-{stage}": (f"prepare {stage}", f"commit {stage}") for stage in STAGES},
+    "szw-research": ("prepare research", "commit research", "scout window", "scout save"),
 }
 
 

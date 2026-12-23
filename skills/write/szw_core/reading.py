@@ -12,6 +12,7 @@ from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_
                     read_column, read_config, resolve_article, stage_settings)
 from common import ORIGINAL, Problem, checked_directory, managed_document, read_markdown, safe_path
 from rules import inspect_stages, require_stage
+import scouting
 from versions import issue, validate_scope, verify
 
 STAGES = tuple(FILES)
@@ -35,7 +36,7 @@ def catalog() -> dict:
             "/szw-progress": "查看进度与下一步建议",
             "/szw-help": "查看入口和规划",
             "/szw-discuss": "讨论选题、确认意图或弃稿，也可单独追问选题",
-            "/szw-research": "核对论点和证据",
+            "/szw-research": "找近期选题角度，核对论点和证据",
             "/szw-outline": "编排论证顺序并确认大纲",
             "/szw-write": "全文或分节起稿、润色",
             "/szw-review": "审稿并整理待确认的风格候选",
@@ -49,7 +50,8 @@ def catalog() -> dict:
             _intent("progress", "问进度", "/szw-progress", "只读查看各稿的状态和下一步，不改动文件。"),
             _intent("continue", "继续写", None, "以该稿的 next_action 为准。恢复暂停稿仍在规划中。",
                     needs_article=True),
-            _intent("topic", "找选题", "/szw-discuss", "用独立选题追问，只凭对话整理想法。近期选题预研仍在规划中，即从近期公开材料里找角度。"),
+            _intent("topic", "找选题", "/szw-research",
+                    "从近期公开材料里找角度，须已建栏，不需要文章。没建栏或只想凭对话理想法时用 /szw-discuss。"),
             _intent("polish", "润色", "/szw-write", "须有有效的正文。材料缺失、过期或有手改时，先按该稿的 next_action 处理。",
                     needs_article=True, statuses=["draft_done", "review_failed", "review_passed"]),
             _intent("illustrate", "配图", None, "配图仍在规划中，目前没有可用命令。", available=False),
@@ -281,7 +283,7 @@ def _rules(text: str | None) -> list[dict[str, str]]:
         raise Problem(exc.code, f"EDITORIAL_CONTEXT.md {exc}") from exc
 
 
-def _context(root: Path, stage: str, article: dict, materials: dict, *, can_handoff: bool) -> dict:
+def _context(root: Path, stage: str, article: dict, materials: dict, *, action: str, can_handoff: bool) -> dict:
     """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。"""
     slug = article["slug"]
     config = read_config(root)
@@ -294,6 +296,9 @@ def _context(root: Path, stage: str, article: dict, materials: dict, *, can_hand
         "rules": _rules(editorial),
         "decisions": _documents(root, "editorial-adr"),
     }
+    if stage == "discuss" and action == "commit":
+        # 只列元数据供作者点名。清单不绑定版本，讨论期间新增记录不使准备过期。
+        context["scouting"] = scouting.records(root)
     if stage in ("research", "review"):
         context["execution"] = "current_host"
         context["evidence"] = _documents(root, ".zero/evidence")
@@ -340,8 +345,8 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
         repeat = rerun or detail["status"] != "created" or "write" in files
         detail["mode"] = "multi_round" if repeat else "first_round"
     can_handoff = action == "commit" and stage not in detail["changed"]
-    detail["context"] = (_context(root, stage, detail["article"], materials, can_handoff=can_handoff)
-                         if action != "abort" else {})
+    detail["context"] = (_context(root, stage, detail["article"], materials, action=action,
+                                  can_handoff=can_handoff) if action != "abort" else {})
     if stage == "write" and "review" in files:
         # 返修仅带回第一部分审稿意见及解析出的结构化定位。
         report = files.pop("review")

@@ -17,7 +17,17 @@ SOURCES = [
          quote="先未命中后命中。", confidence="medium"),
 ]
 SINGLE = RESEARCH.partition("### C2")[0]
-CARDS = ["### " + body.strip() for body in RESEARCH.split("### ")[1:]]
+# 手写期望，不从夹具派生，否则发现不了整段发送的内容变化。
+CARDS = ["### C1 — 耗时\n- **Claim C1**: 第二次构建快了四秒。\n"
+         "- **Evidence Available**: 首次九秒，第二次五秒。\n"
+         "- **Source**: 作者的构建记录 | 用时两行 | 2026-12-10 | unknown | 2026-12-10 | author\n"
+         "- **Counter Evidence**: 只有两次记录，差值也可能来自并行任务。\n"
+         "- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L",
+         "### C2 — 缓存\n- **Claim C2**: 两次运行的缓存状态不同。\n"
+         "- **Evidence Available**: 构建记录先显示未命中，后显示命中。\n"
+         "- **Source**: 作者的构建记录 | 缓存两行 | 2026-12-10 | unknown | 2026-12-10 | author\n"
+         "- **Counter Evidence**: 未找到。看过两次运行的全部记录。\n"
+         "- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L"]
 SLICES = {"S1": "### §1. 计时\n- **Core claim**：C1",
           "S2": "### §2. 对照\n- **Core claim**：C1 + C2",
           "S3": "### §3. 复测\n- **Core claim**：C2"}
@@ -120,12 +130,17 @@ class MaterialTests(HandoffCase):
         slices = dict(SLICES, S3=SLICES["S3"].replace("C2", "C3"))
         self.submit("discuss", content=BRIEF + "- " + third + "\n")
         outline = OUTLINE.replace(SLICES["S3"], slices["S3"])
-        separate = "### C3 — 复测\n- **Evidence Available**: THIRD_ONLY_457\n- **Risk**: L"
-        combined = CARDS[0].replace("C1", "C1 + C3").replace("九秒", "九秒 THIRD_ONLY_457")
-        for mixed, cards in ((False, CARDS + [separate]), (True, [combined, CARDS[1]])):
+        separate = (f"### C3 — 复测\n- **Claim C3**: {third}\n- **Evidence Available**: THIRD_ONLY_457\n"
+                    "- **Source**: 作者的复测记录 | 全文 | 2026-12-10 | unknown | 2026-12-10 | author\n"
+                    "- **Counter Evidence**: 只复测了一次。\n"
+                    "- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L")
+        combined = (CARDS[0].replace("### C1", "### C1 + C3").replace("九秒", "九秒 THIRD_ONLY_457")
+                    .replace("- **Evidence", f"- **Claim C3**: {third}\n- **Evidence"))
+        for mixed, cards, update in ((False, CARDS + [separate], {}),
+                                     (True, [combined, CARDS[1]], {"updated_claims": ["C1", "C3"]})):
             with self.subTest(mixed=mixed):
                 report = "## §1 Evidence Cards\n" + "\n".join(cards) + "\n"
-                self.submit("research", content=report)
+                self.submit("research", content=report, **update)
                 self.submit("outline", content=outline)
                 self.handoff(self.prepare("write"))
                 self.compare("write", intent=THESIS, claims=claims, evidence=cards, outline=slices)
@@ -158,7 +173,8 @@ class MaterialTests(HandoffCase):
         self.compare("research", claims=CLAIMS, evidence=SOURCES)
         changed = BRIEF.partition("- ")[0] + "- " + CLAIMS["C2"] + "\n- " + CLAIMS["C1"] + "\n"
         self.submit("discuss", content=changed)
-        self.handoff(self.prepare("research"))
+        swapped = RESEARCH.replace(CLAIMS["C1"], "临时").replace(CLAIMS["C2"], CLAIMS["C1"]).replace("临时", CLAIMS["C2"])
+        self.handoff(self.prepare("research"), reply=json.dumps({"content": swapped}))
         self.compare("research", claims=dict(C1=CLAIMS["C2"], C2=CLAIMS["C1"]), evidence=[])
 
     def test_v26_embedded_urls_are_checked_past_punctuation_in_quotes(self) -> None:
@@ -183,6 +199,10 @@ class MaterialTests(HandoffCase):
         self.handoff(self.prepare("research"))
         self.compare("research", claims=CLAIMS, evidence=[safe])
 
+    def declared(self, stage: str) -> dict:
+        """测试文本只落在 C1 里，已有 02 时声明它。"""
+        return {"updated_claims": ["C1"]} if stage == "research" and (self.article / FILES[stage]).exists() else {}
+
     def test_v26_each_selected_claim_outline_card_and_draft_blocks_delivery(self) -> None:
         """逐项真实提交受保护文本。S2 和审稿都有完整、有效的 01–04，拒绝与版本无关。"""
         for stage in ("research", "write", "review"):
@@ -196,7 +216,10 @@ class MaterialTests(HandoffCase):
                 with self.subTest(target=target, marker=marker):
                     for stage in remaining:
                         body = originals[stage]
-                        self.submit(stage, content=body.replace(word, marker) if stage == target else body)
+                        if (target, stage) == ("discuss", "research"):
+                            body = body.replace(word, marker)  # 02 须照抄改过的主张原文
+                        self.submit(stage, content=body.replace(word, marker) if stage == target else body,
+                                    **self.declared(stage))
                     requests = [self.prepare("write", section="S2"), self.prepare("review")]
                     if target == "discuss":
                         requests.append(self.prepare("research"))
@@ -204,7 +227,7 @@ class MaterialTests(HandoffCase):
                         self.assertIn(marker, prepared["artifacts"]["files"][target])
                         self.handoff(prepared, code=9)
                         self.assertIn("手动", self.message)
-            self.submit(target, content=originals[target])
+            self.submit(target, content=originals[target], **self.declared(target))
             remaining.remove(target)
         for prepared in (self.prepare("research"), self.prepare("write", section="S2"),
                          self.prepare("review")):

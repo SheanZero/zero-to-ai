@@ -32,9 +32,17 @@
 | <a id="sample-style"></a>[ADR-20261222-sample-style](ADR-20261222-sample-style.md) | 建栏样稿与风格档案 | 只从指定样稿提取，至少两处原句支撑并逐条确认。接受的写入已确认区并在每条后标注来源名和日期，来源不是路径，拒绝的不落盘。 |
 | <a id="draft-import"></a>[ADR-20261222-draft-import](ADR-20261222-draft-import.md) | R07 的建文及以后读取专栏外文件的入口 | `new --from-file` 只读作者点名的文件，跟随链接后须为 UTF-8 普通文件。只记文件名和校验值。`--from-inbox` 仍按想法素材转文，两个方向都不重复导入进行中的同稿。 |
 | <a id="original"></a>[ADR-20261222-original](ADR-20261222-original.md) | R07 的建文、五阶段准备与提交、进度校验、弃稿及 R10–R14、R16、R17、R19、R20 | 原件按原字节存为文章目录的 `00-original.md`，不嵌入元数据。失配或缺失时准备以 9 停下，弃稿放行。不生成 04，不进交接材料，各入口只当材料读。 |
-| <a id="approach"></a>[ADR-20261222-approach](ADR-20261222-approach.md) | R07 的元数据、五阶段准备结果及 R10–R14、R16、R17、R19、R20 | `approach` 三选一，导入时必选且不可改。只有局部修改带 `edit_scope`，为原稿标题列表，无标题时为整篇。 |
+| <a id="approach"></a>[ADR-20261222-approach](ADR-20261222-approach.md) | R07 的元数据、五阶段准备结果及 R10–R14、R16、R17、R19、R20 | `approach` 三选一，导入时必选，建文后的变更见 [approach-change](#approach-change)。只有局部修改带 `edit_scope`，为原稿标题列表，无标题时为整篇。 |
 | <a id="intents"></a>[ADR-20261222-intents](ADR-20261222-intents.md) | R08 的帮助与进度入口，以及 R09、R15–R17、R19、R20 | 静态 `help` 的 `intents` 是说法与入口对应关系的唯一来源。规划中的意图不带命令，单元通过时同步更新。 |
 | <a id="next-scope"></a>[ADR-20261222-next-scope](ADR-20261222-next-scope.md) | 不带 `--slug` 的 `help --next`，R16 复核 | 在文章目录里推荐该稿，否则按进度排序，并以 `selected_by` 说明依据。目录对应的稿件无效时退出 9。 |
+| <a id="scouting"></a>[ADR-20261223-scouting](ADR-20261223-scouting.md) | R09 的预研、R10 的讨论、R11 的查证 | `scout` 命令组计算含首尾的时间窗并管理 `.zero/scouting/`。确认后才保存，同名不覆盖，不自动过期，讨论先列清单再点名读取。 |
+| <a id="network"></a>[ADR-20261223-network](ADR-20261223-network.md) | `szw-research` 的预研和正式查证 | 作者请求即同意宿主联网查找。搜索词只含公开事实，说离线就不查，没找到与打不开分开写。 |
+| <a id="brief-sections"></a>[ADR-20261223-brief-sections](ADR-20261223-brief-sections.md) | R10 起 01 的提交和重验，R12、R13、R17 | 01 另须有非空的读者收获、承诺、待查证据和不写的范围四节，没有内容要写明原因。 |
+| <a id="approach-change"></a>[ADR-20261223-approach-change](ADR-20261223-approach-change.md) | 导入稿的讨论提交，R11–R14、R16、R17、R19、R20 | 起草方式和范围可在讨论提交时改，01 正文不变也可以。改后 02–05 过期，原件和校验值不变。 |
+| <a id="diagnosis"></a>[ADR-20261223-diagnosis](ADR-20261223-diagnosis.md) | R11 起 02 的提交、重验和交接候选，R12、R13、R17 | 诊断须写主张原文、逐条出处、反证、可信度和冲突状态。未核原文时限制等级，未解决的冲突拒写。 |
+| <a id="report-update"></a>[ADR-20261223-report-update](ADR-20261223-report-update.md) | R11 起 02 的普通提交，R16、R17、R18 | 更新须声明主张编号，其余段落逐字相同。覆盖前留 `research-` 快照，不混入写稿快照。 |
+| <a id="evidence-bank"></a>[ADR-20261223-evidence-bank](ADR-20261223-evidence-bank.md) | R11 起的证据库，R25 | 条目可带原文位置和核验日，省略时格式不变。两项不进查证交接材料，复用须重新核对。 |
+| <a id="handoff-diagnosis"></a>[ADR-20261223-handoff-diagnosis](ADR-20261223-handoff-diagnosis.md) | 已授权的写稿和审稿交接 | 证据材料整段发送，含出处位置、日期、核验状态和作者对冲突的决定。升级后首次交接前告知作者。 |
 
 ## 替代关系
 
@@ -45,3 +53,5 @@
 | [hosts](#hosts) 留给 R06 的宿主范围、[guides](#guides) 的指引清单 | [column-hosts](#column-hosts) | 2026-12-22 13:03，第三种宿主为 Antigravity，由 `AGENTS.md` 覆盖。两份指引和提交边界不变。 |
 | [handoff](#handoff) 的必要材料范围 | [handoff-type](#handoff-type) | 2026-12-22 13:03，增加当前题材说明。其余条款继续生效。 |
 | [output-format](#output-format) 的旧输入条款、[install](#install) 的升级范围 | [greenfield](#greenfield) | 2026-12-22 13:03，开发期不承诺兼容此前专栏和跨文件集升级。原文留存。 |
+| [approach](#approach) 第 6 条「建文后不可改」 | [approach-change](#approach-change) | 2026-12-23 09:29，讨论提交时可改。其余条款继续生效，原文留存。 |
+| [handoff](#handoff)、[handoff-type](#handoff-type) 的写稿和审稿材料范围 | [handoff-diagnosis](#handoff-diagnosis) | 2026-12-23 09:29，02 的新字段随证据卡发出。其余条款继续生效。 |

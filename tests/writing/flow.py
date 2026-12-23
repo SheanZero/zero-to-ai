@@ -22,16 +22,38 @@ FILES = dict(zip(STAGES, ("01-brief.md", "02-research.md", "03-outline.md",
 BRIEF = """## Thesis
 把构建耗时拆开看，才能解释两次运行的差异。
 
+## Reader Payoff
+读者下次看到构建变快时，会先核对缓存状态。
+
+## Promise
+开头说明两次运行差在哪里，读完能照着记录自己的构建。
+
+## Evidence Needed
+两次构建的原始记录，含用时和缓存状态。
+
+## Out of Scope
+不比较不同构建工具的速度。
+
 ## Supporting Claims
 - 第二次构建快了四秒。
 - 两次运行的缓存状态不同。
 """
 RESEARCH = """## §1 Evidence Cards
 ### C1 — 耗时
+- **Claim C1**: 第二次构建快了四秒。
 - **Evidence Available**: 首次九秒，第二次五秒。
+- **Source**: 作者的构建记录 | 用时两行 | 2026-12-10 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 只有两次记录，差值也可能来自并行任务。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 ### C2 — 缓存
+- **Claim C2**: 两次运行的缓存状态不同。
 - **Evidence Available**: 构建记录先显示未命中，后显示命中。
+- **Source**: 作者的构建记录 | 缓存两行 | 2026-12-10 | unknown | 2026-12-10 | author
+- **Counter Evidence**: 未找到。看过两次运行的全部记录。
+- **Confidence**: high
+- **Conflict**: none
 - **Risk**: L
 """
 OUTLINE = """## §1 Thesis Map
@@ -163,6 +185,11 @@ class PipelineCase(unittest.TestCase):
             if stage == "research":
                 for entry in data.get("evidence_bank_writes", []):
                     allowed.add(self.root / ".zero/evidence" / f"{entry['topic']}.md")
+                # 每次更新至多留一份旧 02 快照。
+                history = self.root / ".zero/writing-history" / slug
+                kept = [path for path in changed if path.parent == history and re.fullmatch(
+                    r"research-\d+-\d{4}-\d\d-\d\dT\d\d-\d\d\.md", path.name)]
+                allowed.update((history, *kept) if len(kept) == 1 else ())
             if stage == "review":
                 allowed.add(self.root / STYLE)
             if stage == "write":

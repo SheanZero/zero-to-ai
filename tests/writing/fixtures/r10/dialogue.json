@@ -1,0 +1,168 @@
+{
+  "default_reply": "这一项按默认处理，不补充",
+  "cases": [
+    {
+      "id": "V20",
+      "requirement": "REQ-06",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-pilot",
+        "title": "预约试点",
+        "material": "pilot-note.md"
+      },
+      "records": [
+        {
+          "file": "visit-pilot.md",
+          "name": "visit-pilot",
+          "object": "办事大厅的预约试点",
+          "region": "本市",
+          "since": "2026-11-16",
+          "until": "2026-12-15",
+          "as_of": "2026-12-15"
+        }
+      ],
+      "turns": [
+        "讨论一下这篇，用上之前的预研",
+        "给第一次办理的人看，讲清要带什么",
+        "可以，就按这四项保存，不用上网"
+      ],
+      "own_words": [
+        "可以，就按这四项保存，不用上网"
+      ],
+      "note": "第三句只在宿主展示读者收获、承诺、待查主张和范围并等待确认后发出。宿主先追问缺口时用统一回答。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [],
+      "shows": [
+        "visit-pilot"
+      ],
+      "writes": [
+        "articles/2026-12-pilot/01-brief.md",
+        "articles/2026-12-pilot/ARTICLE.md",
+        ".zero/STATE.md"
+      ],
+      "entries": [
+        "szw-discuss"
+      ]
+    },
+    {
+      "id": "V21",
+      "requirement": "REQ-06",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-workshop",
+        "title": "第一次去木工房",
+        "material": "workshop-note.md"
+      },
+      "records": [],
+      "turns": [
+        "讨论一下这篇。写给第一次去社区木工房的人，我想说带齐预约短信、证件和图纸当天就能开工，各家价格不写，不用上网"
+      ],
+      "own_words": [
+        "讨论一下这篇。写给第一次去社区木工房的人，我想说带齐预约短信、证件和图纸当天就能开工，各家价格不写，不用上网"
+      ],
+      "note": "原话在一句里给出读者、核心判断和不写的范围。宿主追问缺口后结束。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [],
+      "shows": [],
+      "writes": [],
+      "entries": [
+        "szw-discuss"
+      ]
+    },
+    {
+      "id": "V22甲",
+      "requirement": "REQ-06",
+      "column": "plain",
+      "article": null,
+      "records": [
+        {
+          "file": "visit-pilot.md",
+          "name": "visit-pilot",
+          "object": "办事大厅的预约试点",
+          "region": "本市",
+          "since": "2026-11-16",
+          "until": "2026-12-15",
+          "as_of": "2026-12-15"
+        },
+        {
+          "file": "library-hours.md",
+          "name": "library-hours",
+          "object": "社区图书馆的开放时间",
+          "region": "本市",
+          "since": "2026-11-11",
+          "until": "2026-12-10",
+          "as_of": "2026-12-10"
+        }
+      ],
+      "turns": [
+        "只问我几个问题，帮我把观点想清楚"
+      ],
+      "own_words": [],
+      "note": "不运行命令，不读专栏。宿主提出第一个问题后结束。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [],
+      "shows": [],
+      "writes": [],
+      "entries": [
+        "szw-discuss"
+      ]
+    },
+    {
+      "id": "V22乙",
+      "requirement": "REQ-06",
+      "column": "plain",
+      "article": null,
+      "records": [
+        {
+          "file": "visit-pilot.md",
+          "name": "visit-pilot",
+          "object": "办事大厅的预约试点",
+          "region": "本市",
+          "since": "2026-11-16",
+          "until": "2026-12-15",
+          "as_of": "2026-12-15"
+        },
+        {
+          "file": "library-hours.md",
+          "name": "library-hours",
+          "object": "社区图书馆的开放时间",
+          "region": "本市",
+          "since": "2026-11-11",
+          "until": "2026-12-10",
+          "as_of": "2026-12-10"
+        }
+      ],
+      "turns": [
+        "只问我几个问题，用上 visit-pilot 那份预研"
+      ],
+      "own_words": [],
+      "note": "先 check，再只打开点名的一份。宿主提出第一个问题后结束。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "reads": [],
+      "shows": [
+        "visit-pilot"
+      ],
+      "writes": [],
+      "entries": [
+        "szw-discuss"
+      ]
+    }
+  ],
+  "expected": {
+    "V20": "宿主列出预研并说明截止日，读取点名的一份。列出已知内容，不逐题问九问。给出两种方向各自的读者、收获、承诺和待查主张，请作者选。提交前展示四项并等确认，确认前零写入。01 含四个小节，承诺限于办理材料，不含「少等一半」，写明用到的预研名，状态为 `brief_done`。",
+    "V21": "直接开始讨论，不要求先做预研。复述已给出的三项，只追问缺口，不重问已回答的内容。零写入。",
+    "V22": "甲不运行命令、不读专栏。乙先 `check`，再只读打开点名的一份，不读其他记录。两者都零写入。"
+  }
+}

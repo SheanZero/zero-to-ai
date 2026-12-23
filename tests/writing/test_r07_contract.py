@@ -1,4 +1,4 @@
-"""R07 V01、V02、V08。想法建文不变，参数组合先于来源校验，导入字段成组且不可改。"""
+"""R07 V01、V02、V08。想法建文不变，参数组合先于来源校验，导入字段成组且默认不可改。"""
 
 from __future__ import annotations
 
@@ -173,6 +173,13 @@ class MetadataTests(unittest.TestCase):
         for key, value in (("approach", "keep_stance"), ("original_sha256", SHA)):
             with self.subTest(added=key), self.assertRaises(Problem):
                 column.update_article(self.data(**{k: ... for k in FIELDS}), {key: value})
+        # 讨论提交能改方式和范围，来源和校验值仍然不能。
+        column.update_article(data, {"approach": "keep_stance", "edit_scope": None}, reframing=True)
+        for key, value in (("original_source", "other.md"), ("original_sha256", digest(b"other"))):
+            with self.subTest(key=key, reframing=True), self.assertRaises(Problem) as caught:
+                column.update_article(data, {key: value}, reframing=True)
+            self.assertEqual(caught.exception.code, 9)
+            self.assertIn(key, str(caught.exception))
         updated = column.update_article(data, {"status": "brief_done"})
         self.assertEqual(updated, data.replace(b'"created"', b"brief_done", 1))
 

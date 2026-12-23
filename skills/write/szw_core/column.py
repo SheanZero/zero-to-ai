@@ -33,6 +33,7 @@ APPROACHES = ("from_scratch", "keep_stance", "partial_edit")
 SCOPED = "partial_edit"
 WHOLE = "whole"
 IMPORTED = ("approach", "edit_scope", "original_source", "original_sha256")
+FRAMING = ("approach", "edit_scope")  # 只有讨论提交可以改，来源和校验值始终不变。
 
 
 def _check_root(root: Path) -> None:
@@ -324,13 +325,20 @@ def _eol(line: str) -> str:
     return line[len(line.rstrip("\r\n")):]
 
 
-def update_article(data: bytes, changes: dict) -> bytes:
-    """只替换变化字段或在末尾追加新字段，保留原文、注释和逐行换行符。"""
+def update_article(data: bytes, changes: dict, *, reframing: bool = False) -> bytes:
+    """只替换变化字段或在末尾追加新字段，保留原文、注释和逐行换行符。
+
+    reframing 只由讨论提交打开，放行起草方式和范围。此时 edit_scope 为 None 表示删去整行。
+    """
     lines, end, meta = _article(data)
     for key in ("format_version", "slug", "created_at", "linked_inbox", *IMPORTED):
-        if key in changes and changes[key] != meta.get(key):
+        if key in changes and changes[key] != meta.get(key) and not (reframing and key in FRAMING):
             raise Problem(9, f"ARTICLE.md 的 {key} 不可修改，请核对目标文章。")
-    if all(key in meta and meta[key] == value for key, value in changes.items()):
+    removed = reframing and "edit_scope" in changes and changes["edit_scope"] is None
+    if removed:
+        changes = {key: value for key, value in changes.items() if key != "edit_scope"}
+        removed = "edit_scope" in meta
+    if not removed and all(key in meta and meta[key] == value for key, value in changes.items()):
         return data
     changes = {**changes, "format_version": FORMAT_VERSION}
     positions = {line.partition(":")[0]: i for i, line in enumerate(lines[1:end], 1)}
@@ -343,6 +351,9 @@ def update_article(data: bytes, changes: dict) -> bytes:
         else:
             lines.insert(end, _field(key, value) + _eol(lines[0]))
             end += 1
+    if removed:
+        # 新字段都加在末尾，此处的行号仍与原文一致。
+        del lines[positions["edit_scope"]]
     result = "".join(lines).encode()
     parse_article(result)
     return result

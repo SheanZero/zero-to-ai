@@ -20,7 +20,7 @@
 | `editorial-adr/`、`glossary/` | 编辑决定和术语定义 |
 | `inbox/pending/`、`inbox/done/` | 待处理素材和已转文的原件 |
 | `published/`、`series/`、`summaries/` | 成品、系列和周期汇总 |
-| `.zero/` | 文章索引、写作配置、证据、风格档案、写作历史和审计记录 |
+| `.zero/` | 文章索引、写作配置、预研记录、证据、风格档案、写作历史和审计记录 |
 <!-- szw-init:auto-end [section: directory-layout] -->
 
 <!-- szw-init:auto-start [section: core-abstractions, version: 2.0] -->
@@ -48,12 +48,12 @@
 | 查命令、看进度、调整配置 | `/szw-help`、`/szw-progress`、`/szw-config` |
 | 新建文章，可从待处理素材转文并关联已有系列 | `/szw-new-article` |
 | 讨论选题与写作意图，也可只追问选题 | `/szw-discuss <slug>` |
-| 查证与诊断 | `/szw-research <slug>` |
+| 近期选题预研（须已建栏），查证与诊断 | `/szw-research`、`/szw-research <slug>` |
 | 确认论证和章节 | `/szw-outline <slug>` |
 | 起稿或润色 | `/szw-write <slug>` |
 | 审稿 | `/szw-review <slug>` |
 
-默认帮助和单独追问选题不读取专栏。发布、完结、暂停与恢复写作等 16 项仍在规划中。
+默认帮助和单独追问选题不读取专栏。作者点名要用某份预研记录时例外，先运行 `check`，再只读打开那一份。发布、完结、暂停与恢复写作等 16 项仍在规划中。
 <!-- szw-init:auto-end [section: skill-routing] -->
 
 <!-- szw-init:auto-start [section: style-prefs, version: 2.0] -->

@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from artifacts import (FILES, brief_thesis, markdown_lines, parse_artifacts, replace_section,
+from artifacts import (FILES, brief_thesis, check_brief, markdown_lines, parse_artifacts, replace_section,
                        thesis_map_claims)
 from column import PAUSABLE, STEPS, next_action, valid_platforms
 from common import Problem
@@ -91,6 +91,7 @@ def _check_content(stage: str, parsed: dict) -> None:
     content = parsed["files"][stage]
     if stage == "discuss":
         brief_thesis(content)
+        check_brief(content)
     if stage in ("research", "outline", "write"):
         if any("source_needed" in line.casefold() for _, _, line in markdown_lines(content)):
             raise Problem(5, f"{FILES[stage]} 仍有 SOURCE_NEEDED，请先补证或调整主张。")
@@ -166,8 +167,12 @@ def validate_advance(stage: str, advance_status_to: str | None) -> None:
 
 def advance(meta: dict, files: dict[str, str], stage: str, content: str | None = None, *,
             action: str = "commit", section: str | None = None, confirmed: bool = False,
-            passed: bool | None = None, advance_status_to: str | None = None) -> dict:
-    """接收完整候选，重验时只取现有原文。返回 {} 表示无需写入或追加副作用。"""
+            passed: bool | None = None, advance_status_to: str | None = None,
+            reframed: bool = False) -> dict:
+    """接收完整候选，重验时只取现有原文。返回 {} 表示无需写入或追加副作用。
+
+    reframed 表示讨论提交改了起草方式或范围。01 正文即使不变，下游也要按新方式重做。
+    """
     validate_advance(stage, advance_status_to)
     slug = meta["slug"]
     if action not in ("commit", "revalidate"):
@@ -201,7 +206,7 @@ def advance(meta: dict, files: dict[str, str], stage: str, content: str | None =
         target = DONE[stage]
 
     records = meta.get("stages", {})
-    if records.get(stage) == record and stage not in inspect_stages(meta, files)["stale"]:
+    if not reframed and records.get(stage) == record and stage not in inspect_stages(meta, files)["stale"]:
         if stage in files:
             return {}
         # 重新补齐已删除的原件，不重置同版下游。调用方仍须创建缺失的文件。

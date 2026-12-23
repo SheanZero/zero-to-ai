@@ -9,7 +9,8 @@ COMMANDS = (
     ("config", "set", "article_types", "[]"), ("new", "--slug", "a1", "--type", "essay"),
     ("new", "--slug", "a1"), ("new",), ("progress",), ("help", "--next"), ("prepare", "discuss"),
     ("commit", "discuss"), ("abort", "discuss"), ("handoff", "research", "--slug", "a1"),
-    ("handoff", "research"),
+    ("handoff", "research"), ("scout",), ("scout", "window"), ("scout", "window", "--days", "0"),
+    ("scout", "save"), ("scout", "list"), ("scout", "show"), ("scout", "show", "--name", "a1"),
 )
 
 

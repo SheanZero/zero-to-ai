@@ -14,7 +14,7 @@
 | [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情或验证索引。 | `progress` |
 | [`/szw-help`](../SKILL.md) | 离线查用法。明确请求后再给出专栏建议。 | `help`、`help --next` |
 | [`/szw-discuss`](../../szw-discuss/SKILL.md) | 讨论并确认写作意图，保存 01，或确认弃稿。也可仅凭对话独立追问选题，不读写专栏。 | `prepare discuss`、`commit discuss`、`abort discuss` |
-| [`/szw-research`](../../szw-research/SKILL.md) | 查证主张、核实证据和风险，保存 02。 | `prepare research`、可选 `handoff research`、`commit research` |
+| [`/szw-research`](../../szw-research/SKILL.md) | 建文前按对象、地区和时段找近期选题角度，作者确认后存成预研记录。建文后查证主张、核实证据和风险，保存 02。 | `scout window`、`scout save`、`scout list`、`scout show`，`prepare research`、可选 `handoff research`、`commit research` |
 | [`/szw-outline`](../../szw-outline/SKILL.md) | 安排论证和章节，确认后保存 03。 | `prepare outline`、`commit outline` |
 | [`/szw-write`](../../szw-write/SKILL.md) | 按有效的 01–03 写稿或润色 04，可指定已有节号。 | `prepare write`、可选 `handoff write`、`commit write` |
 | [`/szw-review`](../../szw-review/SKILL.md) | 复核正文，保存 05，在本地整理待确认的风格候选。 | `prepare review`、可选 `handoff review`、`commit review` |
@@ -29,7 +29,7 @@
 |---|---|---|---|---|---|---|
 | `progress` | 问进度 | 是 | `/szw-progress` | 否 | — | 只读查看各稿的状态和下一步，不改动文件。 |
 | `continue` | 继续写 | 是 | 无 | 是 | — | 以该稿的 next_action 为准。恢复暂停稿仍在规划中。 |
-| `topic` | 找选题 | 是 | `/szw-discuss` | 否 | — | 用独立选题追问，只凭对话整理想法。近期选题预研仍在规划中，即从近期公开材料里找角度。 |
+| `topic` | 找选题 | 是 | `/szw-research` | 否 | — | 从近期公开材料里找角度，须已建栏，不需要文章。没建栏或只想凭对话理想法时用 /szw-discuss。 |
 | `polish` | 润色 | 是 | `/szw-write` | 是 | `draft_done`、`review_failed`、`review_passed` | 须有有效的正文。材料缺失、过期或有手改时，先按该稿的 next_action 处理。 |
 | `illustrate` | 配图 | 否 | 无 | 否 | — | 配图仍在规划中，目前没有可用命令。 |
 | `review` | 审稿 | 是 | `/szw-review` | 是 | `draft_done` | 须有有效的正文。待返修的稿件先按该稿的 next_action 返修。 |
@@ -70,6 +70,7 @@
 | 作者请求 | 执行该请求时的步骤与停止点 |
 |---|---|
 | 只看配置 | `check` 后用 `config show` 或 `config get stages.research`。不修改、不外发。 |
+| 看看最近有什么可写 | `check` 后按[近期选题预研](../../szw-research/SKILL.md#近期选题预研)查找并展示。没说对象时只追问对象。作者确认后才用 `scout save` 保存，不建文。 |
 | 只核对 C1 | 先 `prepare research`。若按授权交接，只选 `"claims":["C1"]`。给出建议，不覆盖整份 02。 |
 | 开启查证 | 通过 `szw-config` 核对阶段、目标和范围，经作者明确授权再开启。只改配置，不执行查证。 |
 | 修改阶段默认模型 | 按请求修改对应阶段的 `model`，目标变化后该阶段自动调用关闭。读回并说明，重新授权前手动处理。 |

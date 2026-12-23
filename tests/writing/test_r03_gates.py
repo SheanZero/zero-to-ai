@@ -44,7 +44,7 @@ class ContentGateTests(PipelineCase):
 
     def test_v31_f04_thesis_required_unique_and_nonempty(self) -> None:
         self.submit("discuss")
-        claims = BRIEF[BRIEF.index("## Supporting Claims"):]
+        claims = BRIEF[BRIEF.index("## Reader Payoff"):]
         for name, candidate in (
             ("missing", claims),
             ("empty", "## Thesis\n  \t\r\n" + claims),

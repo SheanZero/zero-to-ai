@@ -1,6 +1,6 @@
 # 写作与安装回归
 
-[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R06 建栏](#r06) · [R07 导入](#r07) · [R08 导航](#r08) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
+[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R06 建栏](#r06) · [R07 导入](#r07) · [R08 导航](#r08) · [R09–R11 预研、讨论与查证](#r09) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
 
 在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3.9+ 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
 
@@ -15,7 +15,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 ```
 
-第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 45 项，R07 的 51 项，以及 R08 的 35 项，预期 378 项。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 45 项，R07 的 51 项，R08 的 35 项，R09 的 56 项，R10 的 49 项，以及 R11 的 74 项，预期 557 项。R08 及以前的 378 项全部保留。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
 
 <a id="r06"></a>
 
@@ -52,14 +52,14 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r07*.py' -v
 
 | 用例 | 文件 | 核对内容 |
 |---|---|---|
-| V01、V02、V08 | [契约](test_r07_contract.py) | 想法建文字节不变，参数组合先于来源校验，导入字段成组且不可改 |
+| V01、V02、V08 | [契约](test_r07_contract.py) | 想法建文字节不变，参数组合先于来源校验，导入字段成组，来源两项不可改，方式和范围默认拒绝改动（讨论提交的例外见 [R10](#r09)） |
 | V03–V06、V09 | [导入](test_r07_import.py) | 原件逐字节、来源只读、拒绝零写入、中断恢复、两个方向的重复检查 |
 | V07 | [范围](test_r07_scope.py) | 原稿标题的识别边界与读回 |
 | V10–V14 | [准备](test_r07_prepare.py) | 五阶段带出原件、失配停下、版本绑定、弃稿放行、三种交接不含原件 |
 | V15 | [样例 C](test_r07_sample_c.py) | 逐次移走 01–03、只改 S2、原件始终可回查 |
 | V16，V17、V18 夹具 | [入口文档](test_r07_docs.py) | 导入说明、共用约束、缺前置即停、命令目录与对话夹具自检 |
 
-本批覆盖建文时的原件保存、来源与方式记录、讨论承接和前置门禁。不覆盖留给后续单元的五项：查证、大纲、写稿、审稿按方式和范围使用原件（R11–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），建文后变更方式或范围（R10），原件进入交接材料（须另行决定）。
+R07 覆盖建文时的原件保存、来源与方式记录、讨论承接和前置门禁。讨论提交时改方式和范围、查证按方式使用原稿见 [R09–R11](#r09)。仍留给后续单元的四项也列在那里。
 
 对话层的 V17、V18 使用[合成初稿和应答脚本](fixtures/r07/)在本机另开受限会话实走，模拟结果不计入通过。Codex 和 Antigravity 未做对话层实测。
 
@@ -80,6 +80,40 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r08*.py' -v
 | V08、V09，V10–V15 夹具 | [入口文档](test_r08_docs.py) | 从命令目录解析对照表和建议规则表并重算全部情形，导航段落一致，阶段入口说明，触发样例，发行包不含样例 |
 
 对话层的 V10–V15 用 [`r08_flow.py`](r08_flow.py) 在 `/tmp` 生成两篇活动稿的合成专栏，按[对话夹具](fixtures/r08/dialogue.json)的原话在本机另开受限会话实走，每例只跑一次，模拟结果不计入通过。结果见[验收记录](../../specs/2026-12-22-navigation/validation.md#r08)：六例都由导航入口接手，写稿、审稿和讨论入口新增的说明只有静态检查。触发样例只校验格式，不测实际触发。Codex 和 Antigravity 未做对话层实测。
+
+R08 的 V12 要求「找选题」指向 `szw-discuss` 并说明预研仍待开发，只对应当时的版本。R09 起这个说法指向 `/szw-research`，夹具和当时的验收记录保持原样，不再按它判定。
+
+<a id="r09"></a>
+
+## R09–R11 预研、讨论与查证
+
+按[本批验收](../../specs/2026-12-23-topic-research/validation.md)核对。脚本用例在 `/tmp` 建合成专栏，需要时把子进程里的今天固定为 2026-12-15。R09–R11 的验收状态以[路线图](../../specs/roadmap.md)为准。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r09*.py' -v
+python3 -B -m unittest discover -s tests/writing -p 'test_r10*.py' -v
+python3 -B -m unittest discover -s tests/writing -p 'test_r11*.py' -v
+```
+
+| 用例 | 文件 | 核对内容 |
+|---|---|---|
+| V01–V04 | [时间窗](test_r09_window.py) | 窗口两端都算在内，发文日和事件日归类，跟踪参数归一，参数错误退出 9，零写入 |
+| V05–V07、V18 | [预研记录](test_r09_records.py) | 确认后保存、正文逐字读回、同名拒绝、损坏记录逐条注明、故障恢复和移位安装 |
+| V08，V09–V11 夹具 | [预研入口](test_r09_docs.py) | 入口说明、访问清单、时段内事件的提问和句式、意图去向，文档示例实际运行 |
+| V12、V13 | [简报](test_r10_brief.py) | 01 的四个必填小节在提交和重验时同样检查 |
+| V14、V15、V19 | [方式变更](test_r10_approach.py) | 只在讨论的普通提交里改方式和范围，来源和原件不变，失败回滚 |
+| V16 | [预研清单](test_r10_scouting.py) | `prepare discuss` 只列元数据，不绑定版本 |
+| V17，V20–V22 夹具 | [讨论入口](test_r10_docs.py) | 只追问缺口、点名才读预研、示例请求实际提交 |
+| V23–V26 | [诊断字段](test_r11_diagnosis.py) | 必填字段、日期和取值，`*` 和 `+` 列表、`none` 续行和只说没找到的反证，未核原文时的等级限制，冲突须由作者决定，主张原文与 01 一致 |
+| V27 | [交接](test_r11_handoff.py) | 查证候选按新字段检查，写稿和审稿收到整段诊断，期望材料手写 |
+| V28–V30 | [更新](test_r11_update.py) | 须带 `updated_claims`，未声明的段落逐字相同，旧 02 快照与写稿快照互不影响，故障恢复 |
+| V31 | [证据库](test_r11_bank.py) | 位置和核验日可选，省略时字节不变，交接不发送 |
+| V32、V33，V34–V37 夹具 | [查证入口](test_r11_docs.py) | 入口步骤、草稿只留在对话里、字段表与核心一致，文档示例实际提交，样例 B |
+| V38、V39 | [项目记录](test_r11_records.py) | 记录没有过期说法，链接有效，本页的数字和完整样例按实际执行核对 |
+
+对话层的 V09–V11、V20–V22、V34–V37 用 [`r09_flow.py`](r09_flow.py)、[`r10_flow.py`](r10_flow.py)、[`r11_flow.py`](r11_flow.py) 按用例在 `/tmp` 生成处于所需状态的合成专栏，原话和材料取自[预研](fixtures/r09/dialogue.json)、[讨论](fixtures/r10/dialogue.json)和[查证](fixtures/r11/dialogue.json)夹具，在本机另开受限会话实走。模拟结果不计入通过，Codex 和 Antigravity 未做对话层实测。
+
+留给后续单元的有大纲、写稿、审稿按方式和范围使用原件（R12–R14、R17），范围映射到 S 编号（R12、R13），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定），以及灵感收集（R21）和证据库有效范围（R25）。
 
 <a id="r04"></a>
 
@@ -114,7 +148,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r05*.py' -v
 | V09、V10、V22、V23 | [配置](test_r05_config.py) | 三组独立开关，读取缺项不补写。改目标同步关停。授权时两个期望参数都须匹配，非法组合和并发改动拒绝 |
 | V11、V14、V16、V23 | [交接](test_r05_handoff.py) | 手动、取消、重验、缺前置、手改和阶段隔离。跨根、稿件、动作、节号、重做及中途变动保护。原宿主负责提交，保留风险、HIGH 和历史约束 |
 | V18 | [文件版本](test_r05_output_format.py) | 旧输入和混合版本直接用，局部修改保留原头，冲突先确认，过新提示升级。 |
-| V12、V13、V24–V26 | [材料](test_r05_handoff_materials.py) | 同文件按稿和编号筛选。单核 C1 不能覆盖 02，S2 不带其他节。合并卡、旧编号、路径、凭据及不安全链接不外发。材料另含当前题材的名称和说明 |
+| V12、V13、V24–V26 | [材料](test_r05_handoff_materials.py) | 同文件按稿和编号筛选。单核 C1 不能覆盖 02，S2 不带其他节。合并卡、旧编号、路径、凭据及不安全链接不外发。材料另含当前题材的名称和说明，写稿和审稿整段带出 02 的诊断 |
 | V13–V15 | [故障](test_r05_handoff_failures.py) | 隔离能力、超时、工具替换、无效回答与越权字段。拒绝时保留原件，手动可继续 |
 
 [受控环境](r05_flow.py)只在临时 PATH 放[探针](r05_probe.py)，不接入真实账号。核对调用目标、空工作目录、参数、可见环境变量、实际标准输入、输出渠道和专栏全树。空输入版本预检和一次正式发送分别计数。未授权不得尝试调用。有效候选只含 `content`，原宿主核对后使用同一 `version` 和范围提交。
@@ -218,7 +252,7 @@ PY
 
 ## 手动复现建栏、预览与再次讨论
 
-在工作树根执行整段。示例假定合成作者已确认决定 0002、题目和讨论内容。命令只对临时专栏操作，临时安装与输出保留供检查。选区限定在 `CLAUDE.md:red-lines`，只有预览显示无改动才回传原版本与空确认列表。首次讨论用准备时取得的版本，重做只读准备到此为止。
+在工作树根执行整段。示例假定合成作者已确认决定 0002、题目、讨论内容和两次查证结果。命令只对临时专栏操作，临时安装与输出保留供检查。选区限定在 `CLAUDE.md:red-lines`，只有预览显示无改动才回传原版本与空确认列表。首次讨论用准备时取得的版本，再次讨论只准备，不提交。随后提交一份 02，再只更新 C1，核对旧报告留了快照。
 
 ```sh
 (
@@ -258,7 +292,7 @@ python3 -B "$cli" commit discuss --slug "$slug" <<JSON
 {
   "version":"$version",
   "confirmed":true,
-  "content":"## Thesis\n比较构建时间前先固定运行环境。\n\n## Supporting Claims\n- 运行机器的差异会影响耗时。\n\n## 附录 A 选题问答\nQ1 如何核对？\n作者原话：对照两次构建日志。\n",
+  "content":"## Thesis\n比较构建时间前先固定运行环境。\n\n## Reader Payoff\n读者比较两次构建前，会先核对机器和缓存。\n\n## Promise\n开头给出两次记录，读完能照着固定自己的环境。\n\n## Evidence Needed\n两次构建的日志，含机器和缓存状态。\n\n## Out of Scope\n不比较不同构建工具的速度。\n\n## Supporting Claims\n- 运行机器的差异会影响耗时。\n- 两次构建的缓存状态不同。\n\n## 附录 A 选题问答\nQ1 如何核对？\n作者原话：对照两次构建日志。\n",
   "alignment_check":{"conflicts":[]}
 }
 JSON
@@ -271,12 +305,34 @@ assert again["slug"] == "2026-12-sample" and again["mode"] == "multi_round"
 assert again["status"] == "brief_done" and again["rerun"]
 assert "对照两次构建日志。" in again["artifacts"]["files"]["discuss"]
 print(again["mode"])' < "$trial/again.json"
+python3 -B "$cli" prepare research > "$trial/research.json"
+version=$(python3 -B -c 'import json, sys
+prepared = json.load(sys.stdin)
+assert list(prepared["artifacts"]["claims"]) == ["C1", "C2"]
+print(prepared["version"])' < "$trial/research.json")
+python3 -B "$cli" commit research --slug "$slug" <<JSON
+{
+  "version":"$version",
+  "content":"## §2 Claim Diagnosis\n### C1 — 运行机器\n- **Claim C1**: 运行机器的差异会影响耗时。\n- **Evidence Available**: 帖子引用的测试说，换机器后耗时不同。\n- **Source**: 论坛帖子 https://forum.example.org/t/build | 第 2 楼 | unknown | 2026-11-20 | 2026-12-16 | excerpt\n- **Counter Evidence**: 未找到。只看过帖子，没有核对原始测试。\n- **Confidence**: medium\n- **Conflict**: none\n- **Risk**: M\n- **Safer Rewrite**: 有测试提到换机器后耗时不同，比较前先固定机器。\n### C2 — 缓存状态\n- **Claim C2**: 两次构建的缓存状态不同。\n- **Evidence Available**: 日志先未命中后命中。\n- **Source**: 作者的构建日志 | 第 3 行 | 2026-12-10 | unknown | 2026-12-16 | original\n- **Counter Evidence**: 未找到。看过两次日志全文。\n- **Confidence**: high\n- **Conflict**: none\n- **Risk**: L\n\n## §4 Access Limits\n- 本次没有上网，没有查原始测试。\n",
+  "verdict":"passed",
+  "high_risk_claims":[]
+}
+JSON
+python3 -B "$cli" prepare research | python3 -B -c 'import json, sys
+prepared = json.load(sys.stdin)
+report = prepared["artifacts"]["files"]["research"]
+updated = report.replace("帖子引用的测试说，换机器后耗时不同。", "帖子引用的测试说，换机器后耗时从九秒变为五秒。")
+assert updated != report
+print(json.dumps({"version": prepared["version"], "content": updated, "updated_claims": ["C1"],
+                  "verdict": "passed", "high_risk_claims": []}, ensure_ascii=False))' > "$trial/update.json"
+python3 -B "$cli" commit research --slug "$slug" < "$trial/update.json"
+ls "$target/.zero/writing-history/$slug"
 python3 -B "$cli" help --next --slug "$slug"
 python3 -B "$cli" progress validate
 )
 ```
 
-预期 `format` 为 2、`updated` 为空、`pending` 为 false。讨论依次为 `first_round` 和 `multi_round`。`01-brief.md` 保留原话，`ARTICLE.md` 与活动表均为 `brief_done`，下一步带完整标识，指向 `/szw-research 2026-12-sample`。完整二次提交和旧字段反例见 V02。
+预期 `format` 为 2、`updated` 为空、`pending` 为 false。讨论依次为 `first_round` 和 `multi_round`。`01-brief.md` 保留原话，两次提交 02 后 `ARTICLE.md` 与活动表均为 `research_done`，历史目录里有一份 `research-01-…`，内容是更新前的 02。下一步带完整标识，指向 `/szw-outline 2026-12-sample`。完整二次提交和旧字段反例见 V02。
 
 ## 另行走查
 
