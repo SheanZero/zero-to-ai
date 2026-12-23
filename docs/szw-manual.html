@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>写作套件操作手册</title>
+<!--
+  维护说明：内容依据 skills/write/ 下各 SKILL.md 和 szw-help/references/commands-catalog.md。
+  新单元上线后要改的地方：流程（#flow）、重点建议（#tips）、常用说法（#ask）、还没上线（#planned）和页尾的版本。
+  命令统一写成 <button class="c">/szw-…</button>，页面脚本负责切换前缀和复制。
+-->
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#161616);--ink:light-dark(#1a1a1a,#ececea);--soft:light-dark(#5c5c5a,#a9a9a5);
+  --panel:light-dark(#f4f4f2,#222221);--line:light-dark(#dcdcd8,#3a3a38);
+  --red:light-dark(#c2301c,#ff7a63);--box:light-dark(#1a1a1a,#ececea);--boxink:light-dark(#fff,#161616)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+main{max-width:1200px;margin:auto;padding:clamp(24px,4vw,52px) max(16px,4vw) 56px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.15;margin:0 0 10px;font-weight:700}
+h2{font-size:22px;line-height:1.3;margin:0 0 16px}
+p{margin:0}
+.red{color:var(--red);font-weight:600}
+header{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;margin-bottom:36px}
+header p{max-width:36em;color:var(--soft)}
+fieldset{border:0;padding:0;margin:0;display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+fieldset label{cursor:pointer}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;padding:9px 16px;line-height:1.6;font-size:15px}
+fieldset input:checked+span{background:var(--box);color:var(--boxink)}
+fieldset input:focus-visible+span{outline:3px solid var(--red);outline-offset:-3px}
+.cols{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:48px;align-items:start}
+
+.c{font:14px/1.5 ui-monospace,Menlo,Consolas,"PingFang SC",monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 9px;cursor:pointer;text-align:left;overflow-wrap:anywhere;max-width:100%}
+.c:hover{border-color:var(--ink)}
+.c:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.c.ok{border-color:var(--red);color:var(--red)}
+
+.step{display:grid;grid-template-columns:104px minmax(0,1fr);gap:20px;align-items:center}
+.box{background:var(--box);color:var(--boxink);border-radius:8px;height:72px;display:grid;place-content:center;text-align:center;font-size:20px;font-weight:700;line-height:1.25}
+.box small{display:block;font-size:13px;font-weight:400}
+.box.end{background:var(--red);color:var(--bg)}
+.step p{margin-top:6px}
+.meta{font-size:14px;color:var(--soft)}
+.stamp{display:inline-block;border:1.5px solid var(--red);color:var(--red);border-radius:4px;font-size:13px;line-height:1.4;padding:1px 6px;font-weight:600;margin:3px 0;white-space:nowrap}
+.step .c{margin-right:8px}code{white-space:nowrap}
+.go{display:flex;align-items:center;height:44px;padding-left:44px;gap:14px;font-size:14px;color:var(--soft)}
+.go svg{flex:none;width:16px;height:36px;stroke:currentColor;fill:none;stroke-width:2;color:var(--ink)}
+.go .back{color:var(--red)}
+.go b{font-weight:500;color:var(--red)}
+.starts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.starts div{border:1.5px solid var(--ink);border-radius:8px;padding:12px 14px;font-size:15px;line-height:1.55}
+.starts strong{display:block;font-size:16px}
+.starts .c{margin:6px 0;font-size:13px}
+
+aside{background:var(--panel);border-radius:10px;padding:24px}
+aside .c{background:var(--bg)}
+aside ol{list-style:none;margin:0;padding:0}
+aside li{padding:14px 0;border-top:1px solid var(--line);font-size:15px}
+aside li:first-child{border-top:0;padding-top:0}
+aside li:last-child{padding-bottom:0}
+aside strong{display:block;font-size:17px}
+aside .c{margin-top:6px}
+
+section.low{margin-top:52px;border-top:2px solid var(--ink);padding-top:24px}
+.rows{margin:0}
+.rows div{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1.25fr) minmax(0,1fr);gap:6px 24px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.rows dt{font-weight:600}
+.rows dd{margin:0}
+.rows .note{font-size:14px;color:var(--soft)}
+.rows.two div{grid-template-columns:minmax(0,13em) minmax(0,1fr)}
+#planned p+p{margin-top:8px}
+footer{margin-top:40px;font-size:14px;color:var(--soft)}
+@media(max-width:940px){.cols{grid-template-columns:minmax(0,1fr);gap:40px}}
+@media(max-width:600px){
+  .starts,.rows div,.rows.two div{grid-template-columns:minmax(0,1fr)}
+  .step{grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:start}
+  .box{font-size:18px}.go{padding-left:30px}}
+@media print{fieldset{display:none}.cols{display:block}aside{margin-top:24px}.step,.rows div,aside li{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>写作套件操作手册</h1>
+    <p>建一次栏，之后每篇文章走五步，每步存一份文件。标着<span class="stamp" style="margin:0 4px">你确认</span>的地方，你同意了才会存盘。点命令可以复制。</p>
+  </div>
+  <fieldset aria-label="选择使用的工具">
+    <label><input type="radio" name="tool" id="t-claude" value="/" checked><span>Claude Code</span></label>
+    <label><input type="radio" name="tool" id="t-codex" value="$"><span>Codex</span></label>
+  </fieldset>
+</header>
+
+<div class="cols">
+<section id="flow" aria-labelledby="h-flow">
+  <h2 id="h-flow">操作流程</h2>
+
+  <div class="step">
+    <div class="box">建栏<small>只做一次</small></div>
+    <div><button class="c">/szw-init</button><span class="stamp">你确认</span>
+      <p>在写作目录里运行，按提问定下定位、读者、题材、平台、语言和编辑规则。</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg>每篇文章从这里开始，三种起点选一个</div>
+
+  <div class="starts">
+    <div><strong>还没有选题</strong><button class="c">/szw-research 最近图书馆延长开放有什么可写</button><br>联网找近期角度，挑好后按「已经有想法」建文。</div>
+    <div><strong>已经有想法</strong><button class="c">/szw-new-article 清晨那条街</button><br>直接建文。</div>
+    <div><strong>已经有初稿</strong><button class="c">/szw-new-article 导入 ~/初稿.md</button><br>选从零起草、保留立场或局部修改。</div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg></div>
+
+  <div class="step">
+    <div class="box">建文</div>
+    <div><span class="stamp">你确认</span>
+      <p>三种起点都到这里，定下文章标识、题材和平台。标识形如 <code>2026-12-walk</code>，后面每步都用它。</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg></div>
+
+  <div class="step">
+    <div class="box">1 讨论</div>
+    <div><button class="c">/szw-discuss 2026-12-walk</button><span class="stamp">你确认</span>
+      <p>说清读者能得到什么、文章承诺什么、哪些主张要查、哪些不写。</p>
+      <p class="meta">存为 01-brief.md</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg><svg class="back" viewBox="0 0 16 36" aria-hidden="true"><path d="M8 36V3M2 9l6-7 6 7"/></svg><b>主张站不住，回来改</b></div>
+
+  <div class="step">
+    <div class="box">2 查证</div>
+    <div><button class="c">/szw-research 2026-12-walk</button><span class="stamp">你确认</span>
+      <p>逐条主张核对出处、反证和风险。来源互相冲突时由你决定怎么写。</p>
+      <p class="meta">存为 02-research.md</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg><svg class="back" viewBox="0 0 16 36" aria-hidden="true"><path d="M8 36V3M2 9l6-7 6 7"/></svg><b>关键证据不够，回来补</b></div>
+
+  <div class="step">
+    <div class="box">3 大纲</div>
+    <div><button class="c">/szw-outline 2026-12-walk</button><span class="stamp">你确认</span>
+      <p>排好章节，每节写明回答什么问题、用哪条证据。</p>
+      <p class="meta">存为 03-outline.md</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg><svg class="back" viewBox="0 0 16 36" aria-hidden="true"><path d="M8 36V3M2 9l6-7 6 7"/></svg><b>章节安排要变，回来调</b></div>
+
+  <div class="step">
+    <div class="box">4 写稿</div>
+    <div><button class="c">/szw-write 2026-12-walk</button>
+      <p>按前三份文件写出全文。有了全文，就可以只改其中一节。</p>
+      <p class="meta">存为 04-draft.md</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg><svg class="back" viewBox="0 0 16 36" aria-hidden="true"><path d="M8 36V3M2 9l6-7 6 7"/></svg><b>有严重问题，按节返修后再审</b></div>
+
+  <div class="step">
+    <div class="box">5 审稿</div>
+    <div><button class="c">/szw-review 2026-12-walk</button>
+      <p>从质疑者角度挑问题，只提意见，不改正文。</p>
+      <p class="meta">存为 05-review.md</p></div>
+  </div>
+  <div class="go"><svg viewBox="0 0 16 36" aria-hidden="true"><path d="M8 0V33M2 27l6 7 6-7"/></svg>审稿通过</div>
+
+  <div class="step">
+    <div class="box end">终稿</div>
+    <div><p style="margin:0">自己通读一遍 <code>04-draft.md</code>，满意后拿去发布。自动生成各平台稿的功能还没上线。</p></div>
+  </div>
+</section>
+
+<aside id="tips" aria-labelledby="h-tips">
+  <h2 id="h-tips">重点建议</h2>
+  <ol>
+    <li><strong>命令后面带上文章标识</strong>同时有几篇稿子时，不会选错。</li>
+    <li><strong>01 和 03 要仔细看</strong>前面一改，后面的文件就算过期。文件会留着，但要重新核对或重做。</li>
+    <li><strong>证据不够就先停</strong>补查、缩小结论或删掉这一节，三选一。不要硬写。</li>
+    <li><strong>小问题只改一节</strong>其他节不动。改完要重新审稿。<br><button class="c">/szw-write 2026-12-walk 只润色 S2</button></li>
+    <li><strong>可以手改，改完说一声</strong>直接编辑 01–05 都行。改完运行那一步的命令，加一句「保留我的手改」，它会重新核对。</li>
+    <li><strong>只想听意见，就说「不保存」</strong>写稿和审稿做完会直接存盘，不想存要提前说。</li>
+    <li><strong>随时可以停，也可以换工具</strong>进度都在文件里。换会话，或在 Claude Code 和 Codex 之间切换，都能接着写。回来先看进度。<br><button class="c">/szw-progress</button></li>
+    <li><strong>两处不要动</strong><code>.zero/</code> 目录，以及导入稿的 <code>00-original.md</code>。</li>
+  </ol>
+</aside>
+</div>
+
+<section class="low" id="ask" aria-labelledby="h-ask">
+  <h2 id="h-ask">想做这件事，就这样说</h2>
+  <dl class="rows">
+    <div><dt>不知道下一步做什么</dt><dd><button class="c">/szw-help 看看我的专栏，下一步该做什么</button></dd><dd class="note">只给建议，不动文件</dd></div>
+    <div><dt>只想把想法聊清楚</dt><dd><button class="c">/szw-discuss 只问我几个问题，不存文件</button></dd><dd class="note">没建栏也能用</dd></div>
+    <div><dt>只核对一条主张</dt><dd><button class="c">/szw-research 2026-12-walk 只核对 C1</button></dd><dd class="note">C1 是主张编号。要写进报告，改说「更新 C1」</dd></div>
+    <div><dt>调整章节顺序</dt><dd><button class="c">/szw-outline 2026-12-walk 把 S3 提到最前面</button></dd><dd class="note">S3 是节号，移动后编号不变</dd></div>
+    <div><dt>润色全文</dt><dd><button class="c">/szw-write 2026-12-walk --mode polish</button></dd><dd class="note">要先有全文</dd></div>
+    <div><dt>放弃一篇稿子</dt><dd><button class="c">/szw-discuss 2026-12-walk 弃稿，理由是题目过时</button></dd><dd class="note">确认后移到 articles/archived/，不会删除</dd></div>
+    <div><dt>改默认平台或题材</dt><dd><button class="c">/szw-config 默认平台改成博客和公众号</button></dd><dd class="note">可选博客、公众号、X、小红书</dd></div>
+    <div><dt>让另一个工具代做一步</dt><dd><button class="c">/szw-config 查证想交给 Codex 自动处理</button></dd><dd class="note">默认关闭。先看清会发出哪些材料，再决定开不开</dd></div>
+  </dl>
+</section>
+
+<section class="low" id="trouble" aria-labelledby="h-trouble">
+  <h2 id="h-trouble">卡住时怎么办</h2>
+  <dl class="rows two">
+    <div><dt>提示未建栏</dt><dd>先确认当前目录是写作目录。还没建过栏，就运行 <button class="c">/szw-init</button></dd></div>
+    <div><dt>提示冲突（9）</dt><dd>常见原因是缺了前一步、前面的文件过期或有手改。按提示回到那一步处理。</dd></div>
+    <div><dt>提示版本过期（10）</dt><dd>准备之后文件又变了。让它重新准备，核对后再存。</dd></div>
+    <div><dt>提示写入中断（11）</dt><dd>先停下，不要删文件。让它只读检查，确认没有冲突后你再同意恢复。</dd></div>
+  </dl>
+</section>
+
+<section class="low" id="planned" aria-labelledby="h-planned">
+  <h2 id="h-planned">还没上线</h2>
+  <p><strong>长文收尾：</strong>配图、暂停与恢复、生成各平台稿、完结归档。</p>
+  <p><strong>日常管理：</strong>灵感收集、短评、系列、编辑规则与决定、术语与证据库、复盘与审计、统计与总结。</p>
+</section>
+
+<footer>对应开发进度 R01–R12，更新于 2026-12-24。R13–R27 完成后补充。</footer>
+</main>
+<script>
+{
+  const cmds=[...document.querySelectorAll('.c')];
+  const radios=[...document.querySelectorAll('input[name=tool]')];
+  const setTool=p=>cmds.forEach(b=>{b.textContent=p+b.textContent.slice(1)});
+  const read=()=>{try{return localStorage.getItem('szw-tool')}catch{return null}};
+  const save=v=>{try{localStorage.setItem('szw-tool',v)}catch{}};
+  radios.forEach(r=>r.addEventListener('change',()=>{setTool(r.value);save(r.value)}));
+  const last=radios.find(r=>r.value===read());
+  if(last){last.checked=true;setTool(last.value)}
+  const select=b=>{const s=getSelection();s.removeAllRanges();const r=document.createRange();r.selectNodeContents(b);s.addRange(r)};
+  cmds.forEach(b=>{
+    b.title='点击复制';
+    b.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(b.textContent);b.classList.add('ok');b.title='已复制';
+        setTimeout(()=>{b.classList.remove('ok');b.title='点击复制'},1200)}
+      catch{select(b)}
+    });
+  });
+}
+</script>
+</body>
+</html>

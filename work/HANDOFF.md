@@ -92,6 +92,8 @@
 | [szw-research](../skills/write/szw-research/SKILL.md)、[szw-outline](../skills/write/szw-outline/SKILL.md) | 建文前找近期选题角度并存取预研记录，查证、更新报告、追加证据、确认大纲，保存 02、03 |
 | [szw-write](../skills/write/szw-write/SKILL.md)、[szw-review](../skills/write/szw-review/SKILL.md) | 起稿、润色、审稿、分节返修和复审，保存 04、05 |
 
+**操作手册待完善。** [快速操作手册](../docs/szw-manual.html)供作者写作时速查，目前只覆盖 R01–R12。用户要求 R13–R27 完成后补齐，随 [W29](../TODO.md#w29) 的使用指南一起更新，保留单页、流程图和重点建议的简化形式。
+
 ## 2. 安装与原件保护
 
 按[快速开始](../README.md#quick-start)构建 ZIP，从专栏外的干净解压目录运行 [`install.py`](../distribution/README.md)。用 `--project "$target"` 选已有项目或 `--user` 选个人目录。Claude Code 从 `.claude/skills/` 请求 `/szw-help`，Codex 从 `.agents/skills/` 请求 `$szw-help`。每处包含十包、同级 `szw_core/` 和 `.szw-manifest.json`。结束在途操作，原包 `verify` 后用更高版本 `upgrade` 再 `verify`。只重试失败目录。保留手改与中断现场。
