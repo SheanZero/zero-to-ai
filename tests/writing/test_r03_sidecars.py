@@ -88,7 +88,12 @@ class SidecarTests(PipelineCase):
         path.write_bytes(changed)
         before = snapshot(folder)
         self.submit("write", action="revalidate")
-        self.assertEqual(snapshot(folder), before)
+        manual, = folder.glob("03-manual-full-*.md")
+        self.assertEqual(manual.read_bytes().split(b"-->\n\n", 1)[1], changed.removeprefix(HEADER.encode()))
+        self.assertIn(b"| manual | full |", index.read_bytes())
+        self.assertTrue(index.read_bytes().endswith(notes))
+        after = snapshot(folder)
+        self.assertEqual({p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}, {index, manual})
         self.assertEqual(path.read_bytes(), changed)
         compare = self.prepare("review")["context"]["comparison"]
         self.assertIsNone(compare["skip_reason"])

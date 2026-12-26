@@ -39,6 +39,9 @@ SLICES = {"S1": "### §1. 计时\n- **Reader question**：两次构建差了多�
                 "- **Reader payoff**：照着固定条件重测。"}
 THESIS = "把构建耗时拆开看，才能解释两次运行的差异。"
 STYLE_RULE = "句子简短，保留具体数字。"
+# 只有写稿带这两项和 mode。
+AIM = dict(promise="开头说明两次运行差在哪里，读完能照着记录自己的构建。",
+           payoff="读者下次看到构建变快时，会先核对缓存状态。")
 
 
 def record(source: dict, slug: str = S) -> str:
@@ -117,7 +120,7 @@ class MaterialTests(HandoffCase):
                 if stage == "research":
                     self.compare(stage, claims=CLAIMS, evidence=[])
                 elif stage == "write":
-                    self.compare(stage, **full, style=STYLE_RULE)
+                    self.compare(stage, **full, **AIM, mode="draft", style=STYLE_RULE)
                 else:
                     self.compare(stage, **full, draft=DRAFT)
             self.local(prepared)
@@ -127,7 +130,7 @@ class MaterialTests(HandoffCase):
                     self.handoff(self.prepare("write", section="S2"))
                     self.compare("write", intent=THESIS, claims=CLAIMS, evidence=CARDS,
                                  outline={"S2": SLICES["S2"]}, section="S2",
-                                 draft=SECTIONS["S2"], style=STYLE_RULE)
+                                 draft=SECTIONS["S2"], style=STYLE_RULE, **AIM, mode="polish")
 
     def test_v24_third_claim_single_card_and_mixed_card(self) -> None:
         self.configure("write")
@@ -152,7 +155,7 @@ class MaterialTests(HandoffCase):
                 self.submit("research", content=report, **update)
                 self.submit("outline", content=outline)
                 self.handoff(self.prepare("write"))
-                self.compare("write", intent=THESIS, claims=claims, evidence=cards, outline=slices)
+                self.compare("write", intent=THESIS, claims=claims, evidence=cards, outline=slices, **AIM, mode="draft")
                 self.submit("write")
                 prepared = self.prepare("write", section="S2")
                 if mixed:
@@ -161,7 +164,8 @@ class MaterialTests(HandoffCase):
                 else:
                     self.handoff(prepared)
                     self.compare("write", intent=THESIS, claims=CLAIMS, evidence=CARDS,
-                                 outline={"S2": SLICES["S2"]}, section="S2", draft=SECTIONS["S2"])
+                                 outline={"S2": SLICES["S2"]}, section="S2", draft=SECTIONS["S2"],
+                                 **AIM, mode="polish")
 
     def private_markers(self) -> tuple[str, ...]:
         return (self.root.as_uri() + "/PRIVATE_FILE", "https://demo:TEST_SECRET@example.org/",

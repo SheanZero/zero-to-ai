@@ -47,6 +47,7 @@
 | `brief_done` | `/szw-discuss` | ✅ |
 | `research_done` | `/szw-research` | ✅ |
 | `outline_done` | `/szw-outline` | ✅ |
+| `drafting` | `/szw-write` 保存了部分章节 | ✅ |
 | `draft_done` | `/szw-write` | ✅ |
 | `review_failed` | `/szw-review` | ✅（最优先级） |
 | `review_passed` | `/szw-review` | ✅ |

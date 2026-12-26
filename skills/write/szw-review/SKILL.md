@@ -11,7 +11,7 @@ description: Check a draft for factual, argumentative, and editorial issues and 
 
 ## 何时不用（When not to use）
 
-缺有效 01–04 时先回到最早失效的阶段。需要改正文或保留手改 04 时用 `/szw-write <slug>`。审稿不代改正文，不代表作者批准终稿或授权交付。
+缺有效 01–04 时先回到最早失效的阶段。状态为 `drafting` 时 04 还有待写的节，准备会退出 9 并列出节号，先用 `/szw-write <slug>` 写齐。需要改正文或保留手改 04 时用 `/szw-write <slug>`。审稿不代改正文，不代表作者批准终稿或授权交付。
 
 ## 只读准备
 
@@ -78,7 +78,7 @@ JSON
 
 ## 区分审稿意见与风格观察
 
-`context.history.latest` 给出最新快照。`context.comparison` 只比较该快照对应的全文或单节。先看 `skip_reason`，有值时跳过风格采集，照常审稿。否则用 `target`、`diff_pct` 和 `diff` 核对作者手改。
+`context.comparison` 用最近一次写稿提交的快照比较对应的全文或单节，跳过手改重验留存的 `manual` 和替换前留存的 `kept`。`context.history.latest` 是序号最大的快照，可能与对比所用的不同。先看 `skip_reason`，有值时跳过风格采集，照常审稿。否则用 `target`、`diff_pct` 和 `diff` 核对作者手改。
 
 只从确有依据的差异归纳[待确认风格候选](references/style-profile-schema.md)。频次不替代作者确认。候选放入 `style_candidates`，不能混入返修意见、问题标题或写稿指令。即使本次审核通过，也不能自动采纳偏好。
 

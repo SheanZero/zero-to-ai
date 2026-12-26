@@ -38,11 +38,13 @@ description: Check where each article stands, which one needs rework and what co
 python3 -B "$installed/szw_core/cli.py" progress active
 python3 -B "$installed/szw_core/cli.py" progress article --slug 2026-12-sample
 python3 -B "$installed/szw_core/cli.py" progress completed
+python3 -B "$installed/szw_core/cli.py" progress history --slug 2026-12-sample
 python3 -B "$installed/szw_core/cli.py" progress validate
 ```
 
 - `progress` 默认列出 `active`，`progress --slug 2026-12-sample` 等同指定稿件的 `article`。`active`、`completed` 和 `validate` 不接受 `--slug`。
 - 查看单篇可用 `progress article` 让核心定位。顺序为显式 `slug`、当前 `articles/<slug>/` 目录或其子目录、唯一有效的 `.zero/.continue-here` 暂停指向、唯一活动稿。明确目标无效时停止。不确定时列出候选标题、状态、标识和带标识的下一步，等作者选择。
+- `progress history` 列出一篇活动稿的写稿快照，选稿规则与 `progress article` 相同。加 `--number 3` 取回该序号的正文。两者都只读。作者想恢复旧稿时，说明由 `/szw-write` 展示差异，经作者同意后走普通写稿提交。
 - 按关键词找文章时只用结果帮助作者筛选，不能靠时间、标题相似或排序猜写。暂停稿只提示须先恢复，已结束文章请查最近完成表。
 
 ## 呈现进度
@@ -50,7 +52,7 @@ python3 -B "$installed/szw_core/cli.py" progress validate
 依据[索引与结果说明](references/state-schema.md)，只报告本次查询的结果，不依赖历史会话，不生成交接文件。无需回显整篇草稿或无关材料。
 
 1. 活动稿按返回顺序列出 `slug`、标题、状态、最近触碰日期和 `next_action`。`global_recommendation` 优先返修，其次暂停，同级按最早触碰日期和 `slug` 排序。空表可建议 `/szw-new-article`。排序只用于建议，不构成写入授权。
-2. 单篇详情说明 `changed` 中的文件与旧新摘要，区分手改和 `stale` 中的过期材料。已有手改需按对应阶段重验，旧稿可对照，不沿用失效的审稿结论。缺有效 01–03 不能起稿或润色。返修使用实际节号，例如 `/szw-write 2026-12-sample S2 --mode polish`。导入稿的 `article.original.intact` 为 `false` 时，告诉作者原件 `00-original.md` 与导入时不一致，请其还原原始字节，否则下一步的准备会停下。
+2. 单篇详情说明 `changed` 中的文件与旧新摘要，区分手改和 `stale` 中的过期材料。已有手改需按对应阶段重验，旧稿可对照，不沿用失效的审稿结论。缺有效 01–03 不能起稿或润色。`drafting` 表示 04 还没写齐，按 `artifacts.sections_written` 和 `artifacts.sections_missing` 说明已写和待写的节，`next_action` 指向第一个待写的节，写齐前不能审稿。返修使用实际节号，例如 `/szw-write 2026-12-sample S2 --mode polish`。导入稿的 `article.original.intact` 为 `false` 时，告诉作者原件 `00-original.md` 与导入时不一致，请其还原原始字节，否则下一步的准备会停下。
 3. 最近完成表区分正常完结和弃稿。验证成功报告活动与完成数量，不能据此断言所有阶段均可继续或稿件可交付。
 
 ## 失败处理

@@ -1,6 +1,6 @@
 # 写作工作流 Skills 蓝图
 
-> 初稿于 2026-05-06，现行说明更新于 2026-12-23。§2–5 列出 26 项能力和 11 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
+> 初稿于 2026-05-06，现行说明更新于 2026-12-26。§2–5 列出 26 项能力和 12 种文章状态，§9 定义目录布局。v1.0、v2.0、v3.0 只表示初稿分组。安装和调用请看[使用说明](../README.md)与[帮助目录](../skills/write/szw-help/references/commands-catalog.md)，验收状态见[交接记录](../work/HANDOFF.md)和[路线图](../specs/roadmap.md)。
 
 ## 写作入口与安装
 
@@ -63,7 +63,7 @@
 
 ### 3.0 Article 状态机
 
-每篇由 [ARTICLE.md](../skills/write/szw-new-article/references/article-md-schema.md) 记录 `status`。专栏的 [STATE.md](../skills/write/szw-progress/references/state-schema.md) 用 `Active Articles` 记录 9 个活动态，用 `Recently Completed` 记录最近 10 条终态。每次写入都要保持两处一致。首次写作依次讨论、查证、确认大纲、起稿、审稿。核心还会校验尚无对话入口的状态转换。
+每篇由 [ARTICLE.md](../skills/write/szw-new-article/references/article-md-schema.md) 记录 `status`。专栏的 [STATE.md](../skills/write/szw-progress/references/state-schema.md) 用 `Active Articles` 记录 10 个活动态，用 `Recently Completed` 记录最近 10 条终态。每次写入都要保持两处一致。首次写作依次讨论、查证、确认大纲、起稿、审稿。核心还会校验尚无对话入口的状态转换。
 
 | 状态 | 进入条件 | 下一步 |
 |---|---|---|
@@ -71,10 +71,11 @@
 | `brief_done` | 已确认意图并提交 01 | 查证 |
 | `research_done` | 02 有证据且风险已处理 | 大纲 |
 | `outline_done` | 03 已确认且无未决弱节 | 起稿 |
+| `drafting` | 04 只含 03 的部分章节且当前有效 | 写第一个待写的节 |
 | `draft_done` | 提交 04，含审后实质改稿 | 审稿 |
 | `review_failed` | 05 退回 | 按实际问题返修 |
 | `review_passed` | 05 通过且对应同版正文 | 待作者确认终稿，交付在规划中 |
-| `paused` | 从上述七态之一暂停并保存原状态（规划） | 仅按原状态恢复，先核对前置 |
+| `paused` | 从上述八态之一暂停并保存原状态（规划） | 仅按原状态恢复，先核对前置 |
 | `published` | 同版审核、作者确认、全部本地平台稿就绪（规划） | 仅正常完结 |
 | `completed` | 已发布后正常完结（规划） | 终态，`Disposition` 记 `published` |
 | `archived` | 进行中经作者明确确认弃稿，暂停稿须先恢复 | 终态，`Disposition` 记 `archived` |
@@ -107,7 +108,7 @@
 
 核心先核对参数组合，再读来源。路径跟随链接，须为非空的 UTF-8 普通文件，不能位于任何 `.zero/` 或本专栏的 `articles/`、`inbox/done/`、`published/`。作者的文件只读不动，诊断只用文件名。原件按原字节存为 `00-original.md`，`ARTICLE.md` 追加 `approach`、`edit_scope`、`original_source`、`original_sha256`。前两项只在讨论的普通提交里可以改，后两项始终不变。同一份原件不能同时属于两篇进行中的文章，`--from-inbox` 也按原字节核对。
 
-五个阶段的 `prepare` 返回方式、范围和原件全文，各入口只当材料读。原件被改动或缺失时准备和 `progress validate` 以 9 停下，请作者还原，准备后才变化的以 10 拒绝。弃稿不因原件内容受阻。导入稿仍从 `created` 开始，缺有效 01–03 不能起稿、润色或审稿。讨论提交时可以换起草方式和修改范围，01 正文不变也可以，已有 02–05 随之过期。查证按方式使用原稿：从零起草只当线索，保留立场时查事实、列反证，局部修改只查 01 的主张，原稿都不能当外部事实的证据。大纲同样按方式使用原稿，局部修改把每个原稿标题对应到 S 编号，见[标题对应](../specs/adr/ADR-20261223-outline-original.md)。留给后续单元的有写稿、审稿按方式和范围使用原件（R13、R14、R17），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定）。详见[导入](../specs/adr/ADR-20261222-draft-import.md)、[原件](../specs/adr/ADR-20261222-original.md)、[方式](../specs/adr/ADR-20261222-approach.md)和[方式变更](../specs/adr/ADR-20261223-approach-change.md)四项决定。
+五个阶段的 `prepare` 返回方式、范围和原件全文，各入口只当材料读。原件被改动或缺失时准备和 `progress validate` 以 9 停下，请作者还原，准备后才变化的以 10 拒绝。弃稿不因原件内容受阻。导入稿仍从 `created` 开始，缺有效 01–03 不能起稿、润色或审稿。讨论提交时可以换起草方式和修改范围，01 正文不变也可以，已有 02–05 随之过期。查证按方式使用原稿：从零起草只当线索，保留立场时查事实、列反证，局部修改只查 01 的主张，原稿都不能当外部事实的证据。大纲同样按方式使用原稿，局部修改把每个原稿标题对应到 S 编号，见[标题对应](../specs/adr/ADR-20261223-outline-original.md)。R13、R14 的代码已让写稿按方式使用原稿，局部修改的导入稿把原标题下移到节标题之下，范围外的文字与原稿逐字相同，例外只有作者确认过、记入 `ARTICLE.md` 的 `bridges` 衔接改动。仍留给后续单元的有审稿按方式和范围使用原件、核对标题承诺和终稿确认（R17），还原原标题级别（R19），原件进入交接材料（须另行决定）。详见[导入](../specs/adr/ADR-20261222-draft-import.md)、[原件](../specs/adr/ADR-20261222-original.md)、[方式](../specs/adr/ADR-20261222-approach.md)和[方式变更](../specs/adr/ADR-20261223-approach-change.md)四项决定。
 
 ### 3.3 `szw-discuss` 选题追问、简报与弃稿
 
@@ -119,9 +120,9 @@
 
 ### 3.4 `szw-write` 起稿、润色与分节返修
 
-缺有效的 01–03 不得起稿或润色。用 `prepare write` 核对论点、证据、章节、术语、编辑规则和已确认风格。`commit write` 的 JSON 用 `mode` 选择 `draft`、`polish` 或 `both`，另带正文和修改摘要。每节核对读者收益，润色要保留原意、引文和事实边界。
+缺有效的 01–03 不得起稿或润色。用 `prepare write` 核对论点、证据、章节、术语、编辑规则和已确认风格。`commit write` 的 JSON 用 `mode` 选择 `draft`、`polish` 或 `both`，另带正文和修改摘要。每节核对读者收益，润色要保留原意、引文和事实边界。正文和润色结果先展示，作者同意后才提交，作者当轮要求直接保存时除外。做法见[起草与逐节协作](../skills/write/szw-write/references/drafting.md)和[润色规则](../skills/write/szw-write/references/polish.md)。
 
-无 04 先写全文。对有效现稿可在准备和提交两端都加 `--section S2`，只替换[有标题的整节](../skills/write/szw-write/references/section-naming.md)，其余字节保持不变。`/szw-write 2026-12-sample S2 --mode polish` 是对话建议，CLI 用 `--section S2` 和 JSON 的 `mode`。内容改变后按[写稿约定](../skills/write/szw-write/references/write-schema.md)保存历史，原审核过期，须复审。
+默认一次写完全部章节，作者要求时逐节写、逐节存。缺节的全文提交带 `partial: true`，`--section S2` 可以写 04 还没有的节，由核心按 03 的先后插入，状态为 `drafting`，写齐后进入 `draft_done`。仍有效的完整正文不能被缺节的稿件替换。对现稿只改一节时，准备和提交两端都加 `--section S2`，只替换[有标题的整节](../skills/write/szw-write/references/section-naming.md)，其余字节保持不变。`/szw-write 2026-12-sample S2 --mode polish` 是对话建议，CLI 用 `--section S2` 和 JSON 的 `mode`。`mode` 为 `polish` 的提交返回 `check`，列出数字、链接、引语和代码的增减，只提示不拦截。内容改变后按[写稿约定](../skills/write/szw-write/references/write-schema.md)保存历史，原审核过期，须复审。旧稿用 `progress history` 只读取回，确认后按普通写稿提交恢复。见[状态](../specs/adr/ADR-20261226-drafting.md)、[正文写法](../specs/adr/ADR-20261226-partial-body.md)和[快照](../specs/adr/ADR-20261226-draft-history.md)三项决定。
 
 ### 3.5 平台交付（规划）
 
@@ -141,7 +142,7 @@ R24 用[编辑决定模板](../skills/write/szw-init/templates/ADR.md)记录反�
 
 ### 3.9 `szw-progress` 只读进度
 
-`progress active` 列活动稿和全局建议，`progress article --slug 2026-12-sample` 提供单篇状态、材料和手改摘要。`progress completed` 列最近完成，`progress validate` 核对两表、元数据和阶段材料。坏表不能当作空表，验证成功仍要检查各篇 `stale`。查询不会修复或推进文章。
+`progress active` 列活动稿和全局建议，`progress article --slug 2026-12-sample` 提供单篇状态、材料和手改摘要。`progress completed` 列最近完成，`progress history` 列写作快照、按序号取回正文，`progress validate` 核对两表、元数据和阶段材料。坏表不能当作空表，验证成功仍要检查各篇 `stale`。查询不会修复或推进文章。
 
 ### 3.10 恢复写作（规划）
 
@@ -181,7 +182,7 @@ R23 以 §5.7 的同一入口策划主题、读者、篇目、次序及排期。
 
 用 `prepare review` 核实有效 01–04，逐项检查事实、反驳、边界与读者承诺。`commit review` 提交[审稿报告](../skills/write/szw-review/references/review-schema.md)。HIGH 与 `review_passed` 并存退出 5。合规的退回报告可以成功提交，状态为 `review_failed`。首个能定位的 HIGH 指向 S2 时建议只返修 S2，无法定位时不猜节号。
 
-按[风格档案](../skills/write/szw-review/references/style-profile-schema.md)比较最新快照对应的全文或单节。先看 `context.comparison.skip_reason`，排除事实纠正等无关修改。词汇、句式、节奏、标点和反复删除的表达只作为待确认观察。`style_candidates` 与审稿意见分开保存，频次和阈值均不能代替确认。写稿只采用 `context.confirmed_style`。
+按[风格档案](../skills/write/szw-review/references/style-profile-schema.md)比较最近一次写稿快照对应的全文或单节，跳过手改重验补存的 `manual` 和整篇覆盖前补存的 `kept`。先看 `context.comparison.skip_reason`，排除事实纠正等无关修改。词汇、句式、节奏、标点和反复删除的表达只作为待确认观察。`style_candidates` 与审稿意见分开保存，频次和阈值均不能代替确认。写稿只采用 `context.confirmed_style`。
 
 ### 4.5 灵感收集（规划）
 
@@ -216,7 +217,7 @@ R22 在已建专栏内保留作者表达，确认后生成本地短文。超限�
 2. **核对引用**。01 的 `## Supporting Claims` 按条目顺序分配 C1…Cn。02、03 可引用子集及组合。03 的 `### §n.` 和 04 的 `## §n.` 定义 S 编号，05 回查实际节号。调序保留编号。论点图、普通标题和围栏示例不定义章节。未知、重复或歧义先解决。
 3. **提交**用 `commit <阶段> --slug <标识>`，由标准输入传一个 JSON 对象。普通提交传完整 Markdown `content`、原 `version` 和对应阶段要求的字段。[准备版本](../specs/adr/ADR-20261216-version.md)绑定规范根路径摘要、目标文章、阶段、操作、范围、实际读写材料的字节或缺失状态和目标索引行。换根、换节、换动作或原件变化须重新准备、核对和确认，不能给旧请求补版本。
 4. **失效**按[内容摘要](../specs/adr/ADR-20261216-freshness.md)判断。`ARTICLE.md` 中 `stages` 记录阶段原文和前置依赖的 SHA-256，日志日期不参与。上游实质改变时退回对应状态，同步索引并标记下游 `stale`，保留原文件。相同且有效的重复结果不会增加历史、证据或候选记录。
-5. **保留手改**先展示 `changed` 的路径、新旧摘要和结构错误。准备与提交都用 `--action revalidate`，不加 `--rerun` 或 `--section`。按磁盘原文复核结构、引用、风险和作者确认。只传原版本、`confirmed: true` 和该阶段必要的核对字段，不传替代正文。成功更新元数据与索引，保留原文字节。01 变化后从查证继续，04 变化后复审，未修改的过期 05 不可重验放行。
+5. **保留手改**先展示 `changed` 的路径、新旧摘要和结构错误。04 的手改经重验后另存 `manual` 快照。准备与提交都用 `--action revalidate`，不加 `--rerun` 或 `--section`。按磁盘原文复核结构、引用、风险和作者确认。只传原版本、`confirmed: true` 和该阶段必要的核对字段，不传替代正文。成功更新元数据与索引，保留原文字节。01 变化后从查证继续，04 变化后复审，未修改的过期 05 不可重验放行。
 
 ## 8. 写入与恢复
 
@@ -265,6 +266,7 @@ Column/
         ├── INDEX.md
         ├── 01-draft-full-2026-12-16T09-13.md
         ├── 02-draft-S2-2026-12-16T09-15.md
+        ├── 03-manual-full-2026-12-16T09-30.md   手改重验后补存，整篇覆盖前补存的为 kept
         └── research-01-2026-12-17T10-20.md   更新前的 02，不进 INDEX.md
 ```
 
@@ -287,14 +289,14 @@ Column/
 **执行已授权阶段。** 作者明确要求执行时，核对普通准备的 `context.execution` 为 `handoff` 和 `context.settings` 的工具、模型。按[交接约定](../specs/tech-stack.md#handoff)用 `handoff <阶段> --slug <标识>`，标准输入 JSON 带原 `version`，`--rerun`、`--section S2` 与准备和提交保持一致。只允许受限的 Claude Code 或 Codex CLI。除任务和语言外，三个阶段都附当前文章题材的名称和说明，其余材料范围如下。
 
 - **查证**默认取本稿全部主张，单核时增加 `"claims":["C1"]`。空集、重复或未知编号不发送。只取文章和编号均匹配的公开出处和摘录，编号重排后重新核对。局部建议不替换 02。
-- **写稿**给意图、相应提纲（含读者问题、出处和图位）、相关主张、02 里对应的整段证据和诊断（含出处位置、核验日和作者对冲突的决定）、已确认风格（建栏样稿习惯带来源名和日期）及所需现稿和返修意见。局部修改的导入稿[只发全部要改的节](../specs/adr/ADR-20261223-handoff-sections.md)，其余由 `local_sections` 列出。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。
-- **审稿**给当前正文及对应意图、结构（含读者问题、出处和图位）、主张、整段证据和诊断与审稿标准。写稿和审稿以前已开启的，升级后第一次交接前先告诉作者新增的内容。
+- **写稿**给意图、01 的承诺、读者收获和本次方式（`draft`、`polish` 或 `both`，见[交接决定](../specs/adr/ADR-20261226-handoff-intent.md)）、相应提纲（含读者问题、出处和图位）、相关主张、02 里对应的整段证据和诊断（含出处位置、核验日和作者对冲突的决定）、已确认风格（建栏样稿习惯带来源名和日期）及所需现稿和返修意见。局部修改的导入稿[只发全部要改的节](../specs/adr/ADR-20261223-handoff-sections.md)，其余由 `local_sections` 列出。仅改 S2 时按该节 `Core claim` 筛选。跨范围的合并卡无法可靠拆分时转手动。导入原稿、`bridges` 和快照不发送。
+- **审稿**给当前正文及对应意图、结构（含读者问题、出处和图位）、主张、整段证据和诊断与审稿标准。写稿和审稿以前已开启的，升级后第一次交接前先告诉作者新增的内容，写稿这次新增承诺、读者收获和方式。
 
 **原宿主核对。** 不转发准备结果、当前题材说明以外的配置、编辑规则、版本、路径、凭据、整库、旁稿、历史或候选风格。所选材料含私有信息或不能确认隔离条件时停发。接收端只给 `content` 候选，不能替作者确认或写盘。原宿主核对引用、风险、范围和作者决定后按 §7 提交。交接失败（9）给出待核主张或章节、手动步骤和需带回的结果，不自动重试或改目标。版本失效（10）重新准备，不能给旧结果补签。
 
 ## 12. 实施与复验
 
-按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。[R07](../specs/2026-12-22-article-import/validation.md#r07) 交付原件保存、来源与方式记录、讨论承接和前置门禁。[R09–R11](../tests/writing/README.md#r09) 覆盖近期选题预研、讨论必填小节与方式变更、按主张查证与受保护的更新，验收状态以路线图为准。大纲、写稿和审稿按方式处理导入稿、暂停续写、终稿确认、配图与交付各自按路线图验收。
+按[写作核心计划](../specs/2026-12-16-writing-core/plan.md)独立验收 R02，再以最终 10 包及同级核心重测全部保护并验收 R03。依[测试说明](../tests/writing/README.md)分别重放固定历史和现行完整样例。[R04](../specs/2026-12-20-install-handoff/validation.md#r04) 仅在项目级实测 Claude Code 和 Codex 的发现与调用，个人安装只离线核验。`--host gemini` 仅选择共享目录，Gemini 客户端由作者手动使用。[R05](../tests/writing/README.md#r05) 通过受控进程检查授权与交接。R05 和 M1 使用阶段文件接续，不要求单独互调实测。R06 以两份指引覆盖 Claude Code、Codex 和 Antigravity 并交付题材自定义建栏，Antigravity 未实测。[R07](../specs/2026-12-22-article-import/validation.md#r07) 交付原件保存、来源与方式记录、讨论承接和前置门禁。[R09–R11](../tests/writing/README.md#r09) 覆盖近期选题预研、讨论必填小节与方式变更、按主张查证与受保护的更新，验收状态以路线图为准。[R13、R14](../tests/writing/README.md#r13) 覆盖逐节起稿、局部修改的逐字保留、旧稿取回和润色比对，验收状态以路线图为准。审稿按方式处理导入稿、暂停续写、终稿确认、配图与交付各自按路线图验收。
 
 ## 历史资料
 

@@ -86,15 +86,18 @@ def matches(row: list[str], detail: dict) -> bool:
     return all(checks)
 
 
-def advise(rules: list[list[str]], intent: str, detail: dict) -> str:
-    """按行序取第一条适用的规则。"""
+def advise(rules: list[list[str]], intent: str, detail: dict, section: str | None = None) -> str:
+    """按行序取第一条适用的规则。「点名润色已写的节时」还要求作者点名的节已写。"""
     for row in rules:
         advice = row[-1]
-        only_polish = advice.startswith("润色时")
+        named = advice.startswith("点名润色已写的节时")
+        only_polish = named or advice.startswith("润色时")
+        if named and section not in (detail["artifacts"]["sections_written"] or []):
+            continue
         if not matches(row, detail) or (only_polish and intent != "polish"):
             continue
         if only_polish:
-            return codes(advice)[0].replace("<slug>", detail["slug"])
+            return codes(advice)[0].replace("<slug>", detail["slug"]).replace("S1", section or "S1")
         return detail["next_action"] if "`next_action`" in advice else advice
     raise AssertionError(f"规则表没有覆盖 {intent} {detail['slug']}")
 
@@ -111,13 +114,13 @@ class RuleTableTests(unittest.TestCase):
 
     def mismatches(self, rules: list[list[str]]) -> list[tuple[str, str]]:
         return [(item.slug, intent) for item, detail in self.situations for intent in INTENTS
-                if advise(rules, intent, detail) != item.expected(intent)]
+                if advise(rules, intent, detail, item.section) != item.expected(intent)]
 
     def test_v08_intent_table_matches_core(self) -> None:
         self.assertEqual(intents(self.text), reading.catalog()["intents"])
 
     def test_v08_rule_table_reproduces_the_situations(self) -> None:
-        self.assertEqual(len(self.rules), 3)
+        self.assertEqual(len(self.rules), 4)
         self.assertEqual(self.mismatches(self.rules), [])
 
     def test_v08_dropping_the_changed_condition_is_detected(self) -> None:

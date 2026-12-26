@@ -22,10 +22,10 @@ class RecordTests(DocumentCase):
                 self.assertNotRegex(current(name), r"R12–R14|R12, R13\b|S 编号（R12|R12、R13 把范围")
         for name in ("study/fan.md", "specs/tech-stack.md", "specs/mission.md", "work/HANDOFF.md",
                      "tests/writing/differences.md", "tests/writing/README.md"):
-            self.check(current(name), "（R13、R14、R17）", "逐字保留（R13、R14）", "须另行决定")
+            self.check(current(name), "（R17）", "（R19）", "须另行决定")
 
     def test_v21_handoff_note_opens_with_this_batch(self) -> None:
-        note = read(ROOT / "work/HANDOFF.md").partition("## 0. R12 ")[2].partition("\n## ")[0]
+        note = read(ROOT / "work/HANDOFF.md").partition("## 0.1 R12 ")[2].partition("\n## ")[0]
         self.check(note, "状态以验收记录和路线图为准", "`local_sections`", "`Original`", "`artifacts.research_sources`",
                    "`outline.py`", "`references/imported-draft.md`", "须另装", "R15", "Codex 和 Antigravity 未做对话层实测",
                    "升级后第一次交接前", "停用的节号")
@@ -45,7 +45,7 @@ class RecordTests(DocumentCase):
         self.assertEqual(lines[0], lines[1])
         self.check(lines[0], "`Counterargument`", "`Reader payoff`", "`C1 | source | location`", "`Visual`", "already have 04")
         for name in ("CLAUDE.md", "AGENTS.md"):
-            self.check(read(ROOT / name), "`local_sections`", "covers its subheadings", "R13, R14, R17")
+            self.check(read(ROOT / name), "`local_sections`", "covers its subheadings", "(R17)", "(R19)")
 
     def test_v21_outgoing_material_is_described_everywhere(self) -> None:
         for stage in ("写稿", "审稿"):

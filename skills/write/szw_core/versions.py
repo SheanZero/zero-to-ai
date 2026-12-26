@@ -134,7 +134,7 @@ def validate_scope(stage: str, action: str, section: str | None, rerun: bool) ->
         raise Problem(9, "操作无效，请核对阶段和操作名，只有讨论可以归档。")
     if section is not None and (stage != "write" or action != "commit"
                                 or not isinstance(section, str) or not re.fullmatch(r"S[1-9][0-9]*", section)):
-        raise Problem(9, "仅写稿提交可选择已有章节，请指定有效节号，例如 S2。")
+        raise Problem(9, "仅写稿提交可以只写一节，请指定 03 里的节号，例如 S2。")
     if not isinstance(rerun, bool) or (rerun and action != "commit"):
         raise Problem(9, f"{action} 与重做不兼容，请去掉 --rerun。")
 

@@ -6,11 +6,12 @@ from datetime import date, datetime
 from html import escape
 from pathlib import Path
 import re
+from typing import NamedTuple
 
 from artifacts import _sections, headings, markdown_lines, research_report
 from column import SLUG, read_config
 from common import Problem, calendar_day, checked_directory, markdown_output, plain_line, safe_path
-from reading import CONFIRMED_STYLE, _history, _text
+from reading import CONFIRMED_STYLE, SNAPSHOT_HEAD, _snapshots, _text
 
 PROFILE = ".zero/style-profile.md"
 PENDING = "Recent Edits（待确认）"
@@ -187,11 +188,19 @@ def _style(root: Path, slug: str, candidates: list[dict]) -> dict[str, bytes]:
     return {PROFILE: (before + "".join(additions) + after).encode()}
 
 
-def _snapshot(root: Path, slug: str, content: str, request: dict) -> dict[str, bytes]:
-    """快照与审稿共用章节边界，取最终正文的范围和换行。序号与时间无关。"""
-    mode = request["mode"]
+class Entry(NamedTuple):
+    """一份待存的写稿快照。label 和 summary 已处理成单行文字。"""
+
+    mode: str
+    target: str
+    label: str
+    summary: str
+    content: str
+
+
+def _written(slug: str, content: str, request: dict) -> Entry:
+    """快照与审稿共用章节边界，取最终正文的范围和换行。"""
     target = request.get("section") or "full"
-    summary = _inline(request["diff_summary"])
     changed = request.get("sections_changed", [])
     sections = _sections(content, 2)
     if target != "full":
@@ -202,28 +211,57 @@ def _snapshot(root: Path, slug: str, content: str, request: dict) -> dict[str, b
         changed = [target]
     if set(changed) - sections.keys():
         raise Problem(9, f"{slug} 请核对 sections_changed 与 04 的章节编号。")
-    label = ", ".join(changed) or "—"
+    return Entry(request["mode"], target, ", ".join(changed) or "—", _inline(request["diff_summary"]), content)
+
+
+def _saved(root: Path, slug: str, content: str) -> bool:
+    """同样的全文是否已有快照。读不出的快照不能当作留存，按没有处理。"""
+    for name in _snapshots(root, slug).values():
+        if re.match(r"[0-9]+-[a-z]+-full-", name):
+            try:
+                text = _text(root, f".zero/writing-history/{slug}/{name}") or ""
+            except Problem:
+                continue
+            if (head := SNAPSHOT_HEAD.match(text)) and text[head.end():] == content:
+                return True
+    return False
+
+
+def _store(root: Path, slug: str, entries: list[Entry]) -> tuple[dict[str, bytes], list[str]]:
+    """依次续编序号，与索引一起发布，较新的排在索引前面。序号与时间无关。"""
     folder = f".zero/writing-history/{slug}"
-    history = _history(root, slug)
-    number = int((history["latest"] or "0").split("-", 1)[0]) + 1
+    snapshots = _snapshots(root, slug)
+    first = max(snapshots, default=0) + 1
+    index = _text(root, f"{folder}/INDEX.md") or f"# Writing History — {slug}\n\n{INDEX_HEADER}\n{INDEX_RULE}\n"
     when = datetime.now()
     stamp = when.strftime("%Y-%m-%dT%H-%M")
-    path = f"{folder}/{number:02d}-{mode}-{target}-{stamp}.md"
-    if safe_path(root, path).exists():
-        raise Problem(10, f"{path} 已出现，请重新准备。")
-    header = (f"<!--\nmode: {mode}\ntarget: {target}\ntimestamp: {stamp}\n"
-              f"sections_changed: {label}\ndiff_summary: {summary}\n-->\n\n")
-    index = history["index"] or f"# Writing History — {slug}\n\n{INDEX_HEADER}\n{INDEX_RULE}\n"
+    updates, rows = {}, []
+    for number, entry in enumerate(entries, first):
+        path = f"{folder}/{number:02d}-{entry.mode}-{entry.target}-{stamp}.md"
+        if safe_path(root, path).exists():
+            raise Problem(10, f"{path} 已出现，请重新准备。")
+        header = (f"<!--\nmode: {entry.mode}\ntarget: {entry.target}\ntimestamp: {stamp}\n"
+                  f"sections_changed: {entry.label}\ndiff_summary: {entry.summary}\n-->\n\n")
+        updates[path] = markdown_output(path, (header + entry.content).encode())
+        rows.insert(0, f"| {number:02d} | {when:%Y-%m-%d %H:%M} | {entry.mode} | {entry.target} | "
+                       f"{entry.label} | {entry.summary} |\n")
     lines = list(markdown_lines(index))
     rules = [end for i, (_, end, line) in enumerate(lines)
              if i and line == INDEX_RULE and lines[i - 1][2] == INDEX_HEADER]
-    if len(rules) != 1 or any(re.match(rf"^\| 0*{number} \|", line) for _, _, line in lines):
+    taken = {int(match[1]) for _, _, line in lines if (match := re.match(r"\| ([0-9]+) \|", line))}
+    if len(rules) != 1 or taken & set(range(first, first + len(entries))):
         raise Problem(9, f"{folder}/INDEX.md 表头或快照序号有冲突，请核对历史。")
     before, after = index[:rules[0]], index[rules[0]:]
     if not before.endswith("\n"):
         before += "\n"
-    row = f"| {number:02d} | {when:%Y-%m-%d %H:%M} | {mode} | {target} | {label} | {summary} |\n"
-    return {path: (header + content).encode(), f"{folder}/INDEX.md": (before + row + after).encode()}
+    name = f"{folder}/INDEX.md"
+    updates[name] = markdown_output(name, (before + "".join(rows) + after).encode())
+    return updates, [".zero/writing-history", folder]
+
+
+def manual(root: Path, slug: str, content: str) -> tuple[dict[str, bytes], list[str]]:
+    """作者手改经重验后留一份全文，以后重写仍能取回。"""
+    return _store(root, slug, [Entry("manual", "full", "—", "作者手改，重验后留存", content)])
 
 
 def _previous_report(root: Path, slug: str, old: str) -> dict[str, bytes]:
@@ -241,9 +279,11 @@ def outputs(root: Path, slug: str, stage: str, content: str, request: dict,
     if not isinstance(slug, str) or not SLUG.fullmatch(slug):
         raise Problem(9, "请核对文章标识。")
     if stage == "write":
-        updates = _snapshot(root, slug, content, request)
-        dirs = [".zero/writing-history", f".zero/writing-history/{slug}"]
-    elif stage == "research":
+        entries = [_written(slug, content, request)]
+        if request.get("section") is None and old is not None and not _saved(root, slug, old):
+            entries.insert(0, Entry("kept", "full", "—", "整篇替换前的旧稿", old))
+        return _store(root, slug, entries)
+    if stage == "research":
         updates, dirs = {}, []
         if old is not None:
             updates.update(_previous_report(root, slug, old))

@@ -46,7 +46,7 @@ class TypeHandoffTests(HandoffCase):
                 for private in (ANALYSIS["note"], ANALYSIS["key"], "PRIVATE_", "Editorial Principles",
                                 "3.1", str(self.root)):
                     self.assertNotIn(private, sent)
-                expected = {"research": FIELDS, "write": FULL | {"style"}, "review": FULL | {"draft"}}
+                expected = {"research": FIELDS, "write": FULL | {"style", "promise", "payoff", "mode"}, "review": FULL | {"draft"}}
                 self.assertEqual(set(self.received), expected[stage])
                 if stage == "write":
                     self.assertEqual(self.received["style"], prepared["context"]["confirmed_style"])

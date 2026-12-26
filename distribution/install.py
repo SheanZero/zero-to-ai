@@ -71,6 +71,8 @@ szw-review/SKILL.md
 szw-review/references/review-schema.md
 szw-review/references/style-profile-schema.md
 szw-write/SKILL.md
+szw-write/references/drafting.md
+szw-write/references/polish.md
 szw-write/references/section-naming.md
 szw-write/references/write-schema.md
 szw_core/__init__.py
@@ -81,12 +83,14 @@ szw_core/column.py
 szw_core/commit.py
 szw_core/common.py
 szw_core/diagnosis.py
+szw_core/drafting.py
 szw_core/guides.py
 szw_core/handoff.py
 szw_core/initialize.py
 szw_core/materials.py
 szw_core/moves.py
 szw_core/outline.py
+szw_core/polish.py
 szw_core/reading.py
 szw_core/rules.py
 szw_core/scouting.py

@@ -188,7 +188,8 @@ class DiagnosisDeliveryTests(HandoffCase):
                     self.assertIn(marker, sent)
                 self.assertEqual("UNSELECTED" in sent, section is None)
                 keys = {"task", "stage", "writing_lang", "article_type", "intent", "outline", "claims", "evidence", "draft"}
-                self.assertEqual(set(self.received), keys | ({"section"} if section else set()))
+                writing = {"promise", "payoff", "mode"} if stage == "write" else set()
+                self.assertEqual(set(self.received), keys | writing | ({"section"} if section else set()))
                 self.assertFalse((self.root / STYLE).exists())
                 for private in ("PRIVATE_", "scouting", "research-01", "00-original"):
                     self.assertNotIn(private, sent)

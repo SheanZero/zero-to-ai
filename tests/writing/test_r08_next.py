@@ -150,9 +150,9 @@ class AdviceTests(NavigationCase):
             brief = self.run_cli(*NEXT, "--slug", item.slug, readonly=True)
             for intent in INTENTS:
                 with self.subTest(situation=item.slug, intent=intent):
-                    advice = advise(intent, detail)
+                    advice = advise(intent, detail, item.section)
                     self.assertEqual(advice, item.expected(intent))
-                    self.assertEqual(advice, advise(intent, brief))
+                    self.assertEqual(advise(intent, detail), advise(intent, brief))
                     self.assertEqual(self.follow(advice, item.slug), intent not in silent.get(item.slug, ()))
             if item.slug == "repaired":
                 self.assertEqual((detail["status"], detail["stale"]), ("draft_done", ["review"]))

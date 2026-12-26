@@ -1,8 +1,9 @@
 """R08 的导航用例和对话验收专栏。只经安装副本的 CLI 建栏和写稿，专栏只放在 /tmp。
 
 供其他测试模块复用的接口：
-- advise(intent, detail)：建议规则的唯一实现。intent 取 continue、polish 或 review，detail 是
-  progress article 或 help --next --slug 的 JSON，返回一行建议，原件失配时返回 RESTORE。
+- advise(intent, detail, section)：建议规则的唯一实现。intent 取 continue、polish 或 review，detail 是
+  progress article 或 help --next --slug 的 JSON，section 是作者点名的节，返回一行建议，原件失配时返回 RESTORE。
+  已写的节只有 progress article 给出，点名润色一节时要用它。
 - SITUATIONS：V06 的情形清单，另加一项 04 过期而无手改，用来区分 stale 条件。
   每项的 expected(intent) 给出应得的建议，不依赖 advise。
 - NavigationCase.situations()：在同一份合成专栏里逐项造出上述情形，返回 (情形, detail) 列表。
@@ -23,23 +24,27 @@ import subprocess
 import sys
 from typing import NamedTuple
 
-from flow import FAILED, FILES, STAGES, payload
+from flow import FAILED, FILES, SECTIONS, STAGES, payload
 from r07_flow import DRAFT, ORIGINAL, STATE, ImportCase
 
 RESTORE = "请先还原导入原件"
 STEPS = ("created", "brief_done", "research_done", "outline_done", "draft_done")
-WRITABLE = (*STEPS, "review_failed", "review_passed")
-CURRENT = dict(zip(WRITABLE, (*STAGES, "write", "review")))
+WRITABLE = (*STEPS, "drafting", "review_failed", "review_passed")
+CURRENT = dict(zip(WRITABLE, (*STAGES, "write", "write", "review")))
 
 
-def advise(intent: str, detail: dict) -> str:
-    """依次核对原件、润色条件，其余原样转述 next_action。"""
+def advise(intent: str, detail: dict, section: str | None = None) -> str:
+    """依次核对原件、润色条件和点名的节，其余原样转述 next_action。"""
     original = detail.get("article", {}).get("original")
     if original and not original["intact"]:
         return RESTORE
     if (intent == "polish" and detail["status"] in ("draft_done", "review_passed")
             and not detail["changed"] and set(detail["stale"]) <= {"review"}):
         return f"/szw-write {detail['slug']} --mode polish"
+    written = detail.get("artifacts", {}).get("sections_written") or []
+    if (intent == "polish" and detail["status"] == "drafting" and section in written
+            and not detail["changed"] and set(detail["stale"]) <= {"review"}):
+        return f"/szw-write {detail['slug']} {section} --mode polish"
     return detail["next_action"]
 
 
@@ -47,6 +52,10 @@ class NavigationCase(ImportCase):
     """按状态造稿。暂停和已发布没有入口，直接改合成专栏的两处状态记录。"""
 
     def reach(self, status: str, slug: str, *, imported: bool = False) -> None:
+        if status == "drafting":
+            self.reach("outline_done", slug, imported=imported)
+            self.submit("write", slug, content=SECTIONS["S1"], partial=True)
+            return
         title = f"稿件 {slug}"
         if imported:
             self.bring(self.write(f"{slug}.md", DRAFT + slug.encode()), slug=slug, title=title)
@@ -112,7 +121,7 @@ class NavigationCase(ImportCase):
 
 
 class Situation(NamedTuple):
-    """polish 是问润色时的建议，other 是问继续写和审稿时的建议，{slug} 待替换。"""
+    """polish 是问润色时的建议，other 是问继续写和审稿时的建议，{slug} 待替换。section 是作者点名要润色的节。"""
 
     slug: str
     start: str
@@ -120,6 +129,7 @@ class Situation(NamedTuple):
     other: str
     change: Callable[[NavigationCase, str], None] | None = None
     imported: bool = False
+    section: str | None = None
 
     def expected(self, intent: str) -> str:
         return (self.polish if intent == "polish" else self.other).format(slug=self.slug)
@@ -128,6 +138,7 @@ class Situation(NamedTuple):
 POLISH = "/szw-write {slug} --mode polish"
 REVIEW = "/szw-review {slug}"
 REPAIR = "/szw-write {slug} S2 --mode polish"
+WAITING, WRITTEN = "/szw-write {slug} S2", "/szw-write {slug} S1 --mode polish"
 RECHECK = "prepare {stage} --slug {{slug}} --action revalidate"
 EDITED = {stage: RECHECK.format(stage=stage) for stage in ("research", "write")}
 FINAL = "{slug} 待作者确认终稿（交付入口计划中）"
@@ -139,6 +150,11 @@ SITUATIONS = (
     Situation("brief-done", "brief_done", "/szw-research {slug}", "/szw-research {slug}"),
     Situation("research-done", "research_done", "/szw-outline {slug}", "/szw-outline {slug}"),
     Situation("outline-done", "outline_done", "/szw-write {slug}", "/szw-write {slug}"),
+    Situation("drafting", "drafting", WAITING, WAITING),
+    Situation("drafting-named", "drafting", WRITTEN, WAITING, section="S1"),
+    Situation("drafting-unwritten", "drafting", WAITING, WAITING, section="S2"),
+    Situation("drafting-edited", "drafting", EDITED["write"], EDITED["write"],
+              lambda case, slug: case.edit(slug, "write"), section="S1"),
     Situation("draft-done", "draft_done", POLISH, REVIEW),
     Situation("review-failed", "review_failed", REPAIR, REPAIR),
     Situation("review-passed", "review_passed", POLISH, FINAL),

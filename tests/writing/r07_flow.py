@@ -5,8 +5,9 @@ from __future__ import annotations
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 
-from flow import titled_outline
+from flow import SECTIONS, titled_outline
 from r06_flow import ANALYSIS, ESSAY, ColumnCase
 
 MARK = "outside-7f3a91c2"
@@ -21,6 +22,16 @@ def mapped(scope: list[str]) -> str:
     """与 DRAFT 的三个二级以内标题逐个对应的大纲，范围内的标为要改。"""
     titles = ("雨后的河堤", "沿堤走", "回程")
     return titled_outline(*((f"{title} | {'edit' if title in scope else 'keep'}",) for title in titles))
+
+
+def adapted(data: bytes, scope: list[str]) -> str:
+    """与 mapped 的大纲对应的 04。原稿最高级为一级，标题各下移两级，范围外照抄，范围内换成 flow 的同号一节。"""
+    head, *parts = re.split(r"(?m)^(?=#)", data.decode().removeprefix("\ufeff").replace("\r\n", "\n"))
+    sections = []
+    for number, (name, part) in enumerate(zip(("计时", "对照", "复测"), parts), 1):
+        title = part.partition("\n")[0].lstrip("#").strip()
+        sections.append(SECTIONS[f"S{number}"] if title in scope else f"## §{number}. {name}\n##{part.rstrip()}\n\n")
+    return head.strip("\n") + "".join(sections)
 
 
 def digest(data: bytes) -> str:
@@ -81,4 +92,4 @@ class ImportCase(ColumnCase):
         return [line for line in self.header(slug) if line.partition(":")[0] in FIELDS]
 
 
-__all__ = ["ANALYSIS", "DRAFT", "ESSAY", "FIELDS", "ImportCase", "MARK", "ORIGINAL", "S", "STATE", "digest", "mapped"]
+__all__ = ["ANALYSIS", "DRAFT", "ESSAY", "FIELDS", "ImportCase", "MARK", "ORIGINAL", "S", "STATE", "adapted", "digest", "mapped"]

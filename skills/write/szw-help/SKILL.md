@@ -51,6 +51,6 @@ python3 -B "$installed/szw_core/cli.py" help --next --slug 2026-12-sample
 
 1. 未指定稿件时，调用者在 `articles/<slug>/` 或其子目录就推荐该稿，该目录的稿件未登记、已结束或标识无效时退出 9，不改推其他稿件。其他位置按 `progress active` 的全局排序推荐：返修优先，其次暂停，同级按 `last_touched` 从最早到最近，再按 `slug` 排序。没有活动稿时返回 `slug: null`，建议 `/szw-new-article`。结果的 `selected_by` 说明依据，取值见[按说法找入口](references/commands-catalog.md#按说法找入口)。
 2. 明确指定时只查该活动稿。保留返回的 `slug`、`title`、`status`、`last_touched`、`changed`、`stale`、`next_action`、`selected_by`，以及导入稿的 `article.original`。直接解释核心给出的建议，保留真实节号和重验意图，不按表内旧提示自行推断。
-3. 手改或材料过期时先说明原因。已审稿件改变后须重新核对，不能凭旧审核建议交付。暂停稿只提示等待恢复入口。推荐不授权写入或交接，多稿不能据排序猜选。
+3. 状态为 `drafting` 表示 04 还没写齐，`next_action` 带第一个待写的节号，写齐前不能审稿。手改或材料过期时先说明原因。已审稿件改变后须重新核对，不能凭旧审核建议交付。暂停稿只提示等待恢复入口。推荐不授权写入或交接，多稿不能据排序猜选。
 
 退出 0 时 stdout 为 JSON。失败只报告 stderr 的原因、目标和处理方式。推荐先检查最近的根和中断现场，再核对选项、索引、元数据与阶段材料。1 表示未建栏或缺专栏标志，3 表示索引缺失或损坏，9 表示参数、安装、格式、定位或内容冲突。11 时停止业务操作，用 `python3 -B "$installed/szw_core/cli.py" recover` 只读检查，保留原件和记录。

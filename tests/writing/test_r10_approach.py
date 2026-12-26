@@ -11,7 +11,7 @@ import unittest
 
 from faults import pause
 from flow import STAGES
-from r07_flow import digest, mapped
+from r07_flow import adapted, digest, mapped
 from r10_flow import (BRIEF, DRAFT, FILES, ORIGINAL, S, STATE, UNTITLED, DiscussCase, payload, snapshot, stamped)
 
 CORE = Path(__file__).resolve().parents[2] / "skills/write/szw_core"
@@ -33,10 +33,11 @@ def options(approach: str, scope: list[str] | str | None = None) -> tuple[str, .
 
 class ApproachCase(DiscussCase):
     def submit(self, stage: str, slug: str, **changes) -> dict:
-        """以标题为范围时，大纲要逐个对应原稿标题。"""
-        scope = self.meta(slug).get("edit_scope") if stage == "outline" else None
+        """以标题为范围时，大纲要逐个对应原稿标题，正文照抄保留的部分。"""
+        scope = self.meta(slug).get("edit_scope") if stage in ("outline", "write") else None
         if isinstance(scope, list):
-            changes.setdefault("content", mapped(scope))
+            original = (self.folder(slug) / ORIGINAL).read_bytes()
+            changes.setdefault("content", mapped(scope) if stage == "outline" else adapted(original, scope))
         return super().submit(stage, slug, **changes)
 
     def verify(self, approach: str, scope: list[str] | str | None, data: bytes, slug: str = S,

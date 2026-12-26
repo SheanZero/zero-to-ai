@@ -1,4 +1,4 @@
-"""五阶段的依赖、失效和 11 态规则。仅生成 ARTICLE.md 字段候选，不读写文件。
+"""五阶段的依赖、失效和 12 态规则。仅生成 ARTICLE.md 字段候选，不读写文件。
 
 files 是提交前的 01–05 全部原文。日期、状态日志和快照另存，不进入原文。
 提交调用方负责复核准备版本及各阶段的业务字段（含查证风险和弱节）。
@@ -9,10 +9,11 @@ from __future__ import annotations
 import hashlib
 import re
 
-from artifacts import (FILES, brief_thesis, check_brief, markdown_lines, parse_artifacts, replace_section,
+from artifacts import (FILES, _sections, brief_thesis, check_brief, markdown_lines, parse_artifacts,
                        thesis_map_claims)
 from column import PAUSABLE, STEPS, next_action, valid_platforms
 from common import Problem
+import drafting
 import outline
 
 STAGES = tuple(FILES)
@@ -27,6 +28,8 @@ def _digest(text: str) -> str:
 
 def _required(status: str) -> tuple[str, ...]:
     """当前状态已经完成且仍须有效的阶段。"""
+    if status == "drafting":
+        return STAGES[:4]
     if status in STEPS:
         return STAGES[:STAGES.index(STEPS[status])]
     return STAGES if status in (*REVIEW, "published", "completed") else ()
@@ -75,9 +78,13 @@ def inspect_stages(meta: dict, files: dict[str, str], *, parsed: dict | None = N
     section = None
     if status == "review_failed" and not (changed or stale):
         section = (parsed if parsed is not None else _parse(slug, files, STAGES))["repair_section"]
+    if status == "drafting" and not any(stage in changed or stage in stale for stage in required):
+        found = parsed if parsed is not None else _parse(slug, files, required, partial=True)
+        section = next(iter(drafting.missing(found["outline"], found["draft"])), None)
     action = next_action(status, slug, section)
     if status in PAUSABLE:
-        for stage in STAGES:
+        # 写作中的稿件还不能审，上一轮留下的 05 不参与下一步。
+        for stage in required if status == "drafting" else STAGES:
             if stage in changed and stage in files:
                 action = f"prepare {stage} --slug {slug} --action revalidate"
                 break
@@ -116,10 +123,11 @@ def _check_content(stage: str, parsed: dict) -> None:
 
 
 def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitting: bool = False,
-           scope: list[str] | None = None) -> dict:
+           scope: list[str] | None = None, partial: bool = False) -> dict:
     """只严格检查本次依赖和候选。保留的过期稿可能沿用已失效的编号。
 
     scope 只供外部候选使用，写明 04 应当恰好包含的节，不传时为 03 的全部章节。
+    partial 允许 04 缺节，仍须至少有一节，写了的节都要有正文。
     """
     try:
         parsed = parse_artifacts({s: files[s] for s in stages})
@@ -129,7 +137,10 @@ def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitt
         raise Problem(exc.code, f"{slug} 的 {exc}") from exc
     if "write" in stages:
         draft = parsed["draft"]
-        if draft.keys() != (parsed["outline"].keys() if scope is None else set(scope)):
+        wanted = parsed["outline"].keys() if scope is None else set(scope)
+        if not draft and partial:
+            raise Problem(9, f"{slug} 的 04-draft.md 没有正文，请至少写好 03 的一节。")
+        if draft.keys() != wanted and not (partial and draft.keys() < wanted):
             raise Problem(9, f"{slug} 的 04-draft.md 请按 03 的节号补齐全部章节。")
         for sid, section in draft.items():
             if len(section["content"].strip().splitlines()) < 2:
@@ -137,9 +148,30 @@ def _parse(slug: str, files: dict[str, str], stages: tuple[str, ...], *, submitt
     return parsed
 
 
+def _check_open(slug: str, status: str, waiting: list[str]) -> None:
+    """写齐过的稿件不能退回缺节。"""
+    if waiting and status not in drafting.OPEN:
+        raise Problem(9, f"{slug} 当前为 {status}，04-draft.md 不能缺少 {'、'.join(waiting)}，请补齐后再提交，"
+                         "只有还没写齐的稿件可以按节保存。")
+
+
+def _require_section(meta: dict, files: dict[str, str], section: str | None, stale: list[str], partial: bool) -> None:
+    """已有 04 时替换或插入一节，没有时直接写第一节。partial 为假时 04 须齐全并已有该节。"""
+    slug = meta["slug"]
+    if "write" in files and "write" in stale:
+        raise Problem(9, f"{slug} 的 04 已过期，请先重验或重写全文。")
+    parsed = _parse(slug, files, STAGES[:4 if "write" in files else 3], partial=partial)
+    if section not in parsed["outline" if partial else "draft"]:
+        raise Problem(9, f"{slug} 无法定位 {section}，请核对 03 和 04 的章节编号。")
+    _check_open(slug, meta["status"], drafting.missing(parsed["outline"], (*parsed["draft"], section)))
+
+
 def require_stage(meta: dict, files: dict[str, str], stage: str, action: str = "commit",
-                  section: str | None = None, *, preparing: bool = False) -> None:
-    """允许主链或重做，禁止越级。准备时可展示本阶段手改，正常提交不能覆盖它。"""
+                  section: str | None = None, *, preparing: bool = False, partial: bool = False) -> None:
+    """允许主链或重做，禁止越级。准备时可展示本阶段手改，正常提交不能覆盖它。
+
+    partial 由准备和提交打开，放行 04 还没有的节。默认只能选择齐全的 04 里已有的节。
+    """
     slug, status = meta["slug"], meta["status"]
     if status not in PAUSABLE:
         raise Problem(9, f"{slug} 当前为 {status}，{next_action(status, slug)}。")
@@ -165,15 +197,21 @@ def require_stage(meta: dict, files: dict[str, str], stage: str, action: str = "
         raise Problem(9, f"{slug} 的 {FILES[stage]} 有手改，请先核对并执行 "
                          f"prepare {stage} --slug {slug} --action revalidate。")
     if section is not None:
-        if stage != "write" or action != "commit" or stage not in files:
-            raise Problem(9, f"{slug} 只能在写稿时选择已有章节，请先核对 04。")
-        if stage in check["stale"]:
-            raise Problem(9, f"{slug} 的 04 已过期，请先重验或重写全文。")
-        draft = _parse(slug, files, before + (stage,))["draft"]
-        if not isinstance(section, str) or section not in draft:
-            raise Problem(9, f"{slug} 无法定位 {section}，请核对 03 和 04 的章节编号。")
-    else:
-        _parse(slug, files, before)
+        if stage != "write" or action != "commit" or not (partial or stage in files):
+            raise Problem(9, f"{slug} 只能在写稿时选择章节，请先核对 04。")
+        _require_section(meta, files, section, check["stale"], partial)
+        return
+    parsed = _parse(slug, files, before, partial=stage == "review")
+    if stage == "review" and (waiting := drafting.missing(parsed["outline"], parsed["draft"])):
+        raise Problem(9, f"{slug} 的 {FILES['write']} 还有待写的节 {'、'.join(waiting)}，写齐才能审稿，"
+                         f"请先执行 {check['next_action']}。")
+
+
+def _check_rest(slug: str, old: str, content: str, order: list[str], section: str) -> None:
+    """按节提交的候选只能多出或改动这一节。"""
+    block = _sections(content, 2).get(section)
+    if not block or drafting.place(old, order, section, content[block.start:block.end]) != content:
+        raise Problem(9, f"{slug} 请只修改 {section}，其他部分须逐字保留。")
 
 
 def validate_advance(stage: str, advance_status_to: str | None) -> None:
@@ -185,9 +223,11 @@ def validate_advance(stage: str, advance_status_to: str | None) -> None:
 def advance(meta: dict, files: dict[str, str], stage: str, content: str | None = None, *,
             action: str = "commit", section: str | None = None, confirmed: bool = False,
             passed: bool | None = None, advance_status_to: str | None = None,
-            reframed: bool = False) -> dict:
+            reframed: bool = False, partial: bool = False, lead: str = "") -> dict:
     """接收完整候选，重验时只取现有原文。返回 {} 表示无需写入或追加副作用。
 
+    partial 表示作者要求保存缺节的全文。按节提交和重验本来就可以缺节，能否缺由状态决定。
+    lead 是局部修改稿按节首次保存时由核心放在最前的文首。
     reframed 表示讨论提交改了起草方式或范围。01 正文即使不变，下游也要按新方式重做。
     """
     validate_advance(stage, advance_status_to)
@@ -196,7 +236,7 @@ def advance(meta: dict, files: dict[str, str], stage: str, content: str | None =
         raise Problem(9, f"{slug} 请使用正式提交或重验。")
     if advance_status_to is not None and meta["status"] != "outline_done":
         raise Problem(6, f"{slug} 当前为 {meta['status']}，请去掉显式 advance_status_to。")
-    require_stage(meta, files, stage, action, section)
+    require_stage(meta, files, stage, action, section, partial=True)
     if (action == "revalidate" or stage in ("discuss", "outline")) and confirmed is not True:
         raise Problem(9, f"{slug} 请先取得作者对 {FILES[stage]} 的明确确认。")
     if action == "revalidate":
@@ -206,11 +246,16 @@ def advance(meta: dict, files: dict[str, str], stage: str, content: str | None =
     if not isinstance(content, str) or not content.strip():
         raise Problem(9, f"{slug} 请提供完整的 {FILES[stage]}。")
     before = STAGES[:STAGES.index(stage)]
-    parsed = _parse(slug, {**files, stage: content}, before + (stage,), submitting=True)
+    parsed = _parse(slug, {**files, stage: content}, before + (stage,), submitting=True, partial=stage == "write")
+    waiting = drafting.missing(parsed["outline"], parsed["draft"]) if stage == "write" else []
+    _check_open(slug, meta["status"], waiting)
+    if waiting and advance_status_to is not None:
+        raise Problem(9, f"{slug} 还有待写的节 {'、'.join(waiting)}，请去掉 advance_status_to，写齐后自动完成。")
+    if waiting and not (partial or section is not None or action == "revalidate"):
+        raise Problem(9, f"{slug} 的 04-draft.md 请按 03 的节号补齐全部章节，待写的节为 {'、'.join(waiting)}。"
+                         "只保存已写好的部分时，请带 partial: true。")
     if section is not None:
-        replacement = parsed["draft"][section]["content"]
-        if replace_section(files["write"], section, replacement) != content:
-            raise Problem(9, f"{slug} 请只修改 {section}，其他部分须逐字保留。")
+        _check_rest(slug, files.get("write", lead), content, list(parsed["outline"]), section)
     record = {"sha256": _digest(content), "dependencies": {s: _digest(files[s]) for s in before}}
     if stage == "review":
         if type(passed) is not bool:
@@ -220,7 +265,7 @@ def advance(meta: dict, files: dict[str, str], stage: str, content: str | None =
         record["passed"] = passed
         target = "review_passed" if passed else "review_failed"
     else:
-        target = DONE[stage]
+        target = "drafting" if waiting else DONE[stage]
 
     records = meta.get("stages", {})
     if not reframed and records.get(stage) == record and stage not in inspect_stages(meta, files)["stale"]:
@@ -252,7 +297,7 @@ def transition(meta: dict, files: dict[str, str], target: str, *, confirmed: boo
     required = _required(target if resume else status)
     if any(s in check["changed"] or s in check["stale"] for s in required):
         raise Problem(9, f"{slug} 前置已过期，请先核对并重验。")
-    parsed = _parse(slug, files, required)
+    parsed = _parse(slug, files, required, partial=target == "drafting")
     if (not resume or target == "review_passed") and any(
             issue["severity"] == "HIGH" for issue in parsed["issues"]):
         raise Problem(9, f"{slug} 的审核结论与 HIGH 问题冲突，请先核对并复审。")

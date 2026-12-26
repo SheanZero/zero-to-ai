@@ -7,7 +7,7 @@ import unittest
 
 from flow import SECTIONS, STAGES, payload, titled_outline
 from r05_flow import HandoffCase
-from r07_flow import DRAFT, FIELDS, MARK, ORIGINAL, S, STATE, ImportCase, digest, mapped
+from r07_flow import DRAFT, FIELDS, MARK, ORIGINAL, S, STATE, ImportCase, adapted, digest, mapped
 
 T = "2026-12-idea"
 MIXED = "\ufeff\r\n# 雨后的河堤\r\n\r\n## 沿堤走\r\n\r\n我走了四十分钟。\r\n\r\n## 回程\r\n\r\n天黑前到家。\r\n".encode()
@@ -21,9 +21,11 @@ class PreparedCase(ImportCase):
         self.original = self.folder() / ORIGINAL
 
     def submit(self, stage: str, slug: str, **changes) -> dict:
-        """导入稿的大纲要逐个对应原稿标题，其余阶段沿用默认正文。"""
+        """导入稿的大纲要逐个对应原稿标题，正文照抄保留的部分，其余阶段沿用默认正文。"""
         if (stage, slug) == ("outline", S):
             changes.setdefault("content", mapped(["沿堤走"]))
+        if (stage, slug) == ("write", S):
+            changes.setdefault("content", adapted(MIXED, ["沿堤走"]))
         return super().submit(stage, slug, **changes)
 
     def expected(self) -> dict:
@@ -207,7 +209,8 @@ class ImportHandoffTests(HandoffCase):
                     for private in (SENTENCE, ORIGINAL, MARK, prepared["article"]["original"]["sha256"]):
                         self.assertNotIn(private, sent)
             self.submit(stage, **({"content": titled_outline(("计时 | edit",), ("对照 | edit",), ("复测 | edit",))}
-                                  if stage == "outline" else {}))
+                                  if stage == "outline" else
+                                  {"content": "".join(SECTIONS.values())} if stage == "write" else {}))
 
 
 if __name__ == "__main__":

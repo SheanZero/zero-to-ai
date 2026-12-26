@@ -1,6 +1,6 @@
 # 写作与安装回归
 
-[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R06 建栏](#r06) · [R07 导入](#r07) · [R08 导航](#r08) · [R09–R11 预研、讨论与查证](#r09) · [R12 大纲](#r12) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
+[R04 安装与调用](#r04) · [R05 阶段交接](#r05) · [R06 建栏](#r06) · [R07 导入](#r07) · [R08 导航](#r08) · [R09–R11 预研、讨论与查证](#r09) · [R12 大纲](#r12) · [R13 起稿](#r13) · [R14 润色](#r14) · [R02、R03 验收用例](../../specs/2026-12-16-writing-core/validation.md) · [26 项能力、15 个旧脚本和 32 步差异](differences.md) · [写作蓝图](../../study/fan.md) · [新版完整样例](#v23)
 
 在当前工作树根运行下列**测试命令**。需本地 Git 历史、Python 3.9+ 标准库及[文件系统支持](../../specs/tech-stack.md)。所有写作进程只在 `/tmp` 的一次性合成专栏中执行，保留调用者的工作目录，使用安装副本中 `szw_core/cli.py` 的绝对路径。不要从仓库根对所有 `tests/` 通用发现，也不要在新树直接执行冻结基线。
 
@@ -15,7 +15,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 ```
 
-第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 56 项，R07 的 51 项，R08 的 35 项，R09 的 56 项，R10 的 49 项，R11 的 74 项，以及 R12 的 56 项，预期 624 项。R11 及以前的 557 项全部保留。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 56 项，R07 的 51 项，R08 的 35 项，R09 的 56 项，R10 的 49 项，R11 的 74 项，R12 的 56 项，以及 R13 的 136 项和 R14 的 33 项，预期 793 项。R12 及以前的 624 项全部保留。子类复跑的用例按执行次数计数。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
 
 <a id="r06"></a>
 
@@ -60,7 +60,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r07*.py' -v
 | V15 | [样例 C](test_r07_sample_c.py) | 逐次移走 01–03、只改 S2、原件始终可回查 |
 | V16，V17、V18 夹具 | [入口文档](test_r07_docs.py) | 导入说明、共用约束、缺前置即停、命令目录与对话夹具自检 |
 
-R07 覆盖建文时的原件保存、来源与方式记录、讨论承接和前置门禁。讨论提交时改方式和范围、查证按方式使用原稿见 [R09–R11](#r09)。仍留给后续单元的四项也列在那里。
+R07 覆盖建文时的原件保存、来源与方式记录、讨论承接和前置门禁。讨论提交时改方式和范围、查证按方式使用原稿见 [R09–R11](#r09)。仍留给后续单元的几项也列在那里。
 
 对话层的 V17、V18 使用[合成初稿和应答脚本](fixtures/r07/)在本机另开受限会话实走，模拟结果不计入通过。Codex 和 Antigravity 未做对话层实测。
 
@@ -114,7 +114,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r11*.py' -v
 
 对话层的 V09–V11、V20–V22、V34–V37 用 [`r09_flow.py`](r09_flow.py)、[`r10_flow.py`](r10_flow.py)、[`r11_flow.py`](r11_flow.py) 按用例在 `/tmp` 生成处于所需状态的合成专栏，原话和材料取自[预研](fixtures/r09/dialogue.json)、[讨论](fixtures/r10/dialogue.json)和[查证](fixtures/r11/dialogue.json)夹具，在本机另开受限会话实走。模拟结果不计入通过，Codex 和 Antigravity 未做对话层实测。
 
-留给后续单元的有写稿、审稿按方式和范围使用原件（R13、R14、R17），范围外逐字保留（R13、R14），原件进入交接材料（须另行决定），以及灵感收集（R21）和证据库有效范围（R25）。
+写稿按方式使用原稿和范围外逐字保留见 [R13](#r13)、[R14](#r14)。留给后续单元的有审稿按方式和范围使用原件（R17），还原原标题级别（R19），原件进入交接材料（须另行决定），以及灵感收集（R21）和证据库有效范围（R25）。
 
 <a id="r12"></a>
 
@@ -137,6 +137,42 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r12*.py' -v
 | V21、V22 | [项目记录](test_r12_records.py) | 记录与实现一致，基线标识全部保留 |
 
 对话层的 V17–V20 和 M2 用 [`r12_flow.py`](r12_flow.py) 在 `/tmp` 生成合成专栏，原话和材料取自[夹具](fixtures/r12/dialogue.json)。
+
+<a id="r13"></a>
+
+## R13 起稿与逐节协作
+
+按[本批验收](../../specs/2026-12-26-drafting-polish/validation.md)核对。脚本用例在 `/tmp` 建合成专栏。R13 的验收状态以[路线图](../../specs/roadmap.md)为准。
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r13*.py' -v
+```
+
+| 用例 | 文件 | 核对内容 |
+|---|---|---|
+| V01–V03 | [缺节稿](test_r13_drafting.py) | `partial`、状态 `drafting`、下一步、方式建议和拒绝零写入 |
+| V04、V05 | [按节插入](test_r13_sections.py) | 按 03 的先后插入，其余字节不变，错误节号和版本拒绝 |
+| V06–V08 | [局部修改](test_r13_partial.py) | 标题下移，保留文字逐字比较，四条提交路径一致 |
+| V09、V10 | [衔接改动](test_r13_bridges.py) | 声明、确认、定位、撤回和记录 |
+| V11–V13 | [快照](test_r13_history.py) | 补存、取回、恢复和故障回滚 |
+| V14、V15 | [交接](test_r13_handoff.py) | 承诺、读者收获和方式，查证和审稿不变 |
+| V16、V17，V20–V22 夹具 | [入口文档](test_r13_docs.py) | 入口要求、示例实际提交、触发样例和发行清单 |
+| V27、V28 | [项目记录](test_r13_records.py) | 记录与实现一致，基线标识全部保留 |
+
+<a id="r14"></a>
+
+## R14 保留原意的润色
+
+```sh
+python3 -B -m unittest discover -s tests/writing -p 'test_r14*.py' -v
+```
+
+| 用例 | 文件 | 核对内容 |
+|---|---|---|
+| V18、V19 | [比对](test_r14_check.py) | `check` 四组与手写预期一致，只提示，不写盘 |
+| V23、V24，V25、V26 夹具 | [润色规则](test_r14_docs.py) | 规则覆盖要求，示例实际提交，不带入上游内容，夹具自检 |
+
+对话层的 V20–V22、V25、V26 用 [`r13_flow.py`](r13_flow.py) 在 `/tmp` 生成合成专栏，原话和材料取自[夹具](fixtures/r13/dialogue.json)，在本机另开受限会话实走。模拟结果不计入通过，Codex 和 Antigravity 未做对话层实测。
 
 <a id="r04"></a>
 
@@ -195,7 +231,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r05*.py' -v
 | V08、V09 | [column](test_r03_column.py)、[reading](test_r03_reading.py) | 显式标识、当前文章目录、暂停记录和唯一候选依序核实。歧义或跨文件冲突 9，坏表不可当空表 |
 | V10 | [artifacts](test_r03_artifacts.py)、[reading](test_r03_reading.py) | C/S 编号与组合，章节调序，定位 S2。拒绝重复、歧义和错误引用，过滤代码围栏及示例 |
 | V10、V18、V31 | [gates](test_r03_gates.py) | F04–F06 普通提交和手改重验都要求主旨唯一且非空，识别紧邻中英文的待补来源标记，同时核对论点图和分节的证据引用 |
-| V11、V12 | [rules](test_r03_rules.py)、[reading](test_r03_reading.py) | 11 态转换、两种终态、同内容不重复、重做和手改后的过期集合。未开发入口仅验核心规则 |
+| V11、V12 | [rules](test_r03_rules.py)、[reading](test_r03_reading.py) | 12 态转换、两种终态、同内容不重复、重做和手改后的过期集合。未开发入口仅验核心规则 |
 | V13、V26 | [versions](test_r03_versions.py)、[pipeline](test_r03_pipeline.py)、[actions](test_r03_actions.py) | 缺失或错用版本 10。逐个换根、文章、阶段、操作、范围、输入和目标是否存在。提交和弃稿双向错用均拒绝，正确版本能跨工作目录提交 |
 | V14、V15、V16 | [actions](test_r03_actions.py)、[transactions](test_r03_transactions.py)、[storage](test_r03_storage.py) | 配置、建文和归档失败还原。素材移动前读盘确认三项登记，抢建、替换、并发及中断不丢原件，不重复关联 |
 | V17 | [install](test_r03_install.py) | 移动安装目录后十包与两项独立请求仍可用。缺少核心或模块被链接时不转调环境中的其他版本 |

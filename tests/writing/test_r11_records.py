@@ -53,11 +53,11 @@ class RecordTests(DocumentCase):
             text = current(name)
             with self.subTest(file=name):
                 self.check(text, "预研", "`updated_claims`" if name != "specs/mission.md" else "逐字保留",
-                           "R13、R14、R17", "逐字保留（R13、R14）", "须另行决定")
+                           "（R17）", "（R19）", "须另行决定")
         for name in ("CLAUDE.md", "AGENTS.md"):
-            self.check(read(ROOT / name), "`updated_claims`", "`scout`", "`.zero/scouting/", "R13, R14, R17",
-                       "R13, R14", "needs its own decision", "only in an ordinary `commit discuss`", "`Conflict`")
-        self.check(read(ROOT / "README.md"), "recent angles", "R13, R14, R17", "`.zero/scouting/`", "separate decision")
+            self.check(read(ROOT / name), "`updated_claims`", "`scout`", "`.zero/scouting/", "(R17)",
+                       "(R19)", "needs its own decision", "only in an ordinary `commit discuss`", "`Conflict`")
+        self.check(read(ROOT / "README.md"), "recent angles", "(R17)", "(R19)", "`.zero/scouting/`", "separate decision")
 
     def test_v38_handoff_note_opens_with_this_batch(self) -> None:
         text = read(ROOT / "work/HANDOFF.md")
@@ -126,10 +126,21 @@ class SuiteTests(DocumentCase):
     def test_v39_registered_count_is_the_discovered_count(self) -> None:
         files = {path.name: read(path) for path in HERE.glob("test_*.py")}
         found = self.names(files)
+        pending = [unittest.TestLoader().discover(str(HERE))]
+        loaded = []
+        while pending:
+            item = pending.pop()
+            (pending.extend if isinstance(item, unittest.TestSuite) else loaded.append)(item)
+        ids = {test.id() for test in loaded}
+        self.assertEqual(len(ids), len(loaded))
+        declared = {name.replace(".py:", ".") for name in found}
+        self.assertEqual(declared - ids, set())
+        # 子类会把继承来的用例再跑一次，它的方法体须是源码里声明过的那一个。
+        for test in loaded:
+            method = getattr(type(test), test.id().rpartition(".")[2])
+            self.assertIn(f"{method.__module__}.{method.__qualname__}", declared, test.id())
         line = next(p for p in paragraphs(read(TESTS)) if p.startswith("第一组在最终"))
-        self.assertIn(f"预期 {len(found)} 项", line)
-        loaded = unittest.TestLoader().discover(str(HERE)).countTestCases()
-        self.assertEqual(loaded, len(found))
+        self.assertIn(f"预期 {len(loaded)} 项", line)
         for unit in ("R09", "R10", "R11"):
             count = len([name for name in found if name.startswith(f"test_{unit.lower()}_")])
             with self.subTest(unit=unit):

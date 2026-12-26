@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 from hashlib import sha256
+from html import unescape
 from pathlib import Path
 import re
 
@@ -12,12 +13,17 @@ from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_
                     read_column, read_config, require_types, resolve_article, stage_settings)
 from common import (ORIGINAL, Problem, checked_directory, find_root, managed_document, nearest_root,
                     read_markdown, safe_path)
+import drafting
+import outline
 from rules import inspect_stages, require_stage
 import scouting
 from versions import issue, validate_scope, verify
 
 STAGES = tuple(FILES)
 CONFIRMED_STYLE = "Stable Patterns（作者已确认）"
+# 补存的快照不是写稿提交的结果，审稿对比作者手改时跳过。
+SAVED = ("manual", "kept")
+SNAPSHOT_HEAD = re.compile(r"\A<!--[ \t]*\r?\n(.*?)-->\r?\n(?:\r?\n)?", re.S)
 
 
 def _intent(key: str, label: str, entry: str | None, note: str, *, available: bool = True,
@@ -53,8 +59,9 @@ def catalog() -> dict:
                     needs_article=True),
             _intent("topic", "找选题", "/szw-research",
                     "从近期公开材料里找角度，须已建栏，不需要文章。没建栏或只想凭对话理想法时用 /szw-discuss。"),
-            _intent("polish", "润色", "/szw-write", "须有有效的正文。材料缺失、过期或有手改时，先按该稿的 next_action 处理。",
-                    needs_article=True, statuses=["draft_done", "review_failed", "review_passed"]),
+            _intent("polish", "润色", "/szw-write",
+                    "须有有效的正文，drafting 时只针对已写的节。材料缺失、过期或有手改时，先按该稿的 next_action 处理。",
+                    needs_article=True, statuses=["drafting", "draft_done", "review_failed", "review_passed"]),
             _intent("illustrate", "配图", None, "配图仍在规划中，目前没有可用命令。", available=False),
             _intent("review", "审稿", "/szw-review", "须有有效的正文。待返修的稿件先按该稿的 next_action 返修。",
                     needs_article=True, statuses=["draft_done"]),
@@ -70,6 +77,7 @@ def _inspect(root: Path, row: dict, article: dict, *, revalidate: str | None = N
     for stage, error in materials["errors"].items():
         if stage not in state["stale"] and stage != revalidate:
             raise Problem(9, f"{slug} 的 {error}")
+    materials["sections_written"], materials["sections_missing"] = drafting.coverage(materials, state)
     summary = {
         "slug": slug, "title": article["title"], "status": row["status"],
         "last_touched": row["last_touched"], **state,
@@ -114,7 +122,7 @@ def _detail(root: Path, cwd: Path, slug: str | None, *, stage: str | None = None
                                   revalidate=stage if action == "revalidate" else None)
     if stage is not None:
         require_stage(article, materials["files"], stage, action=action, section=section,
-                      preparing=True)
+                      preparing=True, partial=True)
     if stage != "review":
         # 过期或手改的 05 不得提供返修指令。完整报告含未确认的风格候选。
         invalid = "review" in summary["stale"] or "review" in summary["changed"]
@@ -130,11 +138,17 @@ def _detail(root: Path, cwd: Path, slug: str | None, *, stage: str | None = None
     metadata["approach"] = article.get("approach", APPROACHES[0])
     if "original_sha256" in article:
         metadata["original"] = _original(root, article)[0]
+    if outline.scoped(article):
+        metadata["bridges"] = article.get("bridges", [])
     return {**summary, "article": metadata, "artifacts": materials}
 
 
-def progress(root: Path, cwd: Path, view: str | None, slug: str | None) -> dict:
-    """核对两张表和元数据，活动稿按返修、暂停、上次触碰时间排序。"""
+def progress(root: Path, cwd: Path, view: str | None, slug: str | None, numbers: list[str] | None = None) -> dict:
+    """核对两张表和元数据，活动稿按返修、暂停、上次触碰时间排序。numbers 是命令行里给出的全部 --number。"""
+    if view == "history":
+        return history(root, resolve_article(root, cwd, slug)[0], numbers)
+    if numbers:
+        raise Problem(9, "--number 只用于 progress history，请核对视图。")
     view = view or ("article" if slug is not None else "active")
     if view == "article":
         return _detail(root, cwd, slug)
@@ -228,8 +242,8 @@ def _source(root: Path, slug: str) -> str:
     return content[:logs[-1].start() if logs else None].strip()
 
 
-def _history(root: Path, slug: str) -> dict:
-    """按序号找最新快照，文件系统改动时间不决定版本。"""
+def _snapshots(root: Path, slug: str) -> dict[int, str]:
+    """写稿快照的序号和文件名，按序号排列，不含 research- 快照。文件系统改动时间不决定版本。"""
     relative = f".zero/writing-history/{slug}"
     directory = checked_directory(root, relative)
     snapshots = {}
@@ -241,25 +255,66 @@ def _history(root: Path, slug: str) -> dict:
                 if number in snapshots:
                     raise Problem(9, f"{relative} 快照序号 {number} 重复，请核对历史。")
                 snapshots[number] = path.name
+    return dict(sorted(snapshots.items()))
+
+
+def _history(root: Path, slug: str) -> dict:
+    snapshots = _snapshots(root, slug)
     return {
-        "index": _text(root, f"{relative}/INDEX.md"),
+        "index": _text(root, f".zero/writing-history/{slug}/INDEX.md"),
         "latest": snapshots[max(snapshots)] if snapshots else None,
         "count": len(snapshots),
     }
 
 
-def _comparison(root: Path, slug: str, history: dict, materials: dict, config: dict) -> dict:
-    """将当前 04 和最近一次写稿在同一范围内对比，供作者核对手动修改。"""
+def _snapshot(root: Path, slug: str, name: str) -> dict:
+    """读出一份快照的说明和正文。说明与文件名互相核对，对不上就是损坏。"""
+    relative = f".zero/writing-history/{slug}/{name}"
+    found = re.fullmatch(r"([0-9]+)-(draft|polish|both|manual|kept)-(full|S[1-9][0-9]*)-"
+                         r"([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2})-([0-9]{2})\.md", name)
+    text = _text(root, relative) or ""
+    head = SNAPSHOT_HEAD.match(text)
+    notes = dict(re.findall(r"(?m)^([a-z_]+): (.*?)\r?$", head[1])) if head else {}
+    if (not found or not notes.get("diff_summary")
+            or [notes.get(key) for key in ("mode", "target", "timestamp")]
+            != [found[2], found[3], f"{found[4]}T{found[5]}-{found[6]}"]):
+        raise Problem(9, f"{relative} 的文件名或开头说明已损坏，请还原该快照后重试。")
+    return {"number": int(found[1]), "mode": found[2], "target": found[3],
+            "when": f"{found[4]} {found[5]}:{found[6]}", "summary": unescape(notes["diff_summary"]),
+            "content": text[head.end():]}
+
+
+def history(root: Path, slug: str, numbers: list[str] | None) -> dict:
+    """列出写稿快照，给出序号时返回该份正文。只读，恢复由作者确认后走普通写稿提交。"""
+    if numbers and (len(numbers) > 1 or not re.fullmatch(r"0*[1-9][0-9]*", numbers[0])):
+        raise Problem(9, "--number 只接受一个正整数，请用 progress history 列出的序号。")
+    snapshots = _snapshots(root, slug)
+    if numbers:
+        number = int(numbers[0])
+        if number not in snapshots:
+            raise Problem(9, f"{slug} 的快照 {numbers[0]} 不存在，请核对 --number，不带它可列出全部序号。")
+        return {"slug": slug, "snapshot": _snapshot(root, slug, snapshots[number])}
+    rows = [_snapshot(root, slug, name) for name in snapshots.values()]
+    # 换机器时后来的快照可能没有带过来，索引里有记录而文件不在的序号要报告。
+    index = _text(root, f".zero/writing-history/{slug}/INDEX.md") or ""
+    listed = {int(number) for number in re.findall(r"(?m)^\| ([0-9]+) \|", index)}
+    return {"slug": slug, "count": len(rows), "missing": sorted(listed - snapshots.keys()),
+            "snapshots": [{key: value for key, value in row.items() if key != "content"} for row in rows]}
+
+
+def _comparison(root: Path, slug: str, materials: dict, config: dict) -> dict:
+    """将当前 04 和最近一次写稿提交在同一范围内对比，供作者核对手动修改。"""
     options = config.get("style_capture", {})
     enabled, threshold = options.get("enabled", True), options.get("diff_threshold_pct", 5)
-    latest = history["latest"]
+    written = [name for name in _snapshots(root, slug).values() if name.split("-")[1] not in SAVED]
+    latest = written[-1] if written else None
     if not enabled or not latest:
         return {"skip_reason": "已关闭风格采集" if not enabled else "尚无写稿快照"}
     relative = f".zero/writing-history/{slug}/{latest}"
     snapshot = _text(root, relative)
     if snapshot is None:
         raise Problem(9, f"{relative} 已变化，请重新准备审稿。")
-    previous = re.sub(r"\A<!--[ \t]*\r?\n.*?-->\r?\n(?:\r?\n)?", "", snapshot, count=1, flags=re.S)
+    previous = SNAPSHOT_HEAD.sub("", snapshot, count=1)
     current = materials["files"]["write"]
     section = re.match(r"^[0-9]+-[a-z]+-(S[1-9][0-9]*)-", latest)
     if section:
@@ -309,8 +364,9 @@ def other_column(root: Path, cwd: Path) -> dict:
     }
 
 
-def _context(root: Path, stage: str, article: dict, materials: dict, *, action: str, can_handoff: bool) -> dict:
-    """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。"""
+def _context(root: Path, stage: str, article: dict, materials: dict, *, action: str, can_handoff: bool,
+             written: bool) -> dict:
+    """按阶段挑选操作所需的材料。未授权的外部调用偏好不进入准备结果。written 表示所选范围的正文齐全。"""
     slug = article["slug"]
     config = read_config(root)
     editorial = _text(root, "EDITORIAL_CONTEXT.md")
@@ -338,10 +394,23 @@ def _context(root: Path, stage: str, article: dict, materials: dict, *, action: 
         context["history"] = history
         if stage == "write":
             context["confirmed_style"] = _confirmed_style(root)
-            context["mode_recommendation"] = "polish" if "write" in materials["files"] else "both"
+            context["mode_recommendation"] = "polish" if written else "both"
         else:
-            context["comparison"] = _comparison(root, slug, history, materials, config)
+            context["comparison"] = _comparison(root, slug, materials, config)
     return context
+
+
+def _original_draft(article: dict, materials: dict) -> None:
+    """给出可照抄的原文：标题已下移，保留段已套用记录的衔接改动。
+
+    03 没有 Original，或手工改过标记而对不上原稿时不返回。后一种由提交拒绝，准备仍可查看材料。
+    """
+    try:
+        parts = drafting.original_parts(article["original"]["content"], materials["outline"])
+    except Problem:
+        return
+    if parts is not None:
+        materials["original_draft"] = drafting.original_draft(drafting.bridged(parts, article["bridges"]))
 
 
 def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str = "commit",
@@ -367,12 +436,15 @@ def prepare(root: Path, cwd: Path, stage: str, slug: str | None, *, action: str 
     if action != "abort" and "original" in detail["article"]:
         # 签发版本后重读，正文与版本绑定的字节由末尾的 verify 保证一致。
         detail["article"]["original"] = _require_original(root, article)
+        if stage == "write" and outline.scoped(article):
+            _original_draft(detail["article"], materials)
     if stage == "discuss":
         repeat = rerun or detail["status"] != "created" or "write" in files
         detail["mode"] = "multi_round" if repeat else "first_round"
     can_handoff = action == "commit" and stage not in detail["changed"]
+    written = drafting.complete(materials["outline"], materials["draft"], detail["stale"], section)
     detail["context"] = (_context(root, stage, detail["article"], materials, action=action,
-                                  can_handoff=can_handoff) if action != "abort" else {})
+                                  can_handoff=can_handoff, written=written) if action != "abort" else {})
     if stage == "write" and "review" in files:
         # 返修仅带回第一部分审稿意见及解析出的结构化定位。
         report = files.pop("review")

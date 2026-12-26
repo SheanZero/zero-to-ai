@@ -129,6 +129,8 @@ class PartialTests(OlderCase):
     # 保留的节只写 Original。
     CURRENT = re.sub(r"(?ms)^(### §[23]\. [^\n]+\n- \*\*Original\*\*[^\n]+\n).*?(?=^###|\Z)", r"\1", TITLED)
 
+    WRITTEN = SECTIONS["S1"] + "## §2. 对照\n### 对照\n五秒。\n\n## §3. 复测\n### 复测\n再测一次。\n"
+
     def outlined(self) -> None:
         self.submit("discuss")
         self.submit("research")
@@ -142,7 +144,7 @@ class PartialTests(OlderCase):
 
     def test_v11_drafted_partial_article_is_not_handed_off(self) -> None:
         self.outlined()
-        self.submit("write")
+        self.submit("write", content=self.WRITTEN)
         self.adopt(OUTLINE)
         for stage, section in (("write", None), ("write", "S1"), ("review", None)):
             with self.subTest(stage=stage, section=section):

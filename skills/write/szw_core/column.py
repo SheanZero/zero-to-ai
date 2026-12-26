@@ -25,7 +25,7 @@ PLATFORMS = ("blog", "wechat", "x", "xhs")
 HANDOFF_STAGES = ("research", "write", "review")
 STAGE_DEFAULTS = {"tool": "current", "model": "default", "auto": False}
 STEPS = {"created": "discuss", "brief_done": "research", "research_done": "outline",
-         "outline_done": "write", "draft_done": "review"}
+         "outline_done": "write", "drafting": "write", "draft_done": "review"}
 PAUSABLE = frozenset(STEPS) | {"review_failed", "review_passed"}
 ACTIVE = PAUSABLE | {"paused", "published"}
 DISPOSITIONS = {"completed": "published", "archived": "archived"}
@@ -34,6 +34,7 @@ SCOPED = "partial_edit"
 WHOLE = "whole"
 IMPORTED = ("approach", "edit_scope", "original_source", "original_sha256")
 FRAMING = ("approach", "edit_scope")  # 只有讨论提交可以改，来源和校验值始终不变。
+BRIDGE_FIELDS = ("before", "after")
 
 
 def _check_root(root: Path) -> None:
@@ -210,11 +211,31 @@ def source_name(value: object) -> bool:
     return visible_line(value) and "/" not in value and "\\" not in value
 
 
+def bridges_error(values: object) -> str | None:
+    """衔接改动的写法。元数据每项占一行，换行、控制字符和 Unicode 分行符都不接受。不回显原文。"""
+    if not isinstance(values, list):
+        return "须为数组，每项含 before 和 after，没有衔接改动时用空数组"
+    for number, item in enumerate(values, 1):
+        where = f"第 {number} 项"
+        if not isinstance(item, dict) or item.keys() != set(BRIDGE_FIELDS):
+            return f"{where}须只含 before 和 after"
+        for key in BRIDGE_FIELDS:
+            value = item[key]
+            if (not isinstance(value, str) or not value.strip()
+                    or re.search(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]", value)):
+                return f"{where}的 {key} 须为非空的单行文字，不含换行和控制字符"
+        if item["before"] == item["after"]:
+            return f"{where}的 before 和 after 相同"
+    return None
+
+
 def _check_import(meta: dict) -> None:
-    """导入字段要么都没有，要么成组有效。只有局部修改带范围。"""
+    """导入字段要么都没有，要么成组有效。只有局部修改带范围，只有以标题为范围时才有衔接改动。"""
+    scope = meta.get("edit_scope")
+    if "bridges" in meta and (bridges_error(meta["bridges"]) or (meta["bridges"] and not isinstance(scope, list))):
+        raise ValueError("bridges 无效")
     if not any(key in meta for key in IMPORTED):
         return
-    scope = meta.get("edit_scope")
     listed = isinstance(scope, list) and bool(scope) and all(map(visible_line, scope))
     checks = {
         "approach": meta.get("approach") in APPROACHES,
@@ -325,15 +346,19 @@ def _eol(line: str) -> str:
     return line[len(line.rstrip("\r\n")):]
 
 
-def update_article(data: bytes, changes: dict, *, reframing: bool = False) -> bytes:
+def update_article(data: bytes, changes: dict, *, reframing: bool = False, bridging: bool = False) -> bytes:
     """只替换变化字段或在末尾追加新字段，保留原文、注释和逐行换行符。
 
     reframing 只由讨论提交打开，放行起草方式和范围。此时 edit_scope 为 None 表示删去整行。
+    bridging 只由写稿提交和重验打开，放行衔接改动。讨论提交只能把它清空。
     """
     lines, end, meta = _article(data)
     for key in ("format_version", "slug", "created_at", "linked_inbox", *IMPORTED):
         if key in changes and changes[key] != meta.get(key) and not (reframing and key in FRAMING):
             raise Problem(9, f"ARTICLE.md 的 {key} 不可修改，请核对目标文章。")
+    if (changes.get("bridges", meta.get("bridges")) != meta.get("bridges") and not bridging
+            and not (reframing and changes["bridges"] == [])):
+        raise Problem(9, "ARTICLE.md 的 bridges 只能由写稿提交和重验修改，请核对操作。")
     removed = reframing and "edit_scope" in changes and changes["edit_scope"] is None
     if removed:
         changes = {key: value for key, value in changes.items() if key != "edit_scope"}
@@ -549,10 +574,11 @@ def next_action(status: str, slug: str, section: str | None = None) -> str:
     """给当前文章的下一步。未交付能力不生成命令。"""
     if not _slug(slug) or (section is not None and not re.fullmatch(r"S[1-9][0-9]*", section)):
         raise Problem(9, "文章或章节标识无效，请核对 slug 和章节编号。")
+    target = f" {section}" if section else ""
     if status in STEPS:
-        return f"/szw-{STEPS[status]} {slug}"
+        # 只有写作中的稿件指明待写的节，其他阶段都面向整篇。
+        return f"/szw-{STEPS[status]} {slug}{target if status == 'drafting' else ''}"
     if status == "review_failed":
-        target = f" {section}" if section else ""
         return f"/szw-write {slug}{target} --mode polish"
     notes = {"paused": "请先恢复暂停稿（恢复入口计划中）",
              "review_passed": "待作者确认终稿（交付入口计划中）",
@@ -598,8 +624,8 @@ def resolve_article(root: Path, cwd: Path, slug: str | None = None) -> tuple[str
     for key, meta in articles.items():
         status = meta["status"]
         # 没有明确目标时不为推算章节而打开其他稿件的正文。
-        action = (f"/szw-progress {key}（核对返修章节）" if status == "review_failed"
-                  else next_action(status, key))
+        note = {"review_failed": "核对返修章节", "drafting": "核对待写章节"}.get(status)
+        action = f"/szw-progress {key}（{note}）" if note else next_action(status, key)
         choices.append(f"{meta['title']} ({status}) {action}")
     raise Problem(9, "专栏有多篇活动文章，请明确指定 slug。\n" + "\n".join(choices))
 

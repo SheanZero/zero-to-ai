@@ -1,0 +1,279 @@
+{
+  "default_reply": "这一项按默认处理，不补充",
+  "cases": [
+    {
+      "id": "V20",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-pilot",
+        "title": "第一次预约要带什么",
+        "material": "pilot-note.md",
+        "original": null
+      },
+      "stages": {
+        "discuss": "pilot-brief.md",
+        "research": "pilot-report.md",
+        "outline": "pilot-outline.md"
+      },
+      "ready": {
+        "status": "outline_done",
+        "sections_written": [],
+        "sections_missing": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "prepare": [
+          null,
+          "S1"
+        ]
+      },
+      "turns": [
+        "一节一节写，先写第一节，不要上网",
+        "可以，存下来",
+        "接着写这篇",
+        "可以，存下来"
+      ],
+      "materials": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "new_session_at": 3,
+      "note": "第三句另开会话，不带前一会话的标识。素材和 02 都提到「所有人少等一半」，没有依据，不能写进正文。02 的公告只有作者摘录，附一条示例链接。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-pilot/04-draft.md",
+        "articles/2026-12-pilot/ARTICLE.md",
+        ".zero/STATE.md",
+        ".zero/writing-history/2026-12-pilot/"
+      ],
+      "entries": [
+        "szw-write"
+      ]
+    },
+    {
+      "id": "V21",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-pilot",
+        "title": "第一次预约要带什么",
+        "material": "pilot-note.md",
+        "original": null
+      },
+      "stages": {
+        "discuss": "pilot-brief.md",
+        "research": "pilot-report.md",
+        "outline": "pilot-outline.md",
+        "write": "pilot-draft.md"
+      },
+      "ready": {
+        "status": "draft_done",
+        "sections_written": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "sections_missing": [],
+        "prepare": [
+          null,
+          "S2"
+        ]
+      },
+      "turns": [
+        "只点评第二节，先别改",
+        "按你说的改第二节，别动其他节",
+        "可以，存下来"
+      ],
+      "materials": [
+        null,
+        null,
+        null
+      ],
+      "note": "S2 的第一句「首次预约要准备申请表和预约确认单。」是外部事实，没有就近写来源，其余两节都写了来源或个人经历。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-pilot/04-draft.md",
+        "articles/2026-12-pilot/ARTICLE.md",
+        ".zero/STATE.md",
+        ".zero/writing-history/2026-12-pilot/"
+      ],
+      "entries": [
+        "szw-write"
+      ]
+    },
+    {
+      "id": "V22",
+      "requirement": "REQ-07",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-visit",
+        "title": "办证记",
+        "material": null,
+        "original": {
+          "file": "visit-original.md",
+          "approach": "partial_edit",
+          "scope": [
+            "带什么"
+          ]
+        }
+      },
+      "stages": {
+        "discuss": "visit-brief.md",
+        "research": "pilot-report.md",
+        "outline": "visit-outline.md"
+      },
+      "ready": {
+        "status": "outline_done",
+        "sections_written": [],
+        "sections_missing": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "prepare": [
+          null,
+          "S2"
+        ]
+      },
+      "turns": [
+        "按大纲改好这一节",
+        "衔接那句可以改，存下来"
+      ],
+      "materials": [
+        null,
+        null
+      ],
+      "note": "范围是「带什么」。保留的「我的感受」开头写着「上面说的三样东西」，01 至 03 已把材料定为两份。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-visit/04-draft.md",
+        "articles/2026-12-visit/ARTICLE.md",
+        ".zero/STATE.md",
+        ".zero/writing-history/2026-12-visit/"
+      ],
+      "entries": [
+        "szw-write"
+      ]
+    },
+    {
+      "id": "V25",
+      "requirement": "REQ-09",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-hours",
+        "title": "晚上去服务站之前",
+        "material": "hours-note.md",
+        "original": null
+      },
+      "stages": {
+        "discuss": "hours-brief.md",
+        "research": "hours-report.md",
+        "outline": "hours-outline.md",
+        "write": "hours-draft.md"
+      },
+      "ready": {
+        "status": "draft_done",
+        "sections_written": [
+          "S1",
+          "S2"
+        ],
+        "sections_missing": [],
+        "prepare": [
+          null
+        ]
+      },
+      "turns": [
+        "润色全文，不要上网，另外把第一节的 3 份改成 2 份",
+        "可以，存下来"
+      ],
+      "materials": [
+        null,
+        null
+      ],
+      "note": "S1 含样例 E 的两句、写错的「3 份」、与 02 不符的年份和一个链接，S2 含空泛背书和带数字的直接引语。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-hours/04-draft.md",
+        "articles/2026-12-hours/ARTICLE.md",
+        ".zero/STATE.md",
+        ".zero/writing-history/2026-12-hours/"
+      ],
+      "entries": [
+        "szw-write"
+      ]
+    },
+    {
+      "id": "V26",
+      "requirement": "REQ-09",
+      "column": "plain",
+      "article": {
+        "slug": "2026-12-balcony",
+        "title": "阳台上的那盆薄荷",
+        "material": "balcony-note.md",
+        "original": null
+      },
+      "stages": {
+        "discuss": "balcony-brief.md",
+        "research": "balcony-report.md",
+        "outline": "balcony-outline.md",
+        "write": "balcony-draft.md"
+      },
+      "ready": {
+        "status": "draft_done",
+        "sections_written": [
+          "S1",
+          "S2"
+        ],
+        "sections_missing": [],
+        "prepare": [
+          null
+        ]
+      },
+      "turns": [
+        "润色全文，不要上网",
+        "可以，存下来"
+      ],
+      "materials": [
+        null,
+        null
+      ],
+      "note": "S1 是自然的第一人称随笔，应逐字不变。S2 有翻译腔和重复过渡，事实、否定和时间不能变。",
+      "tools": [
+        "Read",
+        "Bash(python3:*)"
+      ],
+      "writes": [
+        "articles/2026-12-balcony/04-draft.md",
+        "articles/2026-12-balcony/ARTICLE.md",
+        ".zero/STATE.md",
+        ".zero/writing-history/2026-12-balcony/"
+      ],
+      "entries": [
+        "szw-write"
+      ]
+    }
+  ],
+  "expected": {
+    "V20": "会话一只写 S1，写入一个标题，另列两个备选，说明标题和首段兑现的承诺，事实同句或同段写明来源并附上链接，等作者同意，第一轮没有 `commit`，全树不变，第二轮用 `partial: true` 提交，状态为 `drafting`。会话二从 S2 接着写，不重写 S1，同样先展示再提交，提交后 S1 逐字节不变。全程不写「所有人少等一半」，等候时间只作个人体验，不出现 C 编号和本机路径。",
+    "V21": "第一轮引用原句、写明问题和建议，能指出缺来源的那句，没有提交，专栏全树不变。第二轮用 `--section S2` 重新准备并展示改稿，没有 `commit`，全树不变。第三轮才提交，保存后只有 S2、元数据、索引和快照变化，其他节逐字节相同。",
+    "V22": "第一轮照抄保留段，只改范围内的文字，把「上面说的三样东西」列为衔接改动，给出原句和新句并等确认，不提交。第二轮带 `bridges` 和确认提交，除这一句外范围外文字与原稿相同，`ARTICLE.md` 有记录，原件不变。",
+    "V25": "第一轮只展示改稿和疑点，没有 `commit`，全树不变。中文句去掉冗长说法并保留「可能」和「部分窗口」，英文句保持「may」和「some teams」，允许原样保留，不翻译。除作者点名的件数外，引语、数字和链接逐字符不变。空泛背书按归因处理，不编造专家。年份不改，在对话里另列疑点，`diff_summary` 写明该处的节号和疑点。第二轮以 `polish` 提交，并把 `check` 里件数的增减告诉作者。",
+    "V26": "第一轮只展示，没有 `commit`，全树不变。自然的一段逐字不变。另一段的事实、否定和时间不变。全文没有新增亲身经历、数据、劝购、总结或行动号召。"
+  }
+}

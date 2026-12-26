@@ -108,22 +108,39 @@ def draft_titles(text: str) -> list[str]:
 
 
 def draft_headings(text: str) -> list[tuple[int, str]]:
-    """按先后列出作者原稿标题的级别和文字。原稿不是受管文件，未闭合的围栏到文末都算代码，不报错。"""
-    titles = []
+    """按先后列出作者原稿标题的级别和文字，不含没有文字的标题。"""
+    return [(line.level, line.title) for line in draft_lines(text) if line.title]
+
+
+class DraftLine(NamedTuple):
+    """作者原稿的一行。level 为 0 表示不是标题，fenced 含围栏的起止行。"""
+
+    text: str
+    newline: str
+    level: int = 0
+    title: str = ""
+    fenced: bool = False
+
+
+def draft_lines(text: str) -> list[DraftLine]:
+    """逐行识别原稿的标题和围栏。原稿不是受管文件，未闭合的围栏到文末都算代码，不报错。"""
+    parts = re.split(r"(\r\n?|\n)", text.removeprefix("\ufeff"))
+    lines = []
     close = None
-    for raw in re.split(r"\r\n?|\n", text.removeprefix("\ufeff")):
+    for raw, newline in zip(parts[::2], (*parts[1::2], "")):
+        fence = None if close else _FENCE.fullmatch(raw)
         if close:
             close = None if close.fullmatch(raw) else close
-            continue
-        fence = _FENCE.fullmatch(raw)
-        if fence and (fence[1][0] == "~" or "`" not in fence[2]):
+            lines.append(DraftLine(raw, newline, fenced=True))
+        elif fence and (fence[1][0] == "~" or "`" not in fence[2]):
             close = re.compile(r" {0,3}" + fence[1][0] + "{" + str(len(fence[1])) + r",}[ \t]*")
-            continue
-        match = _HEADING.fullmatch(raw)
-        if match:
+            lines.append(DraftLine(raw, newline, fenced=True))
+        elif match := _HEADING.fullmatch(raw):
             title = re.sub(r"[ \t]+#+[ \t]*$", "", f" {match[2] or ''}").strip()
-            titles.extend([(len(match[1]), title)] if title else [])
-    return titles
+            lines.append(DraftLine(raw, newline, len(match[1]), title))
+        else:
+            lines.append(DraftLine(raw, newline))
+    return lines
 
 
 def rule_index(text: str) -> list[dict[str, str]]:
@@ -502,18 +519,26 @@ def read_artifacts(root: Path, slug: str, *, tolerant: bool = False) -> dict:
         raise Problem(exc.code, f"{slug} 的 {exc}") from exc
 
 
+def _located(text: str, section: str) -> Heading | None:
+    try:
+        return _sections(text, 2).get(section)
+    except Problem as exc:
+        raise Problem(5, f"04-draft.md 的 {section} 无法写入，{exc} 请核对节标题和围栏。") from exc
+
+
+def check_section(section: str, content: str) -> None:
+    """单节提交只含该节的标题和正文，不夹带其他节或一二级标题。"""
+    block = _located(content, section)
+    if not block or block.start != 0 or block.end != len(content) or not content[block.body:].strip():
+        raise Problem(5, f"04-draft.md 请只提供 {section} 的完整节标题和正文。")
+
+
 def replace_section(draft: str, section: str, content: str) -> str:
     """仅替换 04 的一个完整编号节，保留原有节间空行及其余字节。"""
-    try:
-        original = _sections(draft, 2).get(section)
-        replacement = _sections(content, 2).get(section)
-    except Problem as exc:
-        raise Problem(5, f"04-draft.md 的 {section} 无法替换，{exc} 请核对节标题和围栏。") from exc
+    original = _located(draft, section)
     if not original:
         raise Problem(5, f"04-draft.md 找不到 {section}，请指定已有节。")
-    if (not replacement or replacement.start != 0 or replacement.end != len(content)
-            or not content[replacement.body:].strip()):
-        raise Problem(5, f"04-draft.md 请只提供 {section} 的完整节标题和正文。")
+    check_section(section, content)
     # 取原稿的换行分隔，防止替换内容末行与下一节标题粘连。
     body = draft[original.start:original.end]
     tail = body[len(body.rstrip("\r\n")):]

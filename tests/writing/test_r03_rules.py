@@ -32,23 +32,28 @@ BODY = {
     "review": "## §1 Phase 1 — 通过\n",
 }
 FAIL = "#### I1 · HIGH · `fact` · `S2 §3`\n"
-ORDER = ("created", "brief_done", "research_done", "outline_done", "draft_done",
+ORDER = ("created", "brief_done", "research_done", "outline_done", "drafting", "draft_done",
          "review_failed", "review_passed", "paused", "published", "completed", "archived")
 
 # 列的顺序同 ORDER。+ 表示存在满足条件的操作，含同阶段重做。暂停行逐一保存原状态。
 MATRIX = {
-    "created":       ".+.....+..+",
-    "brief_done":    ".++....+..+",
-    "research_done": ".+++...+..+",
-    "outline_done":  ".++++..+..+",
-    "draft_done":    ".+++++++..+",
-    "review_failed": ".+++++++..+",
-    "review_passed": ".++++++++.+",
-    "paused":        "+++++++....",
-    "published":     ".........+.",
-    "completed":     "...........",
-    "archived":      "...........",
+    "created":       ".+......+..+",
+    "brief_done":    ".++.....+..+",
+    "research_done": ".+++....+..+",
+    "outline_done":  ".+++++..+..+",
+    "drafting":      ".+++++..+..+",
+    "draft_done":    ".+++.++++..+",
+    "review_failed": ".+++.++++..+",
+    "review_passed": ".+++.+++++.+",
+    "paused":        "++++++++....",
+    "published":     "..........+.",
+    "completed":     "............",
+    "archived":      "............",
 }
+# 没写齐的 04 只有第一节。每个状态进入时已有的稿件数，未列出的五份都有。
+PART = BODY["write"].partition("## §2.")[0]
+WRITTEN = {"created": 0, "brief_done": 1, "research_done": 2, "outline_done": 3, "drafting": 4, "draft_done": 4}
+STAGE = dict(zip(ORDER[1:8], ("discuss", "research", "outline", "write", "write", "review", "review")))
 
 
 def digest(raw: str) -> str:
@@ -63,8 +68,10 @@ def fixture(status: str, original: str = "draft_done") -> tuple[dict, dict]:
         meta["paused_from"] = original
         status = original
     files, records, hashes = {}, {}, {}
-    for name in tuple(BODY)[:min(ORDER.index(status), 5)]:
+    for name in tuple(BODY)[:WRITTEN.get(status, 5)]:
         raw = FAIL if name == "review" and status == "review_failed" else BODY[name]
+        if name == "write" and status == "drafting":
+            raw = PART
         files[name] = raw
         records[name] = {"sha256": digest(raw), "dependencies": dict(hashes)}
         hashes[name] = digest(raw)
@@ -77,10 +84,10 @@ def fixture(status: str, original: str = "draft_done") -> tuple[dict, dict]:
 
 def attempt(meta: dict, files: dict, target: str) -> dict:
     """每条边均尝试实际操作。重做时改变候选，防止被幂等分支掩盖。"""
-    if meta["status"] != "paused" and target in ORDER[1:7]:
-        stage = tuple(BODY)[min(ORDER.index(target), 5) - 1]
-        raw = FAIL if target == "review_failed" else BODY[stage]
-        return advance(meta, files, stage, raw + "补充\n", confirmed=True,
+    if meta["status"] != "paused" and target in STAGE:
+        stage = STAGE[target]
+        raw = {"review_failed": FAIL, "drafting": PART}.get(target, BODY[stage])
+        return advance(meta, files, stage, raw + "补充\n", confirmed=True, partial=target == "drafting",
                        passed=(target == "review_passed") if stage == "review" else None)
     return transition(meta, files, target, confirmed=True, ready_platforms=PLATFORMS)
 
@@ -93,14 +100,14 @@ class RulesTests(unittest.TestCase):
         self.assertIn(SLUG, str(caught.exception))
 
     def test_v11_matrix(self) -> None:
-        self.assertEqual(ACTIVE, set(ORDER[:9]))
+        self.assertEqual(ACTIVE, set(ORDER[:10]))
         self.assertEqual(DISPOSITIONS, {"completed": "published", "archived": "archived"})
         self.assertEqual(tuple(MATRIX), ORDER)
         for source, row in MATRIX.items():
-            self.assertEqual(len(row), 11)
+            self.assertEqual(len(row), 12)
             for target, symbol in zip(ORDER, row):
                 with self.subTest(source=source, target=target):
-                    meta, files = fixture(source, target if target in ORDER[:7] else "draft_done")
+                    meta, files = fixture(source, target if target in ORDER[:8] else "draft_done")
                     before = deepcopy((meta, files))
                     if symbol == "+":
                         self.assertEqual(attempt(meta, files, target)["status"], target)
@@ -109,12 +116,12 @@ class RulesTests(unittest.TestCase):
                     self.assertEqual((meta, files), before)
 
     def test_v11_pause_resume_prerequisites(self) -> None:
-        for source in ORDER[:7]:
+        for source in ORDER[:8]:
             meta, files = fixture(source)
             pause = transition(meta, files, "paused")
             self.assertEqual(pause, {"status": "paused", "paused_from": source})
             meta.update(pause)
-            for target in ORDER[:7]:
+            for target in ORDER[:8]:
                 if target != source:
                     self.rejected(9, transition, meta, files, target)
             for stage in BODY:
@@ -125,6 +132,16 @@ class RulesTests(unittest.TestCase):
                 self.rejected(9, transition, meta, {}, source)
             del meta["paused_from"]
             self.rejected(9, transition, meta, files, source)
+
+    def test_r13_v03_a_paused_unfinished_draft_only_returns_to_drafting(self) -> None:
+        meta, files = fixture("paused", "drafting")
+        self.assertEqual(files["write"], PART)
+        for target in ORDER:
+            if target != "drafting":
+                self.rejected(9, transition, meta, files, target, confirmed=True, ready_platforms=PLATFORMS)
+        self.assertEqual(transition(meta, files, "drafting"), {"status": "drafting", "paused_from": None})
+        for changed in (BODY["write"], PART + "补一句\n"):
+            self.rejected(9, transition, meta, {**files, "write": changed}, "drafting")
 
     def test_v11_publishing_requires_current_review_approval_and_all_platforms(self) -> None:
         meta, files = fixture("review_passed")

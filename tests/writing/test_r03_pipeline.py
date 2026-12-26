@@ -112,10 +112,10 @@ class PipelineTests(PipelineCase):
         history = self.root / HISTORY
         index = (history / "INDEX.md").read_text(encoding="utf-8")
         snapshots = sorted(history.glob("[0-9]*.md"))
-        self.assertEqual(len(snapshots), 4)
-        for path, prefix, body in zip(snapshots, ("01-draft-full-", "02-draft-S2-",
-                                                 "03-polish-S2-", "04-polish-full-"),
-                                      (DRAFT, REDRAFT, REPAIR, POLISHED)):
+        self.assertEqual(len(snapshots), 5)
+        for path, prefix, body in zip(snapshots, ("01-draft-full-", "02-draft-S2-", "03-polish-S2-",
+                                                 "04-kept-full-", "05-polish-full-"),
+                                      (DRAFT, REDRAFT, REPAIR, DRAFT.replace(SECTIONS["S2"], REPAIR), POLISHED)):
             self.assertTrue(path.name.startswith(prefix), path.name)
             minute = datetime.strptime(path.stem[len(prefix):], "%Y-%m-%dT%H-%M")
             self.assertLessEqual(started - timedelta(minutes=1), minute)
@@ -146,7 +146,13 @@ class PipelineTests(PipelineCase):
         self.submit("outline", verdict="weak_section_unresolved", code=5)
         self.submit("outline", content=OUTLINE.replace("C1 + C2", "C9"), code=9)
         self.submit("outline")
-        self.command(*arguments("write", section="S2", prepare=True), code=9)
+        self.command(*arguments("write", section="S2", prepare=True))
+        for stage in ("research", "outline"):
+            path = self.article / FILES[stage]
+            original = path.read_bytes()
+            path.write_bytes(original + "手改。\n".encode())
+            self.command(*arguments("write", section="S2", prepare=True), code=9)
+            path.write_bytes(original)
         for stage, mode in (("research", "draft"), ("outline", "polish")):
             args, data = self.request("write", mode=mode)
             path = self.article / FILES[stage]
@@ -427,7 +433,10 @@ class PipelineTests(PipelineCase):
             self.assertEqual(result["next_action"], f"/szw-{next_stage} {S}")
             after = snapshot(self.root)
             changed = {p for p in saved.keys() | after.keys() if saved.get(p) != after.get(p)}
-            self.assertEqual(changed, {self.state, self.article / "ARTICLE.md"})
+            history = self.root / HISTORY
+            manual = {history / "INDEX.md", *history.glob("02-manual-full-*.md")} if stage == "write" else set()
+            self.assertEqual(len(manual), 2 if stage == "write" else 0)
+            self.assertEqual(changed, {self.state, self.article / "ARTICLE.md", *manual})
             if stage == "discuss":
                 # 手改接在最后一条主张后面，02 须照抄新的 C2。
                 claim = self.prepare("research")["artifacts"]["claims"]["C2"]

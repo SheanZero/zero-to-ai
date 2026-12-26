@@ -12,7 +12,7 @@ import column  # noqa: E402
 
 S = "2026-12-river"
 FIELDS = {"key", "label", "available", "entry", "needs_article", "statuses", "note"}
-DRAFTED = ["draft_done", "review_failed", "review_passed"]
+DRAFTED = ["drafting", "draft_done", "review_failed", "review_passed"]
 INTENTS = [
     ("progress", "问进度", True, "/szw-progress", False, None),
     ("continue", "继续写", True, None, True, None),

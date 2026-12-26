@@ -9,7 +9,7 @@ from unicodedata import normalize
 from urllib.parse import urlsplit
 
 import artifacts
-from common import Problem
+from common import Problem, is_blank
 import outline
 import reading
 import rules
@@ -142,15 +142,25 @@ def _feedback(report: str, parsed: dict, scope: list[str] | None) -> list[str]:
     return result
 
 
+def _brief(text: str) -> dict[str, str]:
+    """01 的承诺和读者收获。升级前确认的旧 01 可能没有这两节，没有就不带。"""
+    found = {}
+    for key, title in (("promise", "Promise"), ("payoff", "Reader Payoff")):
+        blocks = [text[h.body:h.end].strip() for h in artifacts.headings(text) if h.title == title]
+        if len(blocks) == 1 and not is_blank(blocks[0]):
+            found[key] = blocks[0]
+    return found
+
+
 def _slice(text: str, partial: bool) -> str:
     return (outline.without_original(text) if partial else text).strip()
 
 
 def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
-           selected: list[str] | None, kind: dict) -> dict:
+           selected: list[str] | None, kind: dict, mode: str | None = None) -> dict:
     """只在确认提交前置后调用。重写时不将失效稿、手改或历史快照当作依据。
 
-    kind 是当前文章的题材，只取名称和说明，不带键名、其他题材或编辑规则。
+    kind 是当前文章的题材，只取名称和说明，不带键名、其他题材或编辑规则。mode 只用于写稿。
     """
     if stage == "research":
         claims = artifacts.parse_artifacts({"discuss": files["discuss"]})["claims"]
@@ -180,10 +190,13 @@ def select(root: Path, meta: dict, files: dict, stage: str, section: str | None,
         }
         if section:
             data["section"] = section
-        if "write" in valid:
-            data["draft"] = ("".join(item["content"] for sid, item in parsed["draft"].items() if sid in scope)
-                             if section or partial else valid["write"])
+        # 按节取材时可能还没写到所选的节，没有现稿就不带这一项。
+        if "write" in valid and (draft := "".join(
+                item["content"] for sid, item in parsed["draft"].items() if sid in scope)
+                if section or partial else valid["write"]):
+            data["draft"] = draft
         if stage == "write":
+            data.update(_brief(valid["discuss"]), mode=mode)
             if style := reading._confirmed_style(root):
                 data["style"] = style
             if "review" in valid and (feedback := _feedback(

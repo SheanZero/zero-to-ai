@@ -11,12 +11,12 @@
 | [`/szw-init`](../../szw-init/SKILL.md) | 在当前目录建栏，一个目录只能有一个专栏：确认定位、读者、题材、平台、语言和编辑规则，可从指定样稿提取习惯，经作者同意可只读参考其他专栏。已有专栏可单独预览和刷新双指引，覆盖手改块或删除废弃块须逐项确认。 | `init`、`inspect`、`guides` |
 | [`/szw-config`](../../szw-config/SKILL.md) | 查看、校验、设置或重置配置，整体替换题材清单，按阶段核对工具、模型和自动授权。 | `config` |
 | [`/szw-new-article`](../../szw-new-article/SKILL.md) | 按本专栏题材建文，按需关联已有系列，登记成功后将指定素材从 `inbox/pending/` 移到 `inbox/done/`。也可导入一份点名的 Markdown 初稿，保留原件并记录来源、起草方式和修改范围。 | `new` |
-| [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情或验证索引。 | `progress` |
+| [`/szw-progress`](../../szw-progress/SKILL.md) | 查看活动稿、最近完成、单篇详情、写稿快照，或验证索引。 | `progress` |
 | [`/szw-help`](../SKILL.md) | 离线查用法。明确请求后再给出专栏建议。 | `help`、`help --next` |
 | [`/szw-discuss`](../../szw-discuss/SKILL.md) | 讨论并确认写作意图，保存 01，或确认弃稿。也可仅凭对话独立追问选题，不读写专栏。 | `prepare discuss`、`commit discuss`、`abort discuss` |
 | [`/szw-research`](../../szw-research/SKILL.md) | 建文前按对象、地区和时段找近期选题角度，作者确认后存成预研记录。建文后查证主张、核实证据和风险，保存 02。 | `scout window`、`scout save`、`scout list`、`scout show`，`prepare research`、可选 `handoff research`、`commit research` |
 | [`/szw-outline`](../../szw-outline/SKILL.md) | 安排论证和章节，确认后保存 03。 | `prepare outline`、`commit outline` |
-| [`/szw-write`](../../szw-write/SKILL.md) | 按有效的 01–03 写稿或润色 04，可指定已有节号。 | `prepare write`、可选 `handoff write`、`commit write` |
+| [`/szw-write`](../../szw-write/SKILL.md) | 按有效的 01–03 写稿或润色 04。可以一次写完，也可以用节号逐节写、逐节存。 | `prepare write`、可选 `handoff write`、`commit write` |
 | [`/szw-review`](../../szw-review/SKILL.md) | 复核正文，保存 05，在本地整理待确认的风格候选。 | `prepare review`、可选 `handoff review`、`commit review` |
 
 五阶段准备均只读。提交、保留手改的重验和讨论弃稿须分别准备并回传对应的 `version`。检查中断写入用 `recover`，它处理文件恢复。暂停文章的恢复写作入口仍在规划中。
@@ -30,7 +30,7 @@
 | `progress` | 问进度 | 是 | `/szw-progress` | 否 | — | 只读查看各稿的状态和下一步，不改动文件。 |
 | `continue` | 继续写 | 是 | 无 | 是 | — | 以该稿的 next_action 为准。恢复暂停稿仍在规划中。 |
 | `topic` | 找选题 | 是 | `/szw-research` | 否 | — | 从近期公开材料里找角度，须已建栏，不需要文章。没建栏或只想凭对话理想法时用 /szw-discuss。 |
-| `polish` | 润色 | 是 | `/szw-write` | 是 | `draft_done`、`review_failed`、`review_passed` | 须有有效的正文。材料缺失、过期或有手改时，先按该稿的 next_action 处理。 |
+| `polish` | 润色 | 是 | `/szw-write` | 是 | `drafting`、`draft_done`、`review_failed`、`review_passed` | 须有有效的正文，drafting 时只针对已写的节。材料缺失、过期或有手改时，先按该稿的 next_action 处理。 |
 | `illustrate` | 配图 | 否 | 无 | 否 | — | 配图仍在规划中，目前没有可用命令。 |
 | `review` | 审稿 | 是 | `/szw-review` | 是 | `draft_done` | 须有有效的正文。待返修的稿件先按该稿的 next_action 返修。 |
 
@@ -42,10 +42,12 @@
 |---|---|---|---|---|
 | `intact=false` | 任意 | 任意 | 任意 | 请先还原导入原件 |
 | 完好或无原件 | `draft_done`、`review_passed` | 空 | 空或只含 `review` | 润色时用 `/szw-write <slug> --mode polish` |
+| 完好或无原件 | `drafting` | 空 | 空或只含 `review` | 点名润色已写的节时，用 `/szw-write <slug> S1 --mode polish` |
 | 任意 | 任意 | 任意 | 任意 | 原样转述 `next_action` |
 
 - 「原件」看返回的 `article.original`，非导入稿没有这一项。原件失配时只请作者还原，不给阶段命令。
-- 第二条只用于润色。除它以外不自行拼命令。转述的内容与作者所求不同时说明原因，例如手改、材料过期或待返修。
+- 第三条的 S1 换成作者点名的节。已写的节见 `progress article` 的 `artifacts.sections_written`，`help --next` 不返回这一项。没有点名，或点名的节还没写，照旧转述 `next_action`。
+- 第二、三条只用于润色。除它们以外不自行拼命令。转述的内容与作者所求不同时说明原因，例如手改、材料过期或待返修。
 - 核心的 `next_action` 会写「恢复入口计划中」这类说法，原样转述即可。
 - 「继续写」只用 `progress article` 定位。退出 9 且列出多篇时，把候选转给作者选择。
 
@@ -75,7 +77,7 @@
 | 开启查证 | 通过 `szw-config` 核对阶段、目标和范围，经作者明确授权再开启。只改配置，不执行查证。 |
 | 修改阶段默认模型 | 按请求修改对应阶段的 `model`，目标变化后该阶段自动调用关闭。读回并说明，重新授权前手动处理。 |
 | 这一步我自己选工具 | 按上方接续步骤处理，不更改阶段配置，不调用其他工具。 |
-| 仅改 S2 | 核对 01–04 有效，准备、可选交接和提交都用 `--section S2`。只替换完整 S2，改后复审。 |
+| 仅改 S2 | 核对 01–04 有效，准备、可选交接和提交都用 `--section S2`。只替换完整 S2，写齐的稿件改后复审。 |
 
 ## 规划中的 16 项
 

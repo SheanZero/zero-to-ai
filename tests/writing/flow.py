@@ -201,6 +201,13 @@ class PipelineCase(unittest.TestCase):
                 self.assertIn("重新准备", result.stderr.decode())
         return {}
 
+    @staticmethod
+    def _saved(changed: set[Path], history: Path, mode: str) -> list[Path]:
+        """补存的整篇快照至多一份，多出来的一份都不放行。"""
+        found = [path for path in changed if path.parent == history and re.fullmatch(
+            rf"\d+-{mode}-full-\d{{4}}-\d\d-\d\dT\d\d-\d\d\.md", path.name)]
+        return found if len(found) == 1 else []
+
     def _check_paths(self, args: tuple[str, ...], data: dict, changed: set[Path]) -> None:
         """成功提交的目标范围。防止遗漏隐藏残件、旁稿变化或重验重写正文。"""
         stage = args[1]
@@ -226,6 +233,12 @@ class PipelineCase(unittest.TestCase):
                     if path.parent == history and re.fullmatch(
                             r"\d+-(draft|polish|both)-(full|S\d+)-\d{4}-\d\d-\d\dT\d\d-\d\d\.md", path.name):
                         allowed.add(path)
+                if "--section" not in args:
+                    allowed.update(self._saved(changed, history, "kept"))
+        elif stage == "write":
+            history = self.root / ".zero/writing-history" / slug
+            if saved := self._saved(changed, history, "manual"):
+                allowed.update((history, history / "INDEX.md", *saved))
         self.assertFalse(changed - allowed, (args, changed - allowed))
 
     def command(self, *args: str, data: dict | None = None, code: int = 0,

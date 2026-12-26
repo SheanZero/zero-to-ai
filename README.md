@@ -153,7 +153,11 @@ After registering an article, continue with `szw-discuss`. Use one request at a 
 | [`/szw-write`](skills/write/szw-write/SKILL.md) | `$szw-write` | The draft, its wording, and whether it still sounds like you | `04-draft.md` |
 | [`/szw-review`](skills/write/szw-review/SKILL.md) | `$szw-review` | Factual errors, weak arguments, and sections to revise | `05-review.md` |
 
-Confirm the brief and outline before saving each one. When you update one claim in a saved research report, the evidence for the others stays word for word and the old report is kept as a snapshot. Drafting and polishing require a current brief, research report and outline. By default, the host where you started each stage does the work.
+Confirm the brief and outline before saving each one. Drafts and polished text are shown to you first and saved after you agree, unless you ask to save directly. When you update one claim in a saved research report, the evidence for the others stays word for word and the old report is kept as a snapshot. Drafting and polishing require a current brief, research report and outline. By default, the host where you started each stage does the work.
+
+**Writing section by section.** Ask to write one section at a time. An unfinished draft is saved with `partial: true` and the article shows as `drafting`, so a new session can pick up the next section. For a partial edit of an imported draft, everything outside the headings you named stays word for word. The original headings move below the section headings. If a kept sentence no longer fits, you confirm the change and it is recorded as `bridges` in `ARTICLE.md`.
+
+**Polishing and earlier versions.** A polish save returns a `check` that lists removed and added numbers, links, quotes and code. It only informs you and does not compare Chinese numerals. Ask for an earlier version and the skill reads it with `progress history`, shows the difference and saves it again only after you agree. Snapshots are never cleaned up automatically.
 
 To polish an existing second section, ask `/szw-write 2026-12-build-cache S2 --mode polish`, then run `/szw-review 2026-12-build-cache`. A changed draft needs a fresh review. A HIGH issue blocks a passing verdict. The current workflow ends with a reviewed draft.
 
@@ -176,7 +180,7 @@ For example, in Codex, make these requests separately. In Claude Code use `/` in
 3. After confirming the brief, ask `$szw-research 2026-12-build-cache Check only C1 and bring back a suggestion`. The receiving CLI gets the label and note of the article's type, that claim and any matching public source excerpts. A partial check leaves the full research report intact.
 4. To stop future calls, use `$szw-config set stages.research.auto false`. Changing the tool or model also switches off that stage. Check the new target before enabling it again.
 
-For writing, `stages.write` covers the label and note of the article's type, the intent, relevant outline with its reader questions, sources and figure notes, claims, the full evidence and diagnosis for those claims in `02-research.md`, confirmed style (habits taken from setup samples carry their source name and date) and any needed draft or feedback. A section edit limits the material to that section. For a partial edit of an imported draft, only sections marked entirely for editing are sent, and `local_sections` lists the rest for you to finish locally. For review, `stages.review` covers the label and note of the article's type, the current draft and its supporting material, including the same evidence and diagnosis. These carry source locations, the dates you checked them and your decisions on conflicting sources. If you enabled either stage before this version, the skill tells you about this before the first call. Other article types, your positioning and your editorial rules stay local. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
+For writing, `stages.write` covers the label and note of the article's type, the intent, the brief's promise and reader payoff, the drafting mode, relevant outline with its reader questions, sources and figure notes, claims, the full evidence and diagnosis for those claims in `02-research.md`, confirmed style (habits taken from setup samples carry their source name and date) and any needed draft or feedback. A section edit limits the material to that section. For a partial edit of an imported draft, only sections marked entirely for editing are sent, and `local_sections` lists the rest for you to finish locally. For review, `stages.review` covers the label and note of the article's type, the current draft and its supporting material, including the same evidence and diagnosis. These carry source locations, the dates you checked them and your decisions on conflicting sources. If you enabled either stage before this version, the skill tells you about this before the first call. Writing now also sends the promise, reader payoff and mode listed above. Other article types, your positioning and your editorial rules stay local. The original host reviews the candidate, checks your decisions and uses the original preparation version to save. Asking a question, previewing, cancelling or revalidating an edit never triggers a call.
 
 Only automatic calls require [this release's isolation settings](specs/tech-stack.md#handoff) for Claude Code 2.1.332 or Codex CLI 0.162.1. Gemini is manual only. If isolation fails, a source is private or the response is invalid, continue manually. The suite does not retry or switch tools on its own.
 
@@ -192,7 +196,7 @@ Only automatic calls require [this release's isolation settings](specs/tech-stac
 | --- | --- |
 | `articles/<slug>/` | The files above, including [stage dependencies and status](skills/write/szw-new-article/references/article-md-schema.md) |
 | `.zero/STATE.md` | Active articles, next steps, and recent completions or archives |
-| `.zero/writing-history/<slug>/` | Snapshots of full drafts and individual section edits, plus earlier research reports (`research-NN-…`) |
+| `.zero/writing-history/<slug>/` | Snapshots of full drafts and individual section edits, copies of your hand edits and of drafts before a full replacement, plus earlier research reports (`research-NN-…`) |
 | `.zero/evidence/` | Sources saved for reuse across articles |
 | `.zero/scouting/` | Topic research you chose to save |
 | `.zero/style-profile.md` | Review observations and preferences. Only confirmed preferences guide future drafts |
@@ -220,11 +224,13 @@ All ten skills share [one CLI](skills/write/szw_core/cli.py). Update existing au
 
 For example, to polish S2, run `prepare write --slug "$slug" --section S2` with the CLI prefix shown above. Review the result and send the [write request](skills/write/szw-write/references/write-schema.md) as JSON on stdin to `commit write --slug "$slug" --section S2`. Include the original `version` and `"mode": "polish"`. If the version expires, prepare again and review the new text. [Integration details](specs/tech-stack.md) cover preparation versions, hand edits and [exit codes](specs/adr/ADR-20261216-exit.md).
 
-Draft import covers saving the original, recording its source and approach, carrying it into the discussion, and holding back drafting and review until the earlier stages are done. You can change the approach or the headings to edit when you save a discussion, and research and outlining use the original according to the approach. For a partial edit, the outline maps every original heading to a section and marks it as edited or kept. Later units still own three parts of it:
+Draft import covers saving the original, recording its source and approach, carrying it into the discussion, and holding back drafting and review until the earlier stages are done. You can change the approach or the headings to edit when you save a discussion, and research, outlining and drafting use the original according to the approach. For a partial edit, the outline maps every original heading to a section and marks it as edited or kept, and drafting keeps the text outside the scope word for word. Later units still own these parts of it:
 
-- using the original according to its approach and scope in writing and review (R13, R14, R17)
-- keeping everything outside the scope word for word (R13, R14)
+- using the original according to its approach and scope in review, checking the title against its promise and final approval (R17)
+- restoring the original heading levels (R19)
 - sending the original in a handoff, which needs a separate decision
+
+Upgrading to this version needs a fresh install because the set of runtime files changed. Codex and Antigravity have not been tried in conversation with these features.
 
 Other future work includes idea capture, series management, pause and resume, illustrations, final approval, local platform editions and completion. Recording a target platform does not produce an edition.
 

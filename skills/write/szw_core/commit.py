@@ -13,7 +13,9 @@ from artifacts import FILES, headings
 import column
 from common import FORMAT_HEADER, ORIGINAL, Problem, markdown_output, safe_path
 import diagnosis
+import drafting
 import outline
+import polish
 import rules
 import sidecars
 import storage
@@ -29,6 +31,10 @@ VERDICTS = {
 def _validate(stage: str, action: str, request: dict) -> None:
     """先拒绝原有输入错误，不用缺版本或状态冲突掩盖非法字段。"""
     rules.validate_advance(stage, request.get("advance_status_to"))
+    if "partial" in request:
+        _validate_partial(stage, action, request)
+    if "bridges" in request:
+        _validate_bridges(stage, request)
     framing = request.keys() & set(column.FRAMING)
     if framing and (stage != "discuss" or action != "commit"):
         raise Problem(9, f"{stage} {'重验' if action == 'revalidate' else '提交'}不能改起草方式和范围，"
@@ -57,6 +63,25 @@ def _validate(stage: str, action: str, request: dict) -> None:
             raise Problem(4, "research 请用 high_risk_claims 列出不重复的高风险主张编号，无则用空数组。")
         if "updated_claims" in request and not _claim_ids(request["updated_claims"]):
             raise Problem(4, "research 请用 updated_claims 列出不重复的主张编号，只改汇总文字时用空数组。")
+
+
+def _validate_partial(stage: str, action: str, request: dict) -> None:
+    """只用于写稿的全文提交，表示作者要保存还没写齐的 04。"""
+    if stage != "write" or action != "commit":
+        raise Problem(9, f"{stage} {'重验' if action == 'revalidate' else '提交'}不接受 partial，"
+                         "请移除，只有写稿的普通提交可以保存未写齐的全文。")
+    if request["partial"] is not True or request.get("section") or "advance_status_to" in request:
+        raise Problem(4, "write 的 partial 只接受 true，且不能与 --section 或 advance_status_to 同用，请核对输入。")
+
+
+def _validate_bridges(stage: str, request: dict) -> None:
+    """只看写法和确认。原句能否定位、正文是否相符在持锁后核对。"""
+    if stage != "write":
+        raise Problem(9, f"{stage} 不接受 bridges，请移除，只有写稿的普通提交和重验可以声明衔接改动。")
+    if error := column.bridges_error(request["bridges"]):
+        raise Problem(4, f"write 的 bridges {error}，请核对输入。")
+    if request.get("confirmed") is not True:
+        raise Problem(9, "write 的 bridges 会改动或恢复保留的原稿，请先逐条取得作者确认，再带 confirmed: true。")
 
 
 def _claim_ids(value: object) -> bool:
@@ -102,18 +127,56 @@ def _framing(root: Path, meta: dict, request: dict) -> dict:
         name = f"articles/{slug}/{ORIGINAL}"
         actions.check_scope(name, safe_path(root, name).read_bytes(), scope, field="edit_scope", whole=column.WHOLE)
     values = {"approach": approach, "edit_scope": scope}
-    return {key: value for key, value in values.items() if value != meta.get(key)}
+    changes = {key: value for key, value in values.items() if value != meta.get(key)}
+    # 衔接改动针对原来的范围，换了方式或范围就全部作废。
+    return {**changes, "bridges": []} if changes and meta.get("bridges") else changes
+
+
+def _original_parts(root: Path, meta: dict, files: dict[str, str],
+                    bridges: list[dict] | None) -> tuple[list[drafting.Part], list[drafting.Part]] | None:
+    """局部修改稿下移标题后的原稿，以及再套用衔接改动的一份，没有声明时沿用记录。其他稿件返回空值。"""
+    slug = meta["slug"]
+    if not outline.scoped(meta):
+        if bridges is not None:
+            raise Problem(9, f"{slug} 不接受 bridges，请移除，它只用于以标题为范围的局部修改稿。")
+        return None
+    sections = artifacts.parse_artifacts({stage: files[stage] for stage in rules.STAGES[:3]})["outline"]
+    text = safe_path(root, f"articles/{slug}/{ORIGINAL}").read_bytes().decode()
+    try:
+        parts = drafting.original_parts(text, sections)
+        if parts is not None:
+            return parts, drafting.bridged(parts, meta.get("bridges", []) if bridges is None else bridges)
+    except Problem as exc:
+        raise Problem(exc.code, f"{slug} 的 {exc}") from exc
+    if bridges is not None:
+        raise Problem(9, f"{slug} 的 03 没有 Original，衔接改动无法定位，请先用 /szw-outline {slug} 补齐并确认。")
+    return None
+
+
+def _polished(files: dict[str, str], parts: list[drafting.Part] | None, content: str, request: dict) -> dict | None:
+    """润色提交的机械比对，只供作者核对，不影响保存。没有可对照的旧文字，或正文没有变化时为空值。"""
+    section, old = request["section"], files.get("write")
+    if request["mode"] != "polish" or old == content:
+        return None
+    if old is None:
+        return ({"baseline": "original", **polish.compare(*drafting.against_original(parts, content, section))}
+                if parts else None)
+    if section is None:
+        return {"baseline": "draft", **polish.compare(old, content)}
+    before, after = (artifacts._sections(text, 2).get(section) for text in (old, content))
+    return ({"baseline": "draft", **polish.compare(old[before.start:before.end], content[after.start:after.end])}
+            if before else None)
 
 
 def _framing_detail(original: bytes, changes: dict) -> str:
-    """旧值只留在日志里，换方式后元数据不再保存原来的范围。"""
+    """旧值只留在日志里，换方式后元数据不再保存原来的范围和衔接改动。"""
     meta = column.parse_article(original)
 
     def text(value: object) -> str:
         return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False) if value else "none"
 
     return "".join(f", {key} {text(meta.get(key))} -> {text(changes[key])}"
-                   for key in column.FRAMING if key in changes)
+                   for key in (*column.FRAMING, "bridges") if key in changes)
 
 
 def _research(slug: str, content: str, claims: dict[str, str], request: dict) -> None:
@@ -179,7 +242,7 @@ def _article(original: bytes, changes: dict, stage: str, action: str, today: str
              content: str, request: dict) -> bytes:
     """日志只写入元数据文件，不向阶段正文注入日期、模式等运行信息。"""
     discussing = stage == "discuss" and action == "commit"
-    updated = column.update_article(original, changes, reframing=discussing)
+    updated = column.update_article(original, changes, reframing=discussing, bridging=stage == "write")
     if discussing:
         updated = _thesis(updated, content)
     newline = b"\r\n" if original.startswith(b"---\r\n") else b"\n"
@@ -210,17 +273,26 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
         headers = {}
         files = artifacts.read_files(root, target, headers=headers)
         content = request.get("content")
-        if section is not None:
-            if "write" not in files:
-                raise Problem(5, f"{target} 尚无 04-draft.md，请先起草全文。")
-            content = artifacts.replace_section(files["write"], section, content)
+        lead, source = "", None
+        if stage == "write":
+            rules.require_stage(meta, files, stage, action, section, partial=True)
+            source, parts = _original_parts(root, meta, files, request.get("bridges")) or (None, None)
+            lead = drafting.lead(parts) if parts else ""
+            if section is not None:
+                order = list(artifacts.parse_artifacts({s: files[s] for s in rules.STAGES[:3]})["outline"])
+                content = drafting.place(files.get("write", lead), order, section, content)
+            if parts:
+                drafting.check_kept(target, parts, files["write"] if action == "revalidate" else content)
         framing = _framing(root, meta, request)
         changes = rules.advance(
             meta, files, stage, content, action=action, section=section,
             confirmed=request.get("confirmed"), passed=request.get("verdict") == "review_passed",
             advance_status_to=request.get("advance_status_to"), reframed=bool(framing),
+            partial=request.get("partial") is True, lead=lead,
         )
         changes = {**changes, **framing}
+        if request.get("bridges", meta.get("bridges", [])) != meta.get("bridges", []):
+            changes = {"status": meta["status"], **changes, "bridges": request["bridges"]}
         if action == "revalidate":
             content = files[stage]
         elif stage == "research":
@@ -238,6 +310,8 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
                   **scope, **rules.inspect_stages(updated, final)}
         if stage == "research":
             result["high_risk_claims"] = request["high_risk_claims"]
+        if stage == "write":
+            result["check"] = _polished(files, source, content, request) if action == "commit" else None
 
         # 版本只签目标行。持锁拿到整表后仍须保护整个快照，防止外部新改被写回旧表。
         state_path = safe_path(root, column.STATE)
@@ -256,14 +330,18 @@ def submit(root: Path, cwd: Path, stage: str, slug: str | None, request: dict, *
         original = safe_path(root, article).read_bytes()
         updates = {article: _article(original, changes, stage, action, today, content, request)}
         dirs = []
+        fresh = meta.get("stages", {}).get(stage, {}).get("sha256") != updated["stages"][stage]["sha256"]
         if action == "commit" and files.get(stage) != content:
             path = f"{folder}/{FILES[stage]}"
-            header = headers[stage] if section else FORMAT_HEADER
+            header = headers.get(stage, FORMAT_HEADER) if section else FORMAT_HEADER
             updates[path] = markdown_output(path, content.encode(), header)
-            old = meta.get("stages", {}).get(stage, {})
-            if old.get("sha256") != updated["stages"][stage]["sha256"]:
+            if fresh:
                 extra, dirs = sidecars.outputs(root, target, stage, content, request, files.get(stage))
                 updates.update(extra)
+        elif action == "revalidate" and stage == "write" and fresh:
+            # 重验认领了作者的手改。只因上游变化而重验时正文没变，不留快照。
+            extra, dirs = sidecars.manual(root, target, content)
+            updates.update(extra)
         updates[column.STATE] = column.update_index(state, target, updated["status"], today,
                                                      recommendation=result["next_action"])
         return updates, tuple(dirs), None, check, result

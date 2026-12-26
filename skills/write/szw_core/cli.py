@@ -13,8 +13,8 @@ import sys
 if __name__ == "__main__":
     core = Path(__file__).resolve().parent
     sys.path.insert(0, str(core))
-    for module in ("common", "actions", "artifacts", "column", "commit", "diagnosis", "guides",
-                   "handoff", "initialize", "materials", "moves", "outline", "reading", "rules", "scouting",
+    for module in ("common", "actions", "artifacts", "column", "commit", "diagnosis", "drafting",
+                   "guides", "handoff", "initialize", "materials", "moves", "outline", "polish", "reading", "rules", "scouting",
                    "sidecars", "storage", "transport", "versions"):
         expected = core / f"{module}.py"
         try:
@@ -70,8 +70,9 @@ def arguments() -> argparse.Namespace:
     help_command.add_argument("--next", action="store_true", help="读取当前专栏进度，给出下一步建议")
     help_command.add_argument("--slug", help="用 --next 查询指定文章")
     progress = commands.add_parser("progress", allow_abbrev=False, help="查询或核对文章进度")
-    progress.add_argument("view", nargs="?", choices=("active", "completed", "article", "validate"))
+    progress.add_argument("view", nargs="?", choices=("active", "completed", "article", "history", "validate"))
     progress.add_argument("--slug", help="查看指定活动稿的详情，默认进入 article 视图")
+    progress.add_argument("--number", action="append", help="只用于 history，取回该序号的写稿快照正文")
     config = commands.add_parser("config", allow_abbrev=False, help="查看、校验、设置或重置专栏配置")
     config.add_argument("operation", nargs="?", choices=("show", "get", "set", "validate", "reset"),
                         default="show")
@@ -101,7 +102,7 @@ def arguments() -> argparse.Namespace:
         transfer = command == "handoff"
         phase.add_argument("stage", choices=HANDOFF_STAGES if transfer else reading.STAGES)
         phase.add_argument("--slug", required=transfer, help="指定活动稿，多篇候选时请明确选择")
-        phase.add_argument("--section", help="只改已有章节，例如 S2")
+        phase.add_argument("--section", help="只写或只改 03 里的一节，例如 S2")
         phase.add_argument("--rerun", action="store_true", help="显式重做，准备、交接与提交须一致")
         if transfer:
             continue
@@ -201,7 +202,7 @@ def run(args: argparse.Namespace) -> dict:
     if args.command == "help":
         return reading.recommend(root, cwd, args.slug)
     if args.command == "progress":
-        return reading.progress(root, cwd, args.view, args.slug)
+        return reading.progress(root, cwd, args.view, args.slug, args.number)
     if args.command == "config":
         if len(args.expect_tool) > 1 or len(args.expect_model) > 1:
             raise Problem(2, "请重新核对阶段目标，--expect-tool 和 --expect-model 只能各给一次。")

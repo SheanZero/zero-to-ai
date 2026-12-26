@@ -40,9 +40,10 @@ OUTLINE = ("## §1 Thesis Map\nMAP_ONLY\n## §2 Section Slices\n### §1. 计时\
            + full(2, "对照", (1, 2), "TWO", "- **Original**：TITLE_TWO | edit\n")
            + full(3, "复测", (1, 3), "THREE", "- **Original**：TITLE_THREE | keep\n- **Original**：TITLE_SUB | edit\n")
            + full(4, "收尾", (1,), "FOUR", "- **Original**：TITLE_FOUR | edit\n"))
-DRAFTS = {"S1": "## §1. 计时\nDRAFT_KEEP_1\n\n", "S2": "## §2. 对照\n第二次只用了五秒。\n\n",
-          "S3": "## §3. 复测\nDRAFT_KEEP_3\n\n", "S4": "## §4. 收尾\n照着复测。\n\n"}
-WHOLE = "# HEAD_TITLE\nHEAD_LEAD\n\n" + "".join(DRAFTS.values()) + "## 附录\nTAIL_NOTE\n"
+DRAFTS = {"S1": "## §1. 计时\n### TITLE_ONE\nKEEP_1\n\n", "S2": "## §2. 对照\n第二次只用了五秒。\n\n",
+          "S3": "## §3. 复测\n#### TITLE_THREE\nKEEP_3\n##### 新的小题\nDRAFT_THREE\n\n", "S4": "## §4. 收尾\n照着复测。\n\n"}
+# 文首照抄原稿。局部修改稿的 04 不另加文章标题和附录。
+WHOLE = "TITLE_TOP\nKEEP_LEAD\n\n" + "".join(DRAFTS.values())
 SENT = DRAFTS["S2"] + DRAFTS["S4"]
 
 
@@ -50,11 +51,12 @@ def issue(number: int, place: str, text: str) -> str:
     return f"#### I{number} · MEDIUM · `fact` · `{place}`\n{text}"
 
 
-OVERALL = issue(1, "overall", "原句「DRAFT_KEEP_1」与第二节矛盾，ISSUE_OVERALL。")
+OVERALL = issue(1, "overall", "原句「KEEP_1」与第二节矛盾，ISSUE_OVERALL。")
 ISSUES = [issue(2, "S1", "ISSUE_ONE"), issue(3, "S2", "请补一句条件。"), issue(4, "S3", "ISSUE_THREE")]
 FAILED = "## §1 Phase 1 — Skeptical Review\n" + "\n".join([OVERALL, *ISSUES]) + "\n"
 PRIVATE = ("KEEP_", "TITLE_", "THREE", "MAP_ONLY", "HEAD_", "TAIL_NOTE", "ISSUE_", "旧二", "旧四", "Original")
 THESIS = "把构建耗时拆开看，才能解释两次运行的差异。"
+AIM = {"promise": "开头说明两次运行差在哪里，读完能照着记录自己的构建。", "payoff": "读者下次看到构建变快时，会先核对缓存状态。"}
 
 
 class PartialCase(HandoffCase):
@@ -80,7 +82,7 @@ class PartialCase(HandoffCase):
         task = message.pop("task")
         self.assertEqual(message, {"stage": stage, "writing_lang": "zh", "article_type": KIND, "intent": THESIS,
                                    "outline": {"S2": TWO.strip(), "S4": FOUR.strip()}, "evidence": CARDS[:2],
-                                   "claims": {"C1": CLAIMS[0], "C2": CLAIMS[1]}, **expected})
+                                   "claims": {"C1": CLAIMS[0], "C2": CLAIMS[1]}, **AIM, **expected})
         sent = json.dumps(self.received, ensure_ascii=False)
         for private in PRIVATE:
             self.assertNotIn(private, sent)
@@ -102,7 +104,7 @@ class SelectionTests(PartialCase):
     def test_v12_only_fully_edited_sections_are_sent(self) -> None:
         self.configure("write")
         self.assertEqual(self.send("write", SENT), {"content": SENT, "local_sections": ["S1", "S3"]})
-        self.compare("write")
+        self.compare("write", mode="draft")
         self.submit("write", content=WHOLE)
         self.configure("review")
         passed = "## §1 Phase 1 — Skeptical Review\n没有问题。\n"
@@ -115,9 +117,9 @@ class SelectionTests(PartialCase):
         self.assertEqual(self.send("review", located)["content"], located)
         self.submit("review", content=FAILED, verdict="review_failed")
         self.assertEqual(self.send("write", SENT)["local_sections"], ["S1", "S3"])
-        self.compare("write", draft=SENT, feedback=[ISSUES[1]])
+        self.compare("write", mode="polish", draft=SENT, feedback=[ISSUES[1]])
         self.assertEqual(self.send("write", DRAFTS["S2"], section="S2"), {"content": DRAFTS["S2"]})
-        self.compare("write", section="S2", draft=DRAFTS["S2"], feedback=[ISSUES[1]], outline={"S2": TWO.strip()})
+        self.compare("write", mode="polish", section="S2", draft=DRAFTS["S2"], feedback=[ISSUES[1]], outline={"S2": TWO.strip()})
 
     def test_v13_kept_and_mixed_sections_stay_local(self) -> None:
         self.submit("write", content=WHOLE)

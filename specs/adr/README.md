@@ -49,6 +49,10 @@
 | <a id="handoff-sections"></a>[ADR-20261223-handoff-sections](ADR-20261223-handoff-sections.md) | 已授权的写稿和审稿交接 | 只发全部标为 `edit` 的节，其余节号由 `local_sections` 返回并留在本地。03 的新字段随节发送，原标题除外。 |
 | <a id="current-directory"></a>[ADR-20261226-current-directory](ADR-20261226-current-directory.md) | `szw-init` 和核心命令 `init` | 只在当前目录建栏，没有目录参数，不询问位置。一个目录只能有一个专栏，已在专栏内以 2 停下，不探测作者的子目录。 |
 | <a id="other-columns"></a>[ADR-20261226-other-columns](ADR-20261226-other-columns.md) | `szw-init` 的建栏流程和 `inspect` | 访谈前问有没有其他专栏，逐个目录同意后只读设置，文章只读点名的。用于查重叠和沿用设置，逐条确认后采用。 |
+| <a id="drafting"></a>[ADR-20261226-drafting](ADR-20261226-drafting.md) | R13 起的写稿、进度、帮助和审稿前置，R16、R17、R20、R27 | 新增活动状态 `drafting`，可保存缺节的 04，写齐后进入 `draft_done`。仍有效的完整正文不能被缺节的稿件替换。 |
+| <a id="partial-body"></a>[ADR-20261226-partial-body](ADR-20261226-partial-body.md) | 局部修改的导入稿，R13、R14、R17、R19 | 原标题统一下移到节标题之下。范围外文字与原稿相同，否则拒绝，只有经确认的衔接改动例外，记入 `ARTICLE.md` 的 `bridges`。 |
+| <a id="draft-history"></a>[ADR-20261226-draft-history](ADR-20261226-draft-history.md) | R13 起的写稿提交、重验和审稿对比，R16、R18 | 手改重验和整篇覆盖前补存快照。`progress history` 只读取回，恢复走普通写稿提交。 |
+| <a id="handoff-intent"></a>[ADR-20261226-handoff-intent](ADR-20261226-handoff-intent.md) | 已授权的写稿交接 | 增发 01 的承诺、读者收获和本次方式。导入原稿和衔接记录仍不发送。 |
 
 ## 替代关系
 
@@ -63,3 +67,5 @@
 | [handoff](#handoff)、[handoff-type](#handoff-type) 的写稿和审稿材料范围 | [handoff-diagnosis](#handoff-diagnosis) | 2026-12-23 09:29，02 的新字段随证据卡发出。其余条款继续生效。 |
 | [handoff](#handoff)、[handoff-diagnosis](#handoff-diagnosis) 的写稿和审稿材料范围 | [handoff-sections](#handoff-sections) | 2026-12-23 19:26，含保留节时只发要改的节，03 新字段随节发出，原标题除外。其余条款继续生效。 |
 | [approach](#approach) 第 3 条对点名范围的说明 | [outline-original](#outline-original) | 2026-12-23 19:42，点名的标题包含其子标题。匹配规则和其余条款继续生效。 |
+| [outline-original](#outline-original) 第 7 条 | [partial-body](#partial-body) | 2026-12-26 14:37，范围外仍默认逐字保留，经作者确认的衔接改动可以例外。其余条款继续生效。 |
+| [handoff](#handoff)、[handoff-diagnosis](#handoff-diagnosis)、[handoff-sections](#handoff-sections) 的写稿材料范围 | [handoff-intent](#handoff-intent) | 2026-12-26 14:37，增加承诺、读者收获和方式。其余条款继续生效。 |

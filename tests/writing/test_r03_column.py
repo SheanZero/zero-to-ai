@@ -122,8 +122,10 @@ class ColumnTests(unittest.TestCase):
         action = self.column.next_action
         for status, verb in (("created", "discuss"), ("brief_done", "research"),
                              ("research_done", "outline"), ("outline_done", "write"),
-                             ("draft_done", "review")):
+                             ("drafting", "write"), ("draft_done", "review")):
             self.assertEqual(action(status, S), f"/szw-{verb} {S}")
+        self.assertEqual(action("drafting", S, "S3"), f"/szw-write {S} S3")
+        self.assertNotIn("S3", action("outline_done", S, "S3"))
         self.assertEqual(action("review_failed", T, "S2"), f"/szw-write {T} S2 --mode polish")
         self.assertNotIn("S2", action("review_failed", T))
         for status in ("published", "paused", "review_passed", "completed", "archived"):
