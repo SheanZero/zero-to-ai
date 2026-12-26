@@ -89,7 +89,7 @@ JSON
 2. 风格偏好只取 `context.confirmed_style`。为空时不推断偏好。不读整份风格档案，不从历史、审稿候选或频次推导生效规则。作者明确确认的用词、句式、节奏、标点和禁用表达才纳入正文。
 3. 有效审稿的返修意见见 `context.feedback`。按 `artifacts.issues` 的位置核对原句。`artifacts.repair_section` 提示首个可定位的 HIGH。不要把旧审核或待确认的偏好当作指令。若返修涉及其他节，说明影响，未授权时不扩大范围。
 4. 选 `draft` 起草、`polish` 润色、`both` 先写后润色。所选范围的正文齐全且有效时，`context.mode_recommendation` 建议 `polish`，否则建议 `both`。按作者要求选择。对话中的 `--mode polish` 在 CLI 中是 JSON 字段 `mode`。
-5. **定范围。** 默认一次写完全部章节，作者要求时[逐节写、逐节存](references/drafting.md#写多少怎么接着写)。作者只要意见时按[只点评](references/drafting.md#只点评)处理，不改稿。
+5. **定范围。** 还没有正文时默认一次写完全部章节，作者要求时[逐节写、逐节存](references/drafting.md#写多少怎么接着写)。`status` 为 `drafting` 时，作者说「接着写」「继续」都只写 `artifacts.sections_missing` 的第一节，用这一节的 `--section` 重新准备和提交，存下后停住，等作者说继续。作者明确说剩下的一次写完时除外。作者只要意见时按[只点评](references/drafting.md#只点评)处理，不改稿。
 6. **起草。** 每节回答 03 的读者问题，给出判断和证据，对照大纲逐项自检。[标题和首段](references/drafting.md#标题与承诺)兑现同一承诺，外部事实[就近写明来源](references/drafting.md#就近引证)，高风险项用查证报告中更稳妥的说法。01 有真实的行动目标才给下一步。导入稿按[三种起草方式](references/drafting.md#三种起草方式)使用原稿。缺证就停下来说明哪条主张需查证。
 7. **润色。** 按[润色规则](references/polish.md)逐段处理：删去空话、重复过渡和无依据的强调，保留必要的不确定性、术语和作者语气。没有问题的段落原样保留。疑似事实错误不改正文，另列原句、疑点和下一步。保存后逐项说明返回的 `check`。
 
@@ -107,7 +107,7 @@ JSON
 python3 -B "$installed/szw_core/cli.py" commit write --slug "$slug"
 ```
 
-全文还没写齐时，请求里带 `partial: true`，只存标题、引子和已写好的节。只提交 S2 时用
+全文还没写齐时，请求里带 `partial: true`，只存标题、引子和已写好的节。已有 04 之后，待写的节逐一用 `--section` 提交，不用全文提交重抄已写的节。只提交 S2 时用
 
 ```sh
 python3 -B "$installed/szw_core/cli.py" commit write --slug "$slug" --section S2

@@ -42,11 +42,15 @@ class EntryTests(DocumentCase):
         steps = section(entry, "## 写稿和返修")
         self.check(steps, "(references/drafting.md#写多少怎么接着写)", "默认一次写完", "(references/drafting.md#标题与承诺)",
                    "(references/drafting.md#就近引证)", "(references/drafting.md#三种起草方式)", "(references/drafting.md#只点评)")
+        # 新会话的宿主可能只读入口，逐节的规则不能只写在细则里。
+        scope = next(line for line in steps.splitlines() if "**定范围。**" in line)
+        self.check(scope, "`status` 为 `drafting`", "「接着写」", "「继续」", "只写 `artifacts.sections_missing` 的第一节", "`--section`",
+                   "准备和提交", "停住", "剩下的一次写完")
         numbers = [int(n) for n in re.findall(r"(?m)^(\d+)\. ", steps)]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
         self.assertRegex(steps, r"(?m)^\d+\. \*\*润色。\*\*")
         saving = section(entry, "## 保存 `articles/<slug>/04-draft.md`")
-        self.check(saving, "先在对话里展示", "作者同意后才提交", "当轮明确说", "直接保存", "`partial: true`", "`drafting`",
+        self.check(saving, "先在对话里展示", "作者同意后才提交", "当轮明确说", "直接保存", "`partial: true`", "`drafting`", "不用全文提交重抄",
                    "`manual`", "(references/drafting.md#恢复旧稿)")
         self.assertLess(len(entry.splitlines()), 170)
 
@@ -54,7 +58,7 @@ class EntryTests(DocumentCase):
         text_ = section(read(GUIDE), "## 写多少，怎么接着写")
         self.check(text_, "默认一次写完 03 的全部章节", "每轮只写一节", "停下来听反馈", "作者同意后", "`sections_missing` 的第一节",
                    "已写的节不重写", "换会话或换工具后", "不依赖上一次对话", "只改一节时不动其他节", "影响别处", "先说明",
-                   "`partial: true`", "`--section`", "留一份快照")
+                   "`partial: true`", "`--section`", "留一份快照", "`drafting`", "「接着写」", "「继续」", "剩下的一次写完", "不重抄已写的节")
 
     def test_v16_title_and_promise(self) -> None:
         self.check(section(read(GUIDE), "## 标题与承诺"), "正文写入一个标题", "两个备选", "不写进正文", "`Promise`", "标题和首段兑现同一个承诺",
