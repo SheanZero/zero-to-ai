@@ -17,6 +17,8 @@ description: Plan, implement, and independently validate development tasks from 
 
 先读[宿主对照](references/hosts.md)，确认本宿主的分支前缀、工作树路径、进入方式、提问工具和子代理用法。
 
+全流程每次向用户提问，包括定位、依赖、访谈、决策和审批，题干都以 `[阶段·类型][级别]` 开头，写法和排序见[问题标注](references/interview.md#问题标注)。
+
 1. 从 `git worktree list --porcelain` 识别主工作区和已有分支。检查各相关工作区的 `git status --short --branch`、任务目录及记录。读取适用的 `AGENTS.md`、`CLAUDE.md`（含主工作区独有的本地指引）、`work/HANDOFF.md`、`specs/mission.md`、`specs/tech-stack.md`、`specs/roadmap.md`、`TODO.md` 和[项目决策](references/decisions.md)。命令、状态和专栏布局核对 `study/fan.md`。
 2. 已有匹配任务时回到原工作树，按下文「续做」核对。多个候选、部分重叠、基线缺少必要的未提交改动或决策冲突时，列出影响，用结构化提问确定分支和范围。保留本地修改。未选定任务时先问，禁止默认启动 R01。
 3. 在拟用基线根目录运行[依赖检查](scripts/roadmap.py)。下列编号仅作参数示例。

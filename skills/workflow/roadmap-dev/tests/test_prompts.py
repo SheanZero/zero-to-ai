@@ -81,6 +81,18 @@ class ReviewPromptTest(unittest.TestCase):
         self.assertNotIn("每个可验收单元", delivery)
         self.assertNotIn("循环至全部通过", delivery)
 
+    def test_questions_carry_a_stage_an_open_type_and_a_level(self) -> None:
+        interview = (SKILL / "references/interview.md").read_text(encoding="utf-8")
+        labels = interview.split("## 问题标注\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("`[阶段·类型][级别] Qn 问题`", labels)
+        for name in ("定位", "需求", "实施", "验收", "裁决", "交付", "关键", "重要", "一般"):
+            self.assertIn(f"| {name} |", labels)
+        self.assertIn("默认类型", labels)
+        self.assertIn("自拟", labels)
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("`[阶段·类型][级别]`", skill)
+        self.assertIn("references/interview.md#问题标注", skill)
+
     def test_recheck_needs_a_goal_and_a_round_within_the_limit(self) -> None:
         self.render("consistency", "--recheck", success=False)
         self.render("consistency", "--recheck", "--goal", "确认已关闭", success=False)
