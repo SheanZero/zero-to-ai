@@ -82,8 +82,8 @@ class HistoryTests(unittest.TestCase):
             decisions = ["0001", "0002", "0003"]
             before = snapshot(base)
             run = subprocess.run(
-                [sys.executable, "-B", installed / "szw_core/cli.py", "init", str(column),
-                 "--name", "工程记录", "--profile"], cwd=base, capture_output=True, timeout=15,
+                [sys.executable, "-B", installed / "szw_core/cli.py", "init",
+                 "--name", "工程记录", "--profile"], cwd=column, capture_output=True, timeout=15,
                 input=json.dumps({**PROFILE, "decisions": decisions}).encode(),
             )
             self.assertEqual((run.returncode, run.stderr), (0, b""), run.stderr.decode())

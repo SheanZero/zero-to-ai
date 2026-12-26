@@ -16,7 +16,7 @@ from test_r02_guides import DIRECTORIES, FILES as INITIAL, START, approve
 from test_r02_scope import BASE, S, STATE, T, WRITE, baseline, snapshot
 
 COMMANDS = {
-    "szw-init": ("init", "guides", "recover"),
+    "szw-init": ("init", "inspect", "guides", "recover"),
     "szw-help": ("help", "help --next"),
     "szw-config": ("config show",),
     "szw-new-article": ("new",),
@@ -85,7 +85,7 @@ class InstallTests(PipelineCase):
     def test_v17_moved_install_from_column_root_and_child(self) -> None:
         """在两个工作目录交叉准备和提交，按专栏内选择定位，同版模板取自移动后的副本。"""
         installed = snapshot(self.installed)
-        result = self.command("init", str(self.root), "--name", "移动后建栏", "--profile",
+        result = self.command("init", "--name", "移动后建栏", "--profile",
                               data=PROFILE, readonly=False)
         self.assertEqual(result["root"], str(self.root))
         self.assertEqual(self.command("check")["root"], str(self.root))
@@ -137,7 +137,7 @@ class InstallTests(PipelineCase):
 
     def test_v17_missing_or_linked_core_cannot_load_foreign_copy(self) -> None:
         """即使环境中另有同名包和模块，缺核心和链接也不能转调替身。"""
-        self.command("init", str(self.root), "--profile", data=PROFILE, readonly=False)
+        self.command("init", "--profile", data=PROFILE, readonly=False)
         self.assertEqual(self.command("check")["root"], str(self.root))
         self.command(*new(), readonly=False)
         foreign = self.base / "foreign"

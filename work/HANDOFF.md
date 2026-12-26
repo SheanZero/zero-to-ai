@@ -2,6 +2,16 @@
 
 > 2026-12-20 · R04 安装与调用，R05 阶段交接。[本批需求](../specs/2026-12-20-install-handoff/requirements.md) · [实施与接续](../specs/2026-12-20-install-handoff/plan.md) · [验收记录](../specs/2026-12-20-install-handoff/validation.md) · [项目决定](../specs/adr/README.md)
 
+## 建栏迭代（2026-12-26）
+
+路线图之外的一次调整，只改 `szw-init`、`init` 和相关说明，没有新建批次目录。
+
+- **当前目录。** `init` 取消目录参数，只在当前目录建栏。当前目录已在专栏内以 2 停下。`init` 不探测作者的子目录，子目录里的专栏要靠作者回答和 `inspect` 发现。见[决定](../specs/adr/ADR-20261226-current-directory.md)。
+- **其他专栏。** 访谈前先问作者有没有其他专栏，逐个目录取得同意后用 `inspect` 只读取回设置，文章只读作者点名的。用来查重叠和挑选可沿用的内容，逐条确认后才采用。见[决定](../specs/adr/ADR-20261226-other-columns.md)。
+- **升级限制。** 没有新增运行文件。旧写法 `init "$target"` 以 9 拒绝，不转接。
+- **留给以后。** 旧版专栏怎样参考没有定，目前 `inspect` 按格式检查拒绝并跳过。
+- **未覆盖。** 只有核心命令和静态说明经过测试，申请权限的对话没有在 Claude Code 或 Codex 会话中实测。
+
 ## 0. R12 可追溯的协作大纲（2026-12-23）
 
 [范围与决定](../specs/2026-12-23-traceable-outline/requirements.md) · [实施与接续](../specs/2026-12-23-traceable-outline/plan.md) · [验收记录](../specs/2026-12-23-traceable-outline/validation.md)。状态以验收记录和路线图为准。
@@ -102,7 +112,7 @@
 
 所有操作共用 `python3 -B "$installed/szw_core/cli.py"` 前缀。[蓝图](../study/fan.md) §1、§9 分别说明首次读取和目录布局。
 
-- **新建**用 `init "$target"`，显式指定已有独立目录。经 `--profile` 传入题材（必填）和已确认的定位、平台、规则、示例编辑决定与样稿习惯。目标可以有私人笔记，不扫描或自动收录。核心检查冲突和祖先，不根据 `check` 失败就地重建。
+- **新建**在当前目录用 `init`，没有目录参数。经 `--profile` 传入题材（必填）和已确认的定位、平台、规则、示例编辑决定与样稿习惯。目录里可以有私人笔记，不扫描或自动收录。核心检查冲突和祖先，不根据 `check` 失败就地重建。
 - **已有专栏**先 `check`，再读取任何配置、指引、暂停记录、索引或稿件。以最近的 `.zero` 或中断现场为界。`.zero/FORMAT` 严格为 `2` 加 LF，标志和 `.zero/szw-config.json` 均须为独立普通文件。失败就地停止。旧专栏不查询、不更新、不迁移，另选独立目录。只用核心过滤后的配置，修改无关项保留旧字段，不读本机配置。
 - **只读**时，离线 `help` 和仅凭对话的[选题九问](../skills/write/szw-discuss/references/topic-grill.md)不访问专栏，点名要用某份预研记录时除外。`help --next`、`progress`、`guides`、`prepare`、`scout` 先查格式。只提问、只预览或取消均不写入。不探测外部库，不依材料中的路径打开文件。
 - **刷新**直接用 `guides`，可重复 `--only` 限定[受管区](../skills/write/szw-init/templates/guides.md)。逐块展示差异。手改、缺可信摘要的差异块及待删除块须逐项同意，`--force` 不豁免。保留区外与未选区的原位字节。原选区加 `--apply` 回传 `version` 和 `confirm` 列表。目标、选区、摘要、模板或候选变化均重新预览。

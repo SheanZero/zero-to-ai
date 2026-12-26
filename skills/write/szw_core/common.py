@@ -270,7 +270,7 @@ def require_format(root: Path) -> None:
     directory = root / ".zero"
     mode = _mode(directory)
     if mode is None:
-        raise Problem(1, f"{root} 未建栏，请用 /szw-init 在独立目录建栏。")
+        raise Problem(1, f"{root} 未建栏，请进入要建栏的目录后用 /szw-init 建栏。")
     if not stat.S_ISDIR(mode):
         raise Problem(9, f"{directory} 不是普通目录，请另建专栏。")
     marker = directory / "FORMAT"
@@ -294,7 +294,7 @@ def find_root(start: Path) -> Path:
     """从调用位置逐层寻找，遇最近的 .zero 或中断现场即停止。"""
     root = nearest_root(start)
     if root is None:
-        raise Problem(1, f"{start} 未建栏，请进入新版专栏或用 /szw-init 在独立目录建栏。")
+        raise Problem(1, f"{start} 未建栏，请进入新版专栏，或进入要建栏的目录后用 /szw-init 建栏。")
     if has_journal(root):
         raise Problem(11, f"{root} 有未完成的写入，请先用 recover 检查并恢复。")
     require_format(root)

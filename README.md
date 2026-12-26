@@ -65,7 +65,7 @@ Start a new session in the project root. Enter these requests in chat. Begin wit
 
 Choose one setup method for a new column. Skip setup for existing columns.
 
-- **Guided setup.** Ask [`szw-init`](skills/write/szw-init/SKILL.md) to initialize the project. Confirm the directory, positioning, audience, article types, platforms, language and editorial rules, and optionally let it learn habits from writing samples you name. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`.
+- **Guided setup.** Ask [`szw-init`](skills/write/szw-init/SKILL.md) to initialize the project. It always uses the current directory, and a directory holds one column. It asks about your other columns and reads their settings, or articles you name, only with your permission. Confirm the positioning, audience, article types, platforms, language and editorial rules, and optionally let it learn habits from writing samples you name. Review `COLUMN.md`, `EDITORIAL_CONTEXT.md` and `ROADMAP.md`.
 - **Shell trial.** Use the [default templates](skills/write/szw-init/templates/README.md) from the installed copy. In the same shell, set `skill` to the absolute path of the `SKILL.md` the host loaded. The example uses the Codex project copy. For Claude Code substitute `.claude` for `.agents`. For a personal install use `$HOME` in place of `$target` on the first line only. Removing the filename and skill directory gives `installed`. A new column needs at least one article type, passed as JSON on standard input.
 
 ```bash
@@ -73,7 +73,7 @@ skill="$target/.agents/skills/szw-help/SKILL.md"
 installed="${skill%/*/*}"
 cd "$target" &&
   python3 -B "$installed/szw_core/cli.py" help &&
-  python3 -B "$installed/szw_core/cli.py" init "$target" --name "Build notes" --profile <<'JSON'
+  python3 -B "$installed/szw_core/cli.py" init --name "Build notes" --profile <<'JSON'
 {"article_types": [{"key": "build-notes", "label": "Build notes", "note": "State the run conditions and compare results."}]}
 JSON
 ```

@@ -56,7 +56,7 @@ class WorkflowTests(unittest.TestCase):
     def column(self, name: str = "default") -> Path:
         root = self.base / name
         root.mkdir()
-        self.assertEqual(self.run_cli(root, "init", str(root), "--profile", request=PROFILE)["format"], 2)
+        self.assertEqual(self.run_cli(root, "init", "--profile", request=PROFILE)["format"], 2)
         self.assertEqual(self.run_cli(root, "check")["root"], str(root))
         return root
 

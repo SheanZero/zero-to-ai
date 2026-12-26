@@ -101,7 +101,7 @@ def initial(root: Path, title: str) -> dict[str, bytes]:
     for name in GUIDES:
         existing = optional_file(root, name) or b""
         if parse(existing, name):
-            raise Problem(9, f"{name} 已有受管区，请另选独立目录建栏。")
+            raise Problem(9, f"{name} 已有受管区，请换到其他目录建栏。")
         content = template(name).replace(b"<column_name>", title.encode())
         updates[name] = append(existing, markdown_output(name, content))
         for section, block in parse(updates[name], name).items():

@@ -9,8 +9,9 @@ import re
 
 from artifacts import FILES, headings, read_artifacts, rule_index
 from column import (APPROACHES, HANDOFF_STAGES, PAUSABLE, article_body, article_type, directory_slug, next_action,
-                    read_column, read_config, resolve_article, stage_settings)
-from common import ORIGINAL, Problem, checked_directory, managed_document, read_markdown, safe_path
+                    read_column, read_config, require_types, resolve_article, stage_settings)
+from common import (ORIGINAL, Problem, checked_directory, find_root, managed_document, nearest_root,
+                    read_markdown, safe_path)
 from rules import inspect_stages, require_stage
 import scouting
 from versions import issue, validate_scope, verify
@@ -281,6 +282,31 @@ def _rules(text: str | None) -> list[dict[str, str]]:
         return rule_index(text or "")
     except Problem as exc:
         raise Problem(exc.code, f"EDITORIAL_CONTEXT.md {exc}") from exc
+
+
+def other_column(root: Path, cwd: Path) -> dict:
+    """建栏前参考另一个专栏。只返回设置，不读选题计划、索引、文章、素材和授权。"""
+    if any(one.samefile(other) for one, other in
+           (*((folder, root) for folder in (cwd, *cwd.parents)), *((folder, cwd) for folder in root.parents))):
+        raise Problem(9, f"{root} 与当前目录相同或互相包含，一个目录只能有一个专栏，请换到其他目录建栏。")
+    found = nearest_root(root)
+    if found is None:
+        raise Problem(1, f"{root} 不是专栏，请核对目录，或跳过这个目录。")
+    if found != root:
+        raise Problem(9, f"{root} 位于专栏 {found} 内，请改用专栏根目录。")
+    find_root(root)
+    config = read_config(root)
+    editorial = _text(root, "EDITORIAL_CONTEXT.md")
+    return {
+        "root": str(root),
+        "column": _text(root, "COLUMN.md"),
+        "editorial_context": editorial,
+        "rules": _rules(editorial),
+        "article_types": require_types(config),
+        "platforms": config.get("default_platforms", []),
+        "writing_lang": config.get("writing_lang", "zh"),
+        "confirmed_style": _confirmed_style(root),
+    }
 
 
 def _context(root: Path, stage: str, article: dict, materials: dict, *, action: str, can_handoff: bool) -> dict:

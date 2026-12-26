@@ -28,7 +28,7 @@
 |---|---|---|
 | 对话请求 | Claude Code 用 `/szw-help`，Codex 用 `$szw-help`。选稿时附实际标识 | `/szw-discuss 2026-12-sample` 或 `$szw-discuss 2026-12-sample` |
 | 核心操作 | 命令统一加前缀 `python3 -B "$installed/szw_core/cli.py"` | `prepare discuss --slug 2026-12-sample` |
-| 专栏根 | `Column/` 代表作者指定的已有独立目录 | `Column/.zero/FORMAT` |
+| 专栏根 | `Column/` 代表建栏时所在的目录 | `Column/.zero/FORMAT` |
 | 阶段产物 | `articles/<slug>/NN-name.md` | `01-brief.md`、`02-research.md` |
 | 编辑决定 | `editorial-adr/NNNN-slug.md` | `0001-no-data-dumping.md` |
 
@@ -83,9 +83,9 @@
 
 ### 3.1 `szw-init` 建栏与独立刷新
 
-确认目标、定位、读者、题材、平台、语言、选题和编辑规则。题材由作者自定义，[跨领域示例](../skills/write/szw-init/references/article-types.md)只供参考。作者可提供节选，原稿和笔记保留原位，不自动扫描或收录。示例编辑决定逐条确认，默认不选。作者也可点名样稿，按[样稿方法](../skills/write/szw-init/references/sample-style.md)逐条确认表达习惯，接受的写入风格档案。取消不写入。
+专栏建在当前目录，不询问其他位置。先问作者有没有其他专栏，取得同意后用 `inspect` 只读查看其设置，文章只读作者点名的，用来查重叠和挑选可沿用的内容。确认定位、读者、题材、平台、语言、选题和编辑规则。题材由作者自定义，[跨领域示例](../skills/write/szw-init/references/article-types.md)只供参考。作者可提供节选，原稿和笔记保留原位，不自动扫描或收录。示例编辑决定逐条确认，默认不选。作者也可点名样稿，按[样稿方法](../skills/write/szw-init/references/sample-style.md)逐条确认表达习惯，接受的写入风格档案。取消不写入。
 
-- **建栏**用 `init "$target"`。显式目标须是已有独立目录。`--profile` 由标准输入传入[定位字段](../skills/write/szw-init/templates/README.md)，其中 `article_types` 必填。`--name` 可省略。编辑规则按 `## N.` 章节和顶层条目编号，引用写作 `§N.M`。核心检查目标及祖先，拒绝既有或嵌套专栏、同名资料、受管标记和异常链接。一次生成 §9 初始布局，只生成 `CLAUDE.md` 和 `AGENTS.md` 两份指引，`AGENTS.md` 兼供 Codex 与 Antigravity（后者手动使用，未实测）。已有未标记的指引和忽略文件仅在末尾追加。核对 `root`、`format`、`created` 和 `decisions`。
+- **建栏**用 `init`，只写当前目录，没有目录参数。`--profile` 由标准输入传入[定位字段](../skills/write/szw-init/templates/README.md)，其中 `article_types` 必填。`--name` 可省略。编辑规则按 `## N.` 章节和顶层条目编号，引用写作 `§N.M`。核心检查当前目录和祖先，拒绝既有或嵌套专栏、同名资料、受管标记和异常链接。一次生成 §9 初始布局，只生成 `CLAUDE.md` 和 `AGENTS.md` 两份指引，`AGENTS.md` 兼供 Codex 与 Antigravity（后者手动使用，未实测）。已有未标记的指引和忽略文件仅在末尾追加。核对 `root`、`format`、`created` 和 `decisions`。
 - **独立刷新**通过 §1.2 后直接用 `guides` 只读预览。按[双指引规则](../skills/write/szw-init/templates/guides.md)展示差异。可重复 `--only 文件名:区块名` 缩小范围。手改块、缺可信摘要的差异块以及待删除块须逐项征得同意。`--force` 也不能跳过。异常标记阻断整次更新。
 - **应用**在原命令加 `--apply`，通过标准输入回传原 `version` 和明确同意的 `confirm` 数组。两份指引和摘要共同提交，区外和未选内容逐字原位保留。拒绝时取消或重选后再预览。目标、摘要、选区、模板或候选变化均须重新核对。
 

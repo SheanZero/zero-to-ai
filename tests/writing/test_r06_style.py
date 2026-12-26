@@ -81,7 +81,7 @@ class StyleTests(ColumnCase):
         before = snapshot(self.root)
         data = {"article_types": [{"key": "essay", "label": "随笔", "note": "写亲历。"}],
                 "style_patterns": HABITS}
-        with pause(self.cli, self.root, "init", ".", "--profile", at="after:link:" + STYLE,
+        with pause(self.cli, self.root, "init", "--profile", at="after:link:" + STYLE,
                    data=data) as worker:
             self.assertTrue((self.root / STYLE).exists())
             worker.kill()

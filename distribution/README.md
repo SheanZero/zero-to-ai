@@ -45,7 +45,7 @@ python3 -B "$bundle/install.py" install --user --host claude --host codex &&
 | 任务 | Claude Code | Codex |
 |---|---|---|
 | 离线用法 | `/szw-help` | `$szw-help` |
-| 在指定目录建栏（确认题材、平台和编辑规则） | `/szw-init` | `$szw-init` |
+| 在当前目录建栏（确认题材、平台和编辑规则） | `/szw-init` | `$szw-init` |
 | 查看配置 | `/szw-config show` | `$szw-config show` |
 | 找近期选题角度（建文前，确认后才保存） | `/szw-research` | `$szw-research` |
 | 登记文章 | `/szw-new-article 缓存能缩短构建时间吗` | `$szw-new-article 缓存能缩短构建时间吗` |

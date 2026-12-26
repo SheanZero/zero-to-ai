@@ -111,7 +111,7 @@ def build(case: dict, run: Callable[..., dict]) -> dict:
     """只建栏，不建文。未建栏的用例保持目录原样。"""
     if case["column"]:
         name, profile = COLUMNS[case["column"]]
-        run("init", ".", "--name", name, "--profile", data=profile)
+        run("init", "--name", name, "--profile", data=profile)
     return {**case, "prompts": prompts(case)}
 
 

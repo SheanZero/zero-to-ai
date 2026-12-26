@@ -400,7 +400,7 @@ def _request(article: Article, stage: str) -> dict:
 
 def dialogue(run: Callable[..., dict]) -> list[dict]:
     """两篇都经正常的准备和提交写成。返回 progress active 中的摘要，按其排序。"""
-    run("init", ".", "--name", "动手记", "--profile", data=COLUMN)
+    run("init", "--name", "动手记", "--profile", data=COLUMN)
     for article in (VISIT, CACHE):
         run("new", "--slug", article.slug, "--type", "field-notes", "--title", article.title)
         for stage in article.texts:

@@ -557,7 +557,7 @@ def _preflight(root: Path, initial: bool = False) -> None:
         raise _problem(root)
     if initial:
         if nearest_root(root) is not None:
-            raise Problem(9, f"{root} 已在专栏内，请另选独立目录。")
+            raise Problem(9, f"{root} 已在专栏内，请换到专栏以外的目录建栏。")
     else:
         require_format(root)
 

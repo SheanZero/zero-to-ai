@@ -63,8 +63,9 @@ Apply these when editing anything under `skills/write/` or testing it. The [comm
 
 **Column access.**
 
-- `init "$target"` checks an explicitly chosen existing directory and its ancestors, and takes `--profile` JSON that must declare `article_types`. A failed `check` never implies permission to initialize.
+- `init` always uses the current directory and takes no directory argument. It refuses a directory that is already in a Column, and takes `--profile` JSON that must declare `article_types`. A failed `check` never implies permission to initialize.
 - Run `check` before reading configuration, pause records, indexes, guides or drafts. It requires independent regular files at the nearest `.zero/FORMAT` (exactly `2` and LF) and `.zero/szw-config.json`. On failure stop there, even for queries or refreshes. Leave older projects untouched: no reading their contents, no fallback to an outer Column, no added marker, no migration.
+- Before the setup interview, ask whether the author has other Columns. `inspect "/other/column"` returns only settings and runs after the author agrees to that directory. Articles are read only when the author names them. Reused settings are confirmed one by one. See the [current directory](specs/adr/ADR-20261226-current-directory.md) and [other columns](specs/adr/ADR-20261226-other-columns.md) decisions.
 - Use only filtered `config` output and leave local settings unopened. Static `help` and a [standalone interview](skills/write/szw-discuss/references/topic-grill.md) need no Column. Guide updates are a separate `szw-init` request.
 - `new` registers the article, its index row and any requested existing series link before moving an inbox note from `pending` to `done`. Resolve an existing draft by explicit slug, current article directory, unique valid pause record, then sole active draft. Stop at an invalid target or ambiguity. `progress` and `help --next` recommend and grant no write permission. Without `--slug`, `help --next` picks the article whose directory you are in and otherwise ranks all active articles, reporting the basis as `selected_by`. Static `help` lists in `intents` which entry handles each kind of request and which kinds are still planned.
 - The `scout` commands serve recent-topic research before an article exists. `scout window` computes an inclusive date window and groups links that differ only in tracking parameters. `scout save` writes `.zero/scouting/<name>.md` after the author confirms and never overwrites. `scout list` and `scout show` read records. None of them creates an article or touches the index. The core never goes online. A request for topic research or a fact check lets the host search, with public facts only in the queries. See the [scouting](specs/adr/ADR-20261223-scouting.md) and [network](specs/adr/ADR-20261223-network.md) decisions.
@@ -127,7 +128,7 @@ For a manual check, set `installed` to the absolute path of a complete test inst
   set -e
   target=$(mktemp -d /tmp/szw-column.XXXXXXXX)
   cd "$target"
-  python3 -B "$installed/szw_core/cli.py" init "$target" --profile <<'JSON'
+  python3 -B "$installed/szw_core/cli.py" init --profile <<'JSON'
 {"article_types": [{"key": "build-notes", "label": "构建记录", "note": "写明运行条件和对照结果。"}]}
 JSON
   python3 -B "$installed/szw_core/cli.py" check

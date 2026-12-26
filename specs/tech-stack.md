@@ -44,7 +44,8 @@ tests/
 
 | 操作 | 用途与依据 |
 |---|---|
-| `init "$target"` | 检查显式指定的已有独立目录和祖先，按[建栏模板](../skills/write/szw-init/templates/README.md)创建，保留作者笔记。`--profile` 经标准输入传 JSON，题材 `article_types` 必填，另可给定位、平台、编辑规则和样稿习惯。`--name` 省略时用目录名 |
+| `init` | [只在当前目录建栏](adr/ADR-20261226-current-directory.md)，没有目录参数。检查当前目录和祖先，按[建栏模板](../skills/write/szw-init/templates/README.md)创建，保留作者笔记。`--profile` 经标准输入传 JSON，题材 `article_types` 必填，另可给定位、平台、编辑规则和样稿习惯。`--name` 省略时用目录名 |
+| `inspect "/其他专栏"` | 建栏前经作者同意，只读返回[另一个专栏的设置](adr/ADR-20261226-other-columns.md)，不含文章、选题计划、索引和授权 |
 | `check`、`guides` | 先检查专栏格式。可单独请求 `szw-init` 预览与刷新[双指引](../skills/write/szw-init/templates/guides.md) |
 | `config` | 按[配置说明](../skills/write/szw-config/references/config-schema.md)执行 `show`、`get`、`validate`、`set`、`reset`。题材清单只能用 `set article_types` 整体替换 |
 | `new --slug … [--type …]` | `--type` 为本专栏登记的题材键，单题材专栏可省略。按[建文说明](../skills/write/szw-new-article/SKILL.md)从[文章模板](../skills/write/szw-new-article/templates/ARTICLE.md)登记文章，可接收 `--from-inbox` 和 `--series`。用 `--from-file` 导入一份点名的初稿时须选 `--approach`，局部修改另用 `--scope` 或 `--scope-whole` |

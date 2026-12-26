@@ -54,10 +54,11 @@ def arguments() -> argparse.Namespace:
     parser = Parser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="检查新版专栏格式并返回根目录")
-    init = commands.add_parser("init", allow_abbrev=False, help="在指定的已有独立目录建栏")
-    init.add_argument("directory")
+    init = commands.add_parser("init", allow_abbrev=False, help="在当前目录建栏")
     init.add_argument("--name", help="专栏名，默认使用目录名")
     init.add_argument("--profile", action="store_true", help="从标准输入读取 JSON 字段，其中 article_types 必填")
+    inspect = commands.add_parser("inspect", allow_abbrev=False, help="建栏前只读查看另一个专栏的设置")
+    inspect.add_argument("directory", help="另一个专栏的根目录")
     refresh = commands.add_parser("guides", allow_abbrev=False, help="只读预览两份写作指引")
     refresh.add_argument("--only", action="append", help="只改指定文件和区块，可重复")
     refresh.add_argument("--apply", action="store_true", help="从标准输入读取预览版本和逐块确认")
@@ -176,9 +177,13 @@ def scout(root: Path, args: argparse.Namespace) -> dict:
 
 def run(args: argparse.Namespace) -> dict:
     if args.command == "init":
-        root = target(args.directory)
+        root = Path.cwd()
+        if root == root.parent:
+            raise Problem(1, "当前位于文件系统根目录，请先进入要建栏的目录。")
         initialize.validate_target(root)
         return initialize.create(root, args.name, payload("init") if args.profile else {})
+    if args.command == "inspect":
+        return reading.other_column(target(args.directory), Path.cwd())
     if args.command == "recover":
         root = (target(args.directory) if args.directory is not None
                 else nearest_root(Path.cwd()) or Path.cwd())

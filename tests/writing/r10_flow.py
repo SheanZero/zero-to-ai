@@ -80,7 +80,7 @@ def dialogue() -> dict:
 def build(case: dict, run: Callable[..., dict], target: Path) -> dict:
     """想法稿的素材经 inbox 转文，预研经 scout save 保存，与作者平时的做法相同。"""
     name, profile = COLUMNS[case["column"]]
-    run("init", ".", "--name", name, "--profile", data=profile)
+    run("init", "--name", name, "--profile", data=profile)
     for record in case["records"]:
         fields = {key: value for key, value in record.items() if key != "file"}
         content = (FIXTURES / record["file"]).read_text(encoding="utf-8")

@@ -75,7 +75,7 @@ class GuideTests(unittest.TestCase):
         return json.loads(run.stdout)
 
     def initialize(self) -> None:
-        result = self.invoke("init", str(self.column), cwd=self.root, changed=FILES | DIRECTORIES)
+        result = self.invoke("init", changed=FILES | DIRECTORIES)
         self.assertEqual(result["root"], str(self.column))
         self.assertEqual(set(result["created"]), FILES)
 
@@ -93,8 +93,8 @@ class GuideTests(unittest.TestCase):
             content = (self.column / filename).read_text()
             self.assertNotRegex(content, r"<(?!slug>)[^<>\n!]+>")
             self.assertNotRegex(content, "wiki|vault|assets")
-        self.invoke("init", ".", code=2)
-        self.invoke("init", "articles", code=2)
+        self.invoke("init", code=2)
+        self.invoke("init", cwd=self.column / "articles", code=2)
 
     def test_v03_author_notes_and_profile(self) -> None:
         notes = b"\xff unfiled\r\n"
@@ -108,7 +108,7 @@ class GuideTests(unittest.TestCase):
         (self.column / "wiki/source.md").write_bytes(notes)
         adoption = "editorial-adr/0002-advice-needs-action.md"
         result = self.invoke(
-            "init", ".", "--name", "合成专栏", "--profile",
+            "init", "--name", "合成专栏", "--profile",
             data={**PROFILE, "decisions": ["0002"], "vision": "找出变化的原因", "primary": "读者甲",
                   "terms": ["采用全称。"], "writing_lang": "mixed", "vault": {"path": "/old/path"}},
             changed=FILES | DIRECTORIES - {"articles"} | {adoption})
@@ -124,23 +124,20 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(self.invoke("guides")["required"], [])
 
     def test_v03_conflicts_injection_and_links(self) -> None:
-        self.invoke("init", "", code=1)
-        self.invoke("init", ".", "--profile", code=9)
+        for extra in ("", ".", str(self.column), "../N"):
+            self.invoke("init", extra, code=9)
+        self.invoke("init", "--profile", code=9)
         for title in ("bad\nname", "bad\rname", "<column_name>", "<!-- szw-init:other -->"):
-            self.invoke("init", ".", "--name", title, code=9)
+            self.invoke("init", "--name", title, code=9)
         for data in ({"decisions": ["../other"]}, {"decisions": "0001"}, {"primary": "<date>"}):
-            self.invoke("init", ".", "--profile", data={**PROFILE, **data}, code=9)
-        link = self.root / "alias"
-        link.symlink_to(self.column)
-        self.invoke("init", str(link), code=9)
-        self.invoke("init", "../N", code=9)
+            self.invoke("init", "--profile", data={**PROFILE, **data}, code=9)
         for name in (".gitignore", *GUIDES, "articles", "COLUMN.md"):
             target = self.column / name
             target.symlink_to(self.root / "outside")
-            self.invoke("init", ".", code=9)
+            self.invoke("init", code=9)
             target.unlink()
         (self.column / "ROADMAP.md").write_bytes(b"author plan")
-        self.invoke("init", ".", code=9)
+        self.invoke("init", code=9)
 
     def test_v05_partial_confirmation_and_original_intervals(self) -> None:
         self.initialize()

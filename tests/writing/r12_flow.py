@@ -162,7 +162,7 @@ def prompts(case: dict, draft: str = "") -> list[str]:
 def build(case: dict, run: Callable[..., dict], target: Path) -> dict:
     """想法稿的素材经 inbox 转文，导入稿直接点名初稿。01 和 02 都走正常的准备和提交。"""
     name, profile = PAIR if case["column"] == "pair" else COLUMNS[case["column"]]
-    run("init", ".", "--name", name, "--profile", data=profile)
+    run("init", "--name", name, "--profile", data=profile)
     article = case["article"]
     if article is None:
         draft = ""

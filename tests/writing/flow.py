@@ -181,7 +181,7 @@ class PipelineCase(unittest.TestCase):
         self.state = self.root / STATE
         self.article = self.root / "articles" / S
         self.env = dict(os.environ)
-        self.command("init", str(self.root), "--profile", data=PROFILE, readonly=False)
+        self.command("init", "--profile", data=PROFILE, readonly=False)
         self.assertEqual(self.command("check")["root"], str(self.root))
         self.command(*new(), readonly=False)
 

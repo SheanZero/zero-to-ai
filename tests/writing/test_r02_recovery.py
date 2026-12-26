@@ -371,7 +371,7 @@ class RecoveryTests(unittest.TestCase):
                 process.communicate(timeout=10)
 
     def prepare_guides(self) -> dict:
-        self.command("init", ".")
+        self.command("init")
         for name in ("CLAUDE.md", "AGENTS.md"):
             path = self.root / name
             path.write_bytes(b"user notes\r\n" + path.read_bytes() + b"\r\ntail")
@@ -392,7 +392,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_v14_v21_f08_journal_creation_and_first_write_failure(self) -> None:
         """两种写入均能回到原树，恢复无待办，随后可直接重试。"""
-        for args in (("init", "."), ("config", "set", "writing_lang", "en")):
+        for args in (("init",), ("config", "set", "writing_lang", "en")):
             before = snapshot(self.root)
             for fault in ("fchmod", "fstat", "close", "empty", "short", "partial", "full"):
                 with self.subTest(command=args[0], fault=fault):
@@ -409,7 +409,7 @@ class RecoveryTests(unittest.TestCase):
         for fault in ("occupied", "replaced", "linked", "symlink", "edited",
                       "foreign-prefix", "overwritten"):
             with self.subTest(fault=fault):
-                self.start_failure(fault, "init", ".")
+                self.start_failure(fault, "init")
                 expected = ("file", b"")
                 if fault == "linked":
                     self.assertTrue(self.journal.samefile(self.root.parent / "extra"))
@@ -423,12 +423,12 @@ class RecoveryTests(unittest.TestCase):
                     expected = ("file", b"x" * 20)
                 self.assertEqual(snapshot(self.root), {**before, self.journal: expected})
                 self.command("recover", "--apply", code=11, readonly=True)
-                self.command("init", ".", code=11, readonly=True)
+                self.command("init", code=11, readonly=True)
                 self.journal.rename(self.root.parent / fault)
 
     def test_v14_v21_f09_close_error_removes_only_our_initial_plan(self) -> None:
         """实际关闭后报错，不重试描述符，清除本次完整记录，允许原命令直接重试。"""
-        for args in (("init", "."), ("config", "set", "writing_lang", "en")):
+        for args in (("init",), ("config", "set", "writing_lang", "en")):
             with self.subTest(command=args[0]):
                 before = snapshot(self.root)
                 self.start_failure("fdclose", *args)
@@ -443,7 +443,7 @@ class RecoveryTests(unittest.TestCase):
         before = snapshot(self.root)
         for fault in ("replaced", "linked", "mode", "edited"):
             with self.subTest(fault=fault):
-                self.start_failure("fdclose-" + fault, "init", ".")
+                self.start_failure("fdclose-" + fault, "init")
                 self.assertFalse((self.root.parent / "retried").exists())
                 line = (self.root.parent / "line").read_bytes()
                 expected = b"!" + line[1:] if fault == "edited" else line
@@ -454,7 +454,7 @@ class RecoveryTests(unittest.TestCase):
                     self.assertTrue(self.journal.samefile(self.root.parent / "extra"))
                 mode = 0o400 if fault == "mode" else 0o600
                 self.assertEqual(self.journal.stat().st_mode & 0o777, mode)
-                self.command("init", ".", code=11, readonly=True)
+                self.command("init", code=11, readonly=True)
                 self.journal.rename(self.root.parent / fault)
 
     def test_v06_second_publication_error_and_external_edit(self) -> None:
@@ -617,24 +617,24 @@ class RecoveryTests(unittest.TestCase):
         before = snapshot(self.root)
         for boundary in ("first-directory", "first-file", "before-format"):
             with self.subTest(boundary=boundary):
-                self.interrupt(boundary, "init", ".")
+                self.interrupt(boundary, "init")
                 self.assertFalse((self.root / ".zero/FORMAT").exists())
                 self.assertEqual((self.root / ".zero/szw-config.json").exists(),
                                  boundary == "before-format")
                 status = self.command("recover", readonly=True)
                 self.assertTrue(status["initial"] and status["pending"])
                 self.assertEqual(status["action"], "rollback")
-                self.command("init", ".", code=11, readonly=True)
+                self.command("init", code=11, readonly=True)
                 self.command("recover", ".", "--apply")
                 self.assertEqual(before, snapshot(self.root))
                 self.assertFalse(self.command("recover", ".", "--apply", readonly=True)["pending"])
-        self.command("init", ".")
+        self.command("init")
         self.assertEqual((self.root / ".zero/FORMAT").read_bytes(), b"2\n")
         self.assertEqual(self.note.read_bytes(), before[self.note][1])
 
     def test_v29_only_the_staged_new_file_may_have_two_links(self) -> None:
         before = snapshot(self.root)
-        self.interrupt("first-file", "init", ".")
+        self.interrupt("first-file", "init")
         status = self.command("recover", readonly=True)
         stage = self.root / (".szw-" + status["id"])
         target = self.root / ".gitignore"
@@ -650,14 +650,14 @@ class RecoveryTests(unittest.TestCase):
 
     def test_v29_unattributed_directory_and_replaced_stage(self) -> None:
         before = snapshot(self.root)
-        self.interrupt("mkdir-without-receipt", "init", ".")
+        self.interrupt("mkdir-without-receipt", "init")
         self.assertEqual(self.command("recover", readonly=True)["conflicts"], ["published"])
         self.command("recover", "--apply", code=11, readonly=True)
         (self.root / "published").rmdir()
         self.command("recover", "--apply")
         self.assertEqual(before, snapshot(self.root))
 
-        self.interrupt("before-format", "init", ".")
+        self.interrupt("before-format", "init")
         status = self.command("recover", readonly=True)
         stage = self.root / (".szw-" + status["id"])
         saved = self.root.parent / "saved"
@@ -670,7 +670,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(before, snapshot(self.root))
 
     def test_v29_wrong_root_old_directory_and_tampering(self) -> None:
-        self.interrupt("first-file", "init", ".")
+        self.interrupt("first-file", "init")
         original = self.root
         self.root = original.parent / "O"
         shutil.copytree(original, self.root)

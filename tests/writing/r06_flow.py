@@ -63,7 +63,7 @@ class ColumnCase(unittest.TestCase):
     def init(self, *, root: Path | None = None, code: int = 0, types: object = PAIR,
              **fields) -> dict:
         root = root or self.root
-        return self.run_cli("init", str(root), "--name", "合成专栏", "--profile", cwd=root,
+        return self.run_cli("init", "--name", "合成专栏", "--profile", cwd=root,
                             data={"article_types": types, **fields}, code=code)
 
     def config(self, root: Path | None = None) -> dict:

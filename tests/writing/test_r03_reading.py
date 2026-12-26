@@ -100,7 +100,7 @@ class ReadingTests(unittest.TestCase):
         install = self.base / "isolated install"
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
-        subprocess.run([*self.cli, "init", self.root, "--profile"], cwd=self.base, check=True,
+        subprocess.run([*self.cli, "init", "--profile"], cwd=self.root, check=True,
                        capture_output=True, input=json.dumps(COLUMN).encode(), timeout=10)
         subprocess.run([*self.cli, "check"], cwd=self.root, check=True,
                        capture_output=True, input=b"", timeout=10)

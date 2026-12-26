@@ -47,6 +47,8 @@
 | <a id="outline-visual"></a>[ADR-20261223-outline-visual](ADR-20261223-outline-visual.md) | R12 的大纲，R15、R17 | 图位可选，只写图形结构和读者要看懂什么。风格、配色和密度留给 R15。 |
 | <a id="outline-original"></a>[ADR-20261223-outline-original](ADR-20261223-outline-original.md) | 局部修改的导入稿，R12–R14、R17 | 整篇建节，原标题按原顺序全部列出并标 `edit` 或 `keep`，点名的标题包含其子标题，一节可含多个标题，允许混合。不能调序、加节或拆节。全是保留的节不写主张。 |
 | <a id="handoff-sections"></a>[ADR-20261223-handoff-sections](ADR-20261223-handoff-sections.md) | 已授权的写稿和审稿交接 | 只发全部标为 `edit` 的节，其余节号由 `local_sections` 返回并留在本地。03 的新字段随节发送，原标题除外。 |
+| <a id="current-directory"></a>[ADR-20261226-current-directory](ADR-20261226-current-directory.md) | `szw-init` 和核心命令 `init` | 只在当前目录建栏，没有目录参数，不询问位置。一个目录只能有一个专栏，已在专栏内以 2 停下，不探测作者的子目录。 |
+| <a id="other-columns"></a>[ADR-20261226-other-columns](ADR-20261226-other-columns.md) | `szw-init` 的建栏流程和 `inspect` | 访谈前问有没有其他专栏，逐个目录同意后只读设置，文章只读点名的。用于查重叠和沿用设置，逐条确认后采用。 |
 
 ## 替代关系
 

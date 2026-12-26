@@ -130,7 +130,7 @@ class FormatTests(unittest.TestCase):
         return output.decode()
 
     def test_v04_v24_all_stage_entry_points_stop_before_old_material(self) -> None:
-        entries = (CHECK, ("init", "."), GUIDES, APPLY, ("recover",), ("recover", "--apply"),
+        entries = (CHECK, ("init",), GUIDES, APPLY, ("recover",), ("recover", "--apply"),
                    NEXT, ("progress", "validate"), ("progress", "completed"),
                    ("progress", "article", "--slug", S), HELP, (*HELP, "--slug", S),
                    SHOW, ("config", "validate"), ("config", "get", "writing_lang"),
@@ -266,7 +266,7 @@ class FormatTests(unittest.TestCase):
         empty = self.base / "empty"
         empty.mkdir()
         for name in ("CLAUDE.md", "AGENTS.md", ".gitignore"):
-            self.assert_hardlink_refused(name, ("init", "."), root=empty)
+            self.assert_hardlink_refused(name, ("init",), root=empty)
         for name in ("CLAUDE.md", "AGENTS.md", ".zero/guides.json"):
             self.assert_hardlink_refused(name, GUIDES, APPLY)
 

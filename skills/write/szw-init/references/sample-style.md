@@ -36,6 +36,8 @@
 
 接受的条目放进 `--profile` 的 `style_patterns` 数组，每项是 `category`、`pattern`、`source`。全部拒绝或没有样稿时省略该字段，专栏不创建风格档案。拒绝的条目不写进任何文件，也不保存拒绝清单。
 
+从[其他专栏](../SKILL.md#参考其他专栏)沿用已确认的习惯时，不必重新找原句，但仍须逐条接受。`category` 和 `source` 照原条目填写，原条目没有写明就请作者补充。
+
 ```json
 {"style_patterns": [{"category": "rhythm", "pattern": "段落常以一个很短的收束句结尾", "source": "2025 年终随笔"}]}
 ```

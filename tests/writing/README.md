@@ -15,7 +15,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r02*.py' -v
 python3 -B -m unittest discover -s tests/writing -v
 ```
 
-第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 45 项，R07 的 51 项，R08 的 35 项，R09 的 56 项，R10 的 49 项，R11 的 74 项，以及 R12 的 56 项，预期 613 项。R11 及以前的 557 项全部保留。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
+第一组在最终 10 包入口复验 R02 的 V01–V07、V24、V25、V29，预期 45 项。第二组含第一组，R02、R03 分别有 45 和 147 项，加 R04 的 26 项、R05 的 7 项配置、17 项交接及 5 项文件格式，R06 的 56 项，R07 的 51 项，R08 的 35 项，R09 的 56 项，R10 的 49 项，R11 的 74 项，以及 R12 的 56 项，预期 624 项。R11 及以前的 557 项全部保留。每轮按验收约定登记环境、版本与差异标识、命令、实际执行数、原始结果及人工项。核对下表所有模块确实进入发现清单。漏例、跳过、预期失败或意外通过均须排查，不能仅看退出 0。已知问题只允许在隔离的 R01 旧副本中复现。
 
 <a id="r06"></a>
 
@@ -30,6 +30,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r06*.py' -v
 | 用例 | 文件 | 核对内容 |
 |---|---|---|
 | V01–V03 | [建栏](test_r06_init.py) | 题材和平台写入、无效输入零写入、生成文件不带领域预设 |
+| 建栏迭代 | [当前目录与其他专栏](test_r06_inspect.py) | `init` 拒绝目录参数，一个目录只有一个专栏，`inspect` 只读返回设置，入口先申请权限再读取 |
 | V04–V06 | [题材](test_r06_types.py) | 建文按专栏题材校验，`config` 整体替换与退出码 |
 | V07–V10 | [规则](test_r06_rules.py) | `§N.M` 索引、示例决定引用、语言默认条目 |
 | V11、V12 | [样稿习惯](test_r06_style.py) | 已确认区、来源标注、路径式来源拒绝与恢复 |
@@ -186,7 +187,7 @@ python3 -B -m unittest discover -s tests/writing -p 'test_r05*.py' -v
 | 用例 | 文件 | 判据 |
 |---|---|---|
 | V01、V02 | [scope](test_r02_scope.py) | 33 条旧路径移除，临时放回模板可检出。确认发现两类测试。首次与再次讨论不访问外部库，保留原话、原稿及旁稿 |
-| V03、V05、V06、V25 | [guides](test_r02_guides.py) | 独立目录建栏，重复为 2。按原字节保留区外。手改及损坏标记受保护，选区、文件或模板变化后旧版本为 10 |
+| V03、V05、V06、V25 | [guides](test_r02_guides.py) | 只在当前目录建栏，重复为 2。按原字节保留区外。手改及损坏标记受保护，选区、文件或模板变化后旧版本为 10 |
 | V04、V24 | [format](test_r02_format.py) | 根与子目录首读检查，不回退外层，链接拒绝。旧字段及本机路径不回显，改无关设置不清除原数据 |
 | V06、V29 | [recovery](test_r02_recovery.py) | 双指引普通写失败 11 并回滚。真实进程中断后可查，建栏未写 FORMAT 也须有合法记录。错根或冲突保留现场 |
 | V14、V21 | [recovery](test_r02_recovery.py) | F08 建栏和改配置在启动日志的 fchmod、fstat、关闭及首行写入失败时退出 11，原树不变且可重试。抢建、替换、链接及外部改写均保留 |
@@ -287,7 +288,7 @@ mkdir "$target"
 printf '临时副本位于 %s\n' "$trial"
 cd "$target"
 cli="$installed/szw_core/cli.py"
-python3 -B "$cli" init "$target" --name "工程记录" --profile <<'JSON'
+python3 -B "$cli" init --name "工程记录" --profile <<'JSON'
 {"article_types":[{"key":"build-notes","label":"构建记录","note":"写明运行条件和对照结果。"}],"primary":"负责构建的同事","decisions":["0002"]}
 JSON
 python3 -B "$cli" check

@@ -188,7 +188,7 @@ class InstallationTests(unittest.TestCase):
         """确认升级或回滚后的副本仍能建栏、建文和查询。"""
         self.column = self.base / "专栏 N"
         self.column.mkdir()
-        self.core(directory, "init", str(self.column))
+        self.core(directory, "init")
         self.assertEqual(self.core(directory, *new())["slug"], S)
         self.assertEqual(self.core(directory, "progress", "--slug", S)["status"], "created")
 
@@ -320,7 +320,7 @@ class InstallationTests(unittest.TestCase):
         with self.scope(False, seeded=False):
             self.request(self.a, "install", ("installed",), ("claude",))
             self.column = self.project
-            self.core(self.claude, "init", str(self.column))
+            self.core(self.claude, "init")
             self.core(self.claude, "check")
             self.request(self.a, "install", ("installed",), SHARED)
             self.request(self.a, "verify", ("verified", "verified"))

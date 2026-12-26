@@ -159,7 +159,7 @@ def replay(*, fixed: bool) -> list[Step]:
                 compare(name, before, step.after)
             return result
 
-        call("init", "init", str(root), "--name", "构建笔记", "--profile", data=PROFILE)
+        call("init", "init", "--name", "构建笔记", "--profile", data=PROFILE)
         checked = call("check", "check")
         if checked != {"root": str(root), "format": 2}:
             raise AssertionError(checked)

@@ -41,8 +41,8 @@ class ActionCase(unittest.TestCase):
         install = self.base / "isolated install"
         shutil.copytree(WRITE, install, ignore=shutil.ignore_patterns("__pycache__"))
         self.cli = [sys.executable, "-B", install / "szw_core/cli.py"]
-        subprocess.run([*self.cli, "init", self.root, "--profile"], check=True, capture_output=True,
-                       input=json.dumps(PROFILE).encode(), cwd=self.base, timeout=10)
+        subprocess.run([*self.cli, "init", "--profile"], check=True, capture_output=True,
+                       input=json.dumps(PROFILE).encode(), cwd=self.root, timeout=10)
         subprocess.run([*self.cli, "check"], check=True, capture_output=True,
                        input=b"", cwd=self.root, timeout=10)
         self.config = self.root / CONFIG

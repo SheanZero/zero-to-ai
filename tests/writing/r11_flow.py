@@ -185,7 +185,7 @@ def prompts(case: dict) -> list[str]:
 def build(case: dict, run: Callable[..., dict], target: Path) -> dict:
     """想法稿的素材经 inbox 转文，导入稿直接点名夹具里的初稿。01 和已有的 02 都走正常的准备和提交。"""
     name, profile = COLUMNS[case["column"]]
-    run("init", ".", "--name", name, "--profile", data=profile)
+    run("init", "--name", name, "--profile", data=profile)
     article = case["article"]
     slug, original = article["slug"], article["original"]
     if original:

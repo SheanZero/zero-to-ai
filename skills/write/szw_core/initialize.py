@@ -58,11 +58,11 @@ def validate_target(root: Path) -> None:
     """先拒绝已有标志或现场，不读取该目录的任何业务文件。"""
     if nearest_root(root) is not None:
         existing = find_root(root)
-        raise Problem(2, f"{existing} 已初始化，请在专栏以外的独立目录建栏。")
+        raise Problem(2, f"{existing} 已初始化，一个目录只能有一个专栏，请换到专栏以外的目录建栏。")
     for directory in DIRS:
         path = safe_path(root, directory)
         if path.exists() and not path.is_dir():
-            raise Problem(9, f"{directory} 目录与文件冲突，请改用独立目录。")
+            raise Problem(9, f"{directory} 目录与文件冲突，请换到其他目录建栏。")
 
 
 def read_template(name: str) -> str:
@@ -168,7 +168,7 @@ def render(root: Path, values: dict, rules: dict, refs: dict, choices: list[str]
     originals = [*DOCUMENTS, *(f"editorial-adr/{DECISIONS[n]}" for n in choices)]
     for name in originals:
         if safe_path(root, name).exists():
-            raise Problem(9, f"{name} 已有原件，请另选独立目录建栏。")
+            raise Problem(9, f"{name} 已有原件，请换到其他目录建栏。")
 
     ignore = guides.optional_file(root, ".gitignore") or b""
     ignore_rules = f"# szw-format: {FORMAT_VERSION}\n" + read_template(".gitignore")

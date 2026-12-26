@@ -64,7 +64,7 @@ class InitTests(ColumnCase):
                 self.assertIn("platforms", self.message)
         self.init(unknown="x", code=9)
         self.assertIn("unknown", self.message)
-        self.run_cli("init", str(self.root), code=9)
+        self.run_cli("init", code=9)
         self.assertIn("article_types", self.message)
         self.assertIn("--profile", self.message)
         self.assertEqual([p.name for p in self.root.iterdir()], ["note.md"])

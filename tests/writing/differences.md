@@ -56,7 +56,7 @@ R06 起题材由专栏在 `article_types` 中声明，核心没有内置类型�
 
 | 旧文件 | 统一 CLI | 验证重点 |
 |---|---|---|
-| `create-skeleton.sh` | `init "$target"` | V03、V29 同次建目录、索引、标志、配置及双指引，中断可查 |
+| `create-skeleton.sh` | `init` | V03、V29 同次建目录、索引、标志、配置及双指引，中断可查 |
 | `analyze-context.py` | `check`、`guides`、`guides --apply` | V04–06、V25 只预览所选区块，按原字节、原版本、逐项确认更新 |
 | `edit-config.py` | `config show/get/validate/set/reset` 五种操作 | V14、V24 过滤、取值、修改、重置与写失败还原 |
 | `new-article.py` | `new` | V15–16、V22 先登记文章、索引、既有系列，再移件 |
